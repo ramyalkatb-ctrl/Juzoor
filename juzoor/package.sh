@@ -61,10 +61,32 @@ rootProject.name = "Juzoor"
 include(":juzoor")
 EOF
 
+# The wrapper and the helper scripts must stay executable after extraction,
+# otherwise the README's ./gradlew and ./package.sh commands fail.
+chmod +x "$STAGE/gradlew" "$STAGE/juzoor/build.sh" "$STAGE/juzoor/package.sh"
+
 # Never ship the release keystore or its plaintext credentials. The Gradle
 # signing config is optional, so the source archive still builds unsigned.
 rm -f "$DIST/Juzoor-$VERSION-source.zip"
-(cd "$STAGE" && jar cfM "$DIST/Juzoor-$VERSION-source.zip" .)
+if command -v python3 >/dev/null 2>&1; then
+  # jar does not record Unix modes; zipfile.write() stores the +x bits.
+  python3 - "$DIST/Juzoor-$VERSION-source.zip" "$STAGE" <<'PY'
+import os
+import sys
+import zipfile
+
+out, stage = sys.argv[1], sys.argv[2]
+with zipfile.ZipFile(out, "w", zipfile.ZIP_DEFLATED) as archive:
+    for base, dirs, files in os.walk(stage):
+        dirs.sort()
+        for name in sorted(files):
+            full = os.path.join(base, name)
+            archive.write(full, os.path.relpath(full, stage))
+PY
+else
+  echo "warning: python3 not found; ./gradlew needs chmod +x after extraction" >&2
+  (cd "$STAGE" && jar cfM "$DIST/Juzoor-$VERSION-source.zip" .)
+fi
 
 rm -rf "$STAGE"
 echo "APK:  $DIST/Juzoor-$VERSION.apk"
