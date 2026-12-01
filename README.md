@@ -7,24 +7,43 @@
 
 [![Download Juzoor](https://img.shields.io/badge/DOWNLOAD_Juzoor_5.2.0-APK-d4af37?style=for-the-badge&logo=android&logoColor=black)](https://github.com/ramyalkatb-ctrl/Juzoor/releases/latest)
 
-**Direct files in this repository (works even before the Release job runs):**
+**The APKs are in this repository right now.** These links resolve to the
+branch you are viewing:
 
-[`Juzoor-5.2.0-release.apk`](https://github.com/ramyalkatb-ctrl/Juzoor/raw/main/Juzoor-5.2.0-release.apk) ·
-[`Juzoor-5.2.0-debug.apk`](https://github.com/ramyalkatb-ctrl/Juzoor/raw/main/Juzoor-5.2.0-debug.apk) ·
+[`Juzoor-5.2.0-release.apk`](Juzoor-5.2.0-release.apk) ·
+[`Juzoor-5.2.0-debug.apk`](Juzoor-5.2.0-debug.apk) ·
 [`Juzoor-release.apk`](Juzoor-release.apk) ·
 [`Juzoor-debug.apk`](Juzoor-debug.apk) ·
 [`dist/`](dist/)
 
-`build.yml` has `permissions: contents: write`, publishes the fixed tag
-`v5.2.0` with `softprops/action-gh-release`, and commits both APKs to the
-repository root if the Release API ever fails. The release page is:
+**Install:** open the APK on the phone and allow installation from this
+source, or run:
+
+```bash
+adb install -r Juzoor-5.2.0-release.apk
+```
+
+`build.yml` publishes the fixed tag `v5.2.0` on **every branch push**, so the
+release does not wait for a merge. It declares
+`permissions: contents: write`, uploads both APKs with
+`softprops/action-gh-release` (GitHub CLI fallback), and commits the APKs to
+the repository root if the Release API ever fails. The release page is:
 
 ```
 https://github.com/ramyalkatb-ctrl/Juzoor/releases/latest
 ```
 
-> The Release is created by the workflow after this branch reaches `main`.
-> Until that run finishes, the raw links above are the guaranteed download.
+### Releases page is empty?
+
+A GitHub Release only exists after the workflow has run once. The earlier
+workflow only ran for pushes to `main`, so a branch that had not been merged
+never published anything. It now runs for every branch push:
+
+1. Once this branch is pushed, the run starts by itself. To start it by
+   hand, open **Actions → Build Juzoor APK → Run workflow** and select the
+   branch. When the run is green, `v5.2.0` is published with the APKs.
+2. Or download the APK straight from this branch with the links above. The
+   same file is at the repository root as `Juzoor-5.2.0-release.apk`.
 
 ## What is new in 5.2
 
@@ -83,9 +102,10 @@ Requirements: JDK 17, Android SDK build-tools 35.0.0, platform android-35.
 `./juzoor/build.sh` runs the same automatic signing flow and writes
 `build/apk/Juzoor-v5.2.0.apk`.
 
-GitHub Actions runs the tests, creates the signing key when no secret is
-configured, builds **debug and release**, verifies both signatures, uploads the
-artifact and publishes the `v5.2.0` Release.
+GitHub Actions runs on every branch push (and on manual dispatch): it runs the
+tests, creates the signing key when no secret is configured, builds **debug and
+release**, verifies both signatures, uploads the artifact and publishes the
+`v5.2.0` Release.
 
 ## Prebuilt outputs
 

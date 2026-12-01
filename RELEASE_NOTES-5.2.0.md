@@ -3,7 +3,8 @@
 ## GitHub Releases and root fallback
 
 * `.github/workflows/build.yml` has `permissions: contents: write` and
-  publishes the fixed tag `v5.2.0` with `softprops/action-gh-release`.
+  publishes the fixed tag `v5.2.0` with `softprops/action-gh-release` on
+  every branch push, so the download exists without waiting for a merge.
 * Both `Juzoor-5.2.0-release.apk` and `Juzoor-5.2.0-debug.apk` are attached,
   the release is marked latest, and a workflow-dispatch run can publish it
   again without changing the tag.

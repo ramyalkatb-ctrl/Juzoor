@@ -1,17 +1,29 @@
 name: Build Juzoor APK
 
-# Every push that reaches main is published as a GitHub Release, so both APKs
-# are always one click away. Pull requests still build and upload an artifact
-# but never create a release.
+# Juzoor has two download channels, and both are refreshed on every push:
+#
+#   1. GitHub Releases (primary). The workflow publishes the fixed tag
+#      v5.2.0 and attaches both signed APKs, so /releases/latest always
+#      serves the newest build. This runs on *every* branch push, not only
+#      on main, so the download is live as soon as a branch is pushed and
+#      does not wait for a merge.
+#   2. The repository root (fallback). If the Release API is unavailable the
+#      workflow commits the APKs to the branch it built from.
+#
+# Pull requests only build and upload an artifact; they never create or
+# move a release tag, because a PR merge commit is not a durable target.
 on:
   push:
-    branches: [main, master]
-    tags: ["v*"]
+    branches: ["**"]
   pull_request:
   workflow_dispatch:
 
 permissions:
   contents: write
+
+concurrency:
+  group: juzoor-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
 
 env:
   VERSION: "5.2.0"
@@ -21,9 +33,12 @@ jobs:
   build:
     name: Test, sign and build
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
 
       - name: Set up JDK 17
         uses: actions/setup-java@v4
@@ -31,16 +46,19 @@ jobs:
           distribution: temurin
           java-version: "17"
 
+      # setup-android also accepts the SDK licences, so a fresh runner never
+      # stalls on the interactive licence prompt.
       - name: Set up Android SDK
         uses: android-actions/setup-android@v3
-
-      - name: Install Android SDK packages
-        run: sdkmanager "platform-tools" "platforms;android-35" "build-tools;35.0.0"
+        with:
+          # setup-android splits this input on single spaces, so keep it on one
+          # line; newline-separated values would be passed as one argument.
+          packages: 'platform-tools platforms;android-35 build-tools;35.0.0'
 
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
 
-      - name: Make wrapper executable
+      - name: Make wrapper and helper scripts executable
         run: chmod +x gradlew juzoor/package.sh juzoor/build.sh juzoor/auto-sign.sh
 
       - name: Unit tests
@@ -49,10 +67,10 @@ jobs:
       - name: Build debug APK
         run: ./gradlew :juzoor:assembleDebug --console=plain
 
-      - name: Name debug APK
+      - name: Stage debug APK
         run: |
           cp juzoor/build/outputs/apk/debug/juzoor-debug.apk "Juzoor-${VERSION}-debug.apk"
-          cp juzoor/build/outputs/apk/debug/juzoor-debug.apk "Juzoor-debug.apk"
+          cp juzoor/build/outputs/apk/debug/juzoor-debug.apk Juzoor-debug.apk
 
       - name: Configure release signing
         id: signing
@@ -84,6 +102,9 @@ jobs:
             echo "::notice::No signing secret. The automatic Juzoor key will sign the release APK."
           fi
 
+      # No manual secret is required: auto-sign.sh creates release.jks from the
+      # bundled key, writes release.properties and pins the generated
+      # certificate in BuildConfig.SIGNING_CERT_SHA256.
       - name: Generate automatic release signing key
         if: steps.signing.outputs.configured != 'true'
         run: ./juzoor/auto-sign.sh
@@ -91,10 +112,10 @@ jobs:
       - name: Build signed release APK
         run: ./gradlew :juzoor:assembleRelease --console=plain
 
-      - name: Name release APK
+      - name: Stage release APK
         run: |
           cp juzoor/build/outputs/apk/release/juzoor-release.apk "Juzoor-${VERSION}-release.apk"
-          cp juzoor/build/outputs/apk/release/juzoor-release.apk "Juzoor-release.apk"
+          cp juzoor/build/outputs/apk/release/juzoor-release.apk Juzoor-release.apk
 
       - name: Verify APK signatures
         run: |
@@ -102,6 +123,33 @@ jobs:
           [ -x "$APKSIGNER" ] || { echo "apksigner was not installed by the Android SDK setup"; exit 1; }
           "$APKSIGNER" verify --print-certs "Juzoor-debug.apk"
           "$APKSIGNER" verify --print-certs "Juzoor-release.apk"
+
+      - name: Write checksums and release notes
+        run: |
+          sha256sum "Juzoor-${VERSION}-release.apk" "Juzoor-${VERSION}-debug.apk" > SHA256SUMS.txt
+          cat SHA256SUMS.txt
+          {
+            echo "## Juzoor ${VERSION} - signed APK downloads"
+            echo
+            echo "| File | Build |"
+            echo "| --- | --- |"
+            echo "| \`Juzoor-${VERSION}-release.apk\` | Release build, minified, v2 + v3 signed (recommended) |"
+            echo "| \`Juzoor-${VERSION}-debug.apk\` | Debug build, installs alongside the release |"
+            echo
+            echo "Open the APK on the phone and allow installation, or run:"
+            echo
+            echo '```'
+            echo "adb install -r Juzoor-${VERSION}-release.apk"
+            echo '```'
+            echo
+            echo "The versioned files are also kept at the repository root as"
+            echo "\`Juzoor-${VERSION}-release.apk\` and \`Juzoor-${VERSION}-debug.apk\`."
+            echo "The attached \`SHA256SUMS.txt\` lists the checksums of these release"
+            echo "assets; a rebuilt copy can differ byte-for-byte."
+            echo
+            echo "Built from [\`${GITHUB_SHA}\`](https://github.com/${GITHUB_REPOSITORY}/commit/${GITHUB_SHA})"
+            echo "on \`${GITHUB_REF_NAME}\` by [run ${GITHUB_RUN_ID}](https://github.com/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID})."
+          } > release-notes.md
 
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
@@ -112,47 +160,60 @@ jobs:
             Juzoor-release.apk
             Juzoor-${{ env.VERSION }}-debug.apk
             Juzoor-${{ env.VERSION }}-release.apk
+            SHA256SUMS.txt
           if-no-files-found: error
 
-      # The tag is the version itself (v5.2.0), not a build-number tag, so
-      # /releases/latest and the direct /releases/tag/v5.2.0 link stay valid.
-      # softprops/action-gh-release creates the release or updates it on
-      # re-runs, with contents: write already granted at the workflow top.
+      # The tag is the version itself (v5.2.0), not a build number, so
+      # /releases/latest and /releases/tag/v5.2.0 stay stable. contents: write
+      # is granted at the top of the workflow and the action creates the release
+      # or updates it in place on every run.
       - name: Publish GitHub Release
         id: release
-        if: github.event_name == 'workflow_dispatch' || github.ref == 'refs/heads/main' || github.ref == 'refs/heads/master' || github.ref_name == env.RELEASE_TAG
+        if: github.event_name != 'pull_request'
         uses: softprops/action-gh-release@v2
         with:
           tag_name: ${{ env.RELEASE_TAG }}
           name: Juzoor ${{ env.VERSION }}
-          body: |
-            Juzoor ${{ env.VERSION }} — automatic build from `${{ github.sha }}`.
-
-            Both signed APKs are attached:
-            - `Juzoor-${{ env.VERSION }}-release.apk` — release build (versionCode 23)
-            - `Juzoor-${{ env.VERSION }}-debug.apk` — debug build
-
-            The release key is generated by the build and its certificate is
-            pinned inside the APK, so SecurityGuard accepts it without any
-            manual secret configuration.
+          body_path: release-notes.md
           files: |
             Juzoor-${{ env.VERSION }}-release.apk
             Juzoor-${{ env.VERSION }}-debug.apk
+            SHA256SUMS.txt
           fail_on_unmatched_files: true
           make_latest: true
-          generate_release_notes: true
+          target_commitish: ${{ github.sha }}
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         continue-on-error: true
 
-      # Fallback required by the spec: if the Release API is unavailable, the
-      # versioned APKs are committed to the repository root so the raw download
-      # links keep working. The commit is made with GITHUB_TOKEN, so it cannot
-      # re-trigger this workflow recursively.
-      - name: Fallback - commit APKs to repository root
-        if: steps.release.outcome != 'success' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/master' || github.event_name == 'workflow_dispatch')
+      # Second attempt with the preinstalled GitHub CLI if the release action
+      # itself fails (for example a transient API error).
+      - name: Fallback - publish release with gh
+        id: gh_release
+        if: steps.release.outcome != 'success' && github.event_name != 'pull_request'
+        continue-on-error: true
         env:
-          GH_TOKEN: ${{ github.token }}
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          if gh release view "${RELEASE_TAG}" >/dev/null 2>&1; then
+            gh release upload "${RELEASE_TAG}" \
+              "Juzoor-${VERSION}-release.apk" "Juzoor-${VERSION}-debug.apk" SHA256SUMS.txt --clobber
+            gh release edit "${RELEASE_TAG}" --title "Juzoor ${VERSION}" \
+              --notes-file release-notes.md --latest
+          else
+            gh release create "${RELEASE_TAG}" \
+              "Juzoor-${VERSION}-release.apk" "Juzoor-${VERSION}-debug.apk" SHA256SUMS.txt \
+              --target "${GITHUB_SHA}" --title "Juzoor ${VERSION}" \
+              --notes-file release-notes.md --latest
+          fi
+
+      # Last resort: keep the raw download links working by committing the APKs
+      # to the root of the branch that was built. The push uses GITHUB_TOKEN, so
+      # it cannot re-trigger this workflow.
+      - name: Fallback - commit APKs to the repository root
+        if: steps.release.outcome != 'success' && steps.gh_release.outcome != 'success' && github.event_name != 'pull_request'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
@@ -167,9 +228,13 @@ jobs:
           echo "### Release API unavailable - root APK fallback committed" >> "$GITHUB_STEP_SUMMARY"
           echo "https://github.com/${GITHUB_REPOSITORY}/raw/${GITHUB_REF_NAME}/Juzoor-${VERSION}-release.apk" >> "$GITHUB_STEP_SUMMARY"
 
-      - name: Verify release URLs
-        if: steps.release.outcome == 'success'
+      - name: Summarize download links
+        if: always()
         run: |
-          echo "### Release: https://github.com/${GITHUB_REPOSITORY}/releases/tag/v${VERSION}" >> "$GITHUB_STEP_SUMMARY"
-          echo "### Latest: https://github.com/${GITHUB_REPOSITORY}/releases/latest" >> "$GITHUB_STEP_SUMMARY"
-          echo "### Root fallback: https://github.com/${GITHUB_REPOSITORY}/raw/main/Juzoor-${VERSION}-release.apk" >> "$GITHUB_STEP_SUMMARY"
+          {
+            echo "## Juzoor ${VERSION} download links"
+            echo
+            echo "- Latest release: https://github.com/${GITHUB_REPOSITORY}/releases/latest"
+            echo "- This tag: https://github.com/${GITHUB_REPOSITORY}/releases/tag/${RELEASE_TAG}"
+            echo "- Raw APK on this branch: https://github.com/${GITHUB_REPOSITORY}/raw/${GITHUB_REF_NAME}/Juzoor-${VERSION}-release.apk"
+          } >> "$GITHUB_STEP_SUMMARY"

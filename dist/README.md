@@ -45,24 +45,28 @@ private keystore for public production distribution.
 
 `.github/workflows/build.yml`:
 
+* triggers on every branch push (not only `main`) and on manual dispatch, so
+  the APKs are published without waiting for a merge;
 * declares `permissions: contents: write`;
 * publishes the fixed tag `v5.2.0` (matching `versionName`);
 * uses `softprops/action-gh-release` to attach both APKs and mark the release
-  latest;
+  latest, with a GitHub CLI fallback;
 * keeps an APK artifact on every pull-request build;
 * commits both APKs to the repository root if the Release API fails.
 
-Release page after the workflow runs on `main`:
+Release page after the workflow runs (available on the pull-request branch,
+no merge required):
 
 ```
 https://github.com/ramyalkatb-ctrl/Juzoor/releases/latest
 ```
 
-Immediate raw-download fallback (works without a Release):
+Immediate raw-download fallback (replace `<branch>` with the branch you are
+viewing, for example the pull-request branch):
 
 ```
-https://github.com/ramyalkatb-ctrl/Juzoor/raw/main/Juzoor-5.2.0-release.apk
-https://github.com/ramyalkatb-ctrl/Juzoor/raw/main/Juzoor-5.2.0-debug.apk
+https://github.com/ramyalkatb-ctrl/Juzoor/raw/<branch>/Juzoor-5.2.0-release.apk
+https://github.com/ramyalkatb-ctrl/Juzoor/raw/<branch>/Juzoor-5.2.0-debug.apk
 ```
 
 ## Regenerate
@@ -83,7 +87,7 @@ cf47371509155a879b3ce9d5967b28e63f8e3892ee3812884012b1d9c4323be5  Juzoor-5.2.0-r
 cf47371509155a879b3ce9d5967b28e63f8e3892ee3812884012b1d9c4323be5  Juzoor-release.apk
 7e7b7de91e575997db3c16b3aeeacc05be666856a912f3194bbcbd3d088f0e16  Juzoor-5.2.0-debug.apk
 7e7b7de91e575997db3c16b3aeeacc05be666856a912f3194bbcbd3d088f0e16  Juzoor-debug.apk
-c6b94050926f5c7bfcfdf073a9dcdd2b7ebe54ccb464d6bb31cc5ade2aef1dea  dist/Juzoor-5.2.0-source.zip
+da8397b291850d38771a97409ecb6a353bb28ca654a4b2622a748e4316aa719b  dist/Juzoor-5.2.0-source.zip
 ```
 
 Compare with:
