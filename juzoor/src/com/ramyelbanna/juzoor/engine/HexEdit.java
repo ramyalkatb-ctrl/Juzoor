@@ -9,7 +9,7 @@ import java.util.List;
 import java.util.Locale;
 
 /**
- * Juzoor 4.7.0 - byte-level search, dump and patch for binary files.
+ * Juzoor 5.0.0 - byte-level search, dump and patch for binary files.
  *
  * <p>The Activity never loads a whole .so or .dex into memory: dumps read a
  * bounded window and searches stream 64 KB chunks with an overlap so a pattern

@@ -1,5 +1,7 @@
 package com.ramyelbanna.juzoor;
 
+import android.app.AlertDialog;
+import android.content.DialogInterface;
 import android.content.Intent;
 import android.net.Uri;
 import android.provider.DocumentsContract;
@@ -7,12 +9,15 @@ import android.os.Bundle;
 import android.text.TextUtils;
 import android.view.View;
 import android.widget.LinearLayout;
+import android.widget.ScrollView;
 import android.widget.TextView;
 import com.ramyelbanna.juzoor.core.LogManager;
 import com.ramyelbanna.juzoor.core.Prefs;
 import com.ramyelbanna.juzoor.engine.AppFramework;
 import com.ramyelbanna.juzoor.engine.ConversionEngine;
 import com.ramyelbanna.juzoor.engine.ConversionResult;
+import com.ramyelbanna.juzoor.engine.ZipUtil;
+import com.ramyelbanna.juzoor.ui.Anim;
 import com.ramyelbanna.juzoor.ui.Ui;
 import java.io.File;
 import java.io.FileInputStream;
@@ -29,6 +34,16 @@ public class ResultActivity extends BaseActivity {
         super.onCreate(bundle);
         this.r = ConversionService.getLastResult();
         buildUi();
+    }
+
+    @Override
+    protected boolean bottomNav() {
+        return true;
+    }
+
+    @Override
+    protected int navSection() {
+        return com.ramyelbanna.juzoor.ui.BottomNav.HOME;
     }
 
     private void buildUi() {
@@ -68,6 +83,7 @@ public class ResultActivity extends BaseActivity {
                 flp.topMargin = Ui.dp(this, 10.0f);
                 this.body.addView(flutter, flp);
             }
+            dashboard();
             LinearLayout card2 = Ui.card(this);
             addRow(card2, getString(R.string.result_classes), String.valueOf(this.r.classCount));
             if (this.r.javaFileCount > 0) {
@@ -158,44 +174,6 @@ public class ResultActivity extends BaseActivity {
                 });
                 this.body.addView(idx, lpi);
             }
-            if (this.r.outputDir != null && this.r.outputDir.isDirectory()) {
-                TextView browse = Ui.button(this, getString(R.string.result_view_tree), false);
-                LinearLayout.LayoutParams lpb = Ui.lp(-1, -2);
-                lpb.topMargin = Ui.dp(this, 10.0f);
-                browse.setOnClickListener(new View.OnClickListener() {
-                    @Override
-                    public void onClick(View view) {
-                        Intent tree = new Intent(ResultActivity.this, ProjectTreeActivity.class);
-                        tree.putExtra(ProjectTreeActivity.EXTRA_PROJECT, r.outputDir.getAbsolutePath());
-                        startActivity(tree);
-                    }
-                });
-                this.body.addView(browse, lpb);
-                TextView find = Ui.button(this, getString(R.string.home_tool_search), false);
-                LinearLayout.LayoutParams lpf = Ui.lp(-1, -2);
-                lpf.topMargin = Ui.dp(this, 10.0f);
-                find.setOnClickListener(new View.OnClickListener() {
-                    @Override
-                    public void onClick(View view) {
-                        Intent search = new Intent(ResultActivity.this, GlobalSearchActivity.class);
-                        search.putExtra(GlobalSearchActivity.EXTRA_PROJECT, r.outputDir.getAbsolutePath());
-                        startActivity(search);
-                    }
-                });
-                this.body.addView(find, lpf);
-                TextView assets = Ui.button(this, getString(R.string.assets_title), false);
-                LinearLayout.LayoutParams lpa = Ui.lp(-1, -2);
-                lpa.topMargin = Ui.dp(this, 10.0f);
-                assets.setOnClickListener(new View.OnClickListener() {
-                    @Override
-                    public void onClick(View view) {
-                        Intent asset = new Intent(ResultActivity.this, AssetsViewerActivity.class);
-                        asset.putExtra(AssetsViewerActivity.EXTRA_PROJECT, r.outputDir.getAbsolutePath());
-                        startActivity(asset);
-                    }
-                });
-                this.body.addView(assets, lpa);
-            }
             if (this.r.treeFile != null && this.r.treeFile.exists()) {
                 TextView tree = Ui.button(this, getString(R.string.result_tree), false);
                 LinearLayout.LayoutParams lpt = Ui.lp(-1, -2);
@@ -207,23 +185,6 @@ public class ResultActivity extends BaseActivity {
                     }
                 });
                 this.body.addView(tree, lpt);
-            }
-            if (this.r.outputDir != null && this.r.outputDir.isDirectory()) {
-                TextView edit = Ui.button(this, getString(R.string.result_edit_project), false);
-                LinearLayout.LayoutParams lpe = Ui.lp(-1, -2);
-                lpe.topMargin = Ui.dp(this, 10.0f);
-                edit.setOnClickListener(new View.OnClickListener() {
-                    @Override
-                    public void onClick(View view) {
-                        Intent editor = new Intent(ResultActivity.this, ProjectEditorActivity.class);
-                        editor.putExtra(ProjectEditorActivity.EXTRA_PROJECT, r.outputDir.getAbsolutePath());
-                        if (r.zipFile != null) {
-                            editor.putExtra(ProjectEditorActivity.EXTRA_ZIP, r.zipFile.getAbsolutePath());
-                        }
-                        startActivity(editor);
-                    }
-                });
-                this.body.addView(edit, lpe);
             }
             TextView button = Ui.button(this, getString(R.string.result_zip), true);
             LinearLayout.LayoutParams lp2 = Ui.lp(-1, -2);
@@ -312,6 +273,195 @@ public class ResultActivity extends BaseActivity {
         } catch (Throwable t) {
             LogManager.e(getString(R.string.log_share_failed) + ": " + t);
             toast(getString(R.string.err_save));
+        }
+    }
+
+    /** 5.0.0 success dashboard: six animated cards, every one functional. */
+    private void dashboard() {
+        if (this.r == null || this.r.outputDir == null) return;
+        TextView head = Ui.text(this, getString(R.string.result_dashboard), 12.0f, Ui.GOLD, true);
+        head.setLetterSpacing(0.08f);
+        LinearLayout.LayoutParams hlp = Ui.lp(-1, -2);
+        hlp.topMargin = Ui.dp(this, 16.0f);
+        hlp.bottomMargin = Ui.dp(this, 8.0f);
+        this.body.addView(head, hlp);
+
+        LinearLayout row1 = Ui.row(this);
+        addDash(row1, "📁", getString(R.string.result_dash_tree),
+                getString(R.string.result_dash_tree_d), new Runnable() {
+                    @Override
+                    public void run() {
+                        Intent tree = new Intent(ResultActivity.this, ProjectTreeActivity.class);
+                        tree.putExtra(ProjectTreeActivity.EXTRA_PROJECT,
+                                r.outputDir.getAbsolutePath());
+                        startActivity(tree);
+                    }
+                }, 0);
+        addDash(row1, "📝", getString(R.string.result_dash_editor),
+                getString(R.string.result_dash_editor_d), new Runnable() {
+                    @Override
+                    public void run() {
+                        openCodeEditor();
+                    }
+                }, 1);
+        this.body.addView(row1);
+
+        LinearLayout row2 = Ui.row(this);
+        LinearLayout.LayoutParams r2lp = Ui.lp(-1, -2);
+        r2lp.topMargin = Ui.dp(this, 8.0f);
+        this.body.addView(row2, r2lp);
+        addDash(row2, "🔍", getString(R.string.result_dash_search),
+                getString(R.string.result_dash_search_d), new Runnable() {
+                    @Override
+                    public void run() {
+                        Intent search = new Intent(ResultActivity.this, GlobalSearchActivity.class);
+                        search.putExtra(GlobalSearchActivity.EXTRA_PROJECT,
+                                r.outputDir.getAbsolutePath());
+                        startActivity(search);
+                    }
+                }, 2);
+        addDash(row2, "📦", getString(R.string.result_dash_zip),
+                getString(R.string.result_dash_zip_d), new Runnable() {
+                    @Override
+                    public void run() {
+                        if (r.zipFile == null) {
+                            toast(getString(R.string.result_zip_missing));
+                        } else {
+                            pickDestination();
+                        }
+                    }
+                }, 3);
+
+        LinearLayout row3 = Ui.row(this);
+        LinearLayout.LayoutParams r3lp = Ui.lp(-1, -2);
+        r3lp.topMargin = Ui.dp(this, 8.0f);
+        this.body.addView(row3, r3lp);
+        addDash(row3, "🛡️", getString(R.string.result_dash_security),
+                getString(R.string.result_dash_security_d), new Runnable() {
+                    @Override
+                    public void run() {
+                        showSecurityReport();
+                    }
+                }, 4);
+        addDash(row3, "🖼️", getString(R.string.result_dash_assets),
+                getString(R.string.result_dash_assets_d), new Runnable() {
+                    @Override
+                    public void run() {
+                        Intent asset = new Intent(ResultActivity.this, AssetsViewerActivity.class);
+                        asset.putExtra(AssetsViewerActivity.EXTRA_PROJECT,
+                                r.outputDir.getAbsolutePath());
+                        startActivity(asset);
+                    }
+                }, 5);
+    }
+
+    private void addDash(LinearLayout row, String icon, String title, String subtitle,
+                         final Runnable action, int index) {
+        LinearLayout card = Ui.card(this);
+        card.setClickable(true);
+        card.setFocusable(true);
+        Ui.ripple(card, 0);
+        TextView glyph = Ui.text(this, icon, 24.0f, Ui.GOLD, false);
+        card.addView(glyph);
+        TextView name = Ui.text(this, title, 14.0f, Ui.text(), true);
+        name.setPadding(0, Ui.dp(this, 6.0f), 0, 0);
+        card.addView(name);
+        card.addView(Ui.text(this, subtitle, 10.5f, Ui.muted(), false));
+        card.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View view) {
+                LogManager.i(getString(R.string.result_dash_log, title));
+                action.run();
+            }
+        });
+        LinearLayout.LayoutParams lp = Ui.lp(0, -2, 1.0f);
+        if (row.getChildCount() > 0) lp.setMarginStart(Ui.dp(this, 8.0f));
+        row.addView(card, lp);
+        Anim.enter(card, index);
+    }
+
+    /** Opens the first readable source file in the recovered project. */
+    private void openCodeEditor() {
+        File file = findEditorFile(r.outputDir);
+        if (file == null) {
+            toast(getString(R.string.result_no_code));
+            return;
+        }
+        Intent editor = new Intent(this, CodeEditorActivity.class);
+        editor.putExtra(CodeEditorActivity.EXTRA_FILE, file.getAbsolutePath());
+        editor.putExtra(CodeEditorActivity.EXTRA_PROJECT, r.outputDir.getAbsolutePath());
+        startActivity(editor);
+    }
+
+    private File findEditorFile(File root) {
+        if (root == null || !root.isDirectory()) return null;
+        java.util.ArrayDeque<File> queue = new java.util.ArrayDeque<File>();
+        queue.add(root);
+        File fallback = null;
+        int visited = 0;
+        while (!queue.isEmpty() && visited++ < 2000) {
+            File dir = queue.removeFirst();
+            File[] children = dir.listFiles();
+            if (children == null) continue;
+            java.util.Arrays.sort(children, new java.util.Comparator<File>() {
+                @Override
+                public int compare(File a, File b) {
+                    return a.getName().compareToIgnoreCase(b.getName());
+                }
+            });
+            for (File child : children) {
+                if (child.isDirectory()) {
+                    queue.addLast(child);
+                    continue;
+                }
+                String lower = child.getName().toLowerCase(java.util.Locale.US);
+                if (lower.endsWith(".java") && child.length() < 2L * 1024 * 1024) return child;
+                if (fallback == null && (lower.endsWith(".xml") || lower.endsWith(".smali"))
+                        && child.length() < 2L * 1024 * 1024) {
+                    fallback = child;
+                }
+            }
+        }
+        return fallback;
+    }
+
+    /** Shows the SAST report in a scrollable dialog with a share action. */
+    private void showSecurityReport() {
+        final File report = r.security == null ? null : r.security.markdown;
+        if (report == null || !report.isFile()) {
+            toast(getString(R.string.result_no_security));
+            return;
+        }
+        String text = readText(report, 300 * 1024);
+        TextView body = Ui.text(this, text, 12.0f, Ui.text(), false);
+        body.setTextIsSelectable(true);
+        body.setTypeface(android.graphics.Typeface.MONOSPACE);
+        ScrollView scroll = new ScrollView(this);
+        int pad = Ui.dp(this, 16.0f);
+        scroll.setPadding(pad, pad, pad, pad);
+        scroll.addView(body);
+        new AlertDialog.Builder(this)
+                .setTitle(getString(R.string.result_dash_security))
+                .setView(scroll)
+                .setPositiveButton(getString(R.string.result_report), new DialogInterface.OnClickListener() {
+                    @Override
+                    public void onClick(DialogInterface dialog, int which) {
+                        shareText(report, getString(R.string.result_security));
+                    }
+                })
+                .setNegativeButton(getString(R.string.common_close), null)
+                .show();
+    }
+
+    private static String readText(File file, int limit) {
+        try {
+            byte[] data = ZipUtil.readFile(file);
+            int n = Math.min(data.length, limit);
+            String text = new String(data, 0, n, "UTF-8");
+            return data.length > limit
+                    ? text + "\n… (" + (data.length - limit) + " bytes truncated)" : text;
+        } catch (Throwable t) {
+            return String.valueOf(t);
         }
     }
 

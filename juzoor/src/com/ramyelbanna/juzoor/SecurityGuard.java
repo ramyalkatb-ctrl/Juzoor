@@ -77,9 +77,15 @@ public final class SecurityGuard {
      * tampered with, or {@code null} when everything is clean.
      */
     public static String inspect(Context context) {
-        // Debug builds are the only intentional test surface; the shipped
-        // release package is protected normally.
-        if (context.getPackageName().endsWith(".debug")) return null;
+        // 5.0.0 - debug builds must be testable even when signed with a local
+        // key. BuildConfig.DEBUG is compiled from the actual build type, so a
+        // release APK can never inherit this bypass. Release signature pinning
+        // stays strict below.
+        if (BuildConfig.DEBUG) {
+            Log.w(TAG, "Debug build: Security bypassed for testing");
+            LogManager.w("Debug build: Security bypassed for testing");
+            return null;
+        }
 
         if (Debug.isDebuggerConnected() || Debug.waitingForDebugger()) {
             return "debugger";

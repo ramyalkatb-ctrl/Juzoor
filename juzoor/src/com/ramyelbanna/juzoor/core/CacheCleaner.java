@@ -3,7 +3,7 @@ package com.ramyelbanna.juzoor.core;
 import java.io.File;
 
 /**
- * Juzoor 4.7.0 - removes the temporary directories created by unpacking,
+ * Juzoor 5.0.0 - removes the temporary directories created by unpacking,
  * batch jobs, the DEX chunker and the share provider.
  *
  * <p>Only known temporary folders are touched.  Recovered projects, exported

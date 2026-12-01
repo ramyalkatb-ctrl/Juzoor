@@ -10,8 +10,8 @@ release.properties
 *.keystore
 
 # --- Prebuilt deliverables are tracked on purpose ---
-# The installable APK lives at the repository root and dist/ holds the source
-# ZIP, so neither may be hidden by a broad ignore rule.
-!/Juzoor-*.apk
-!/dist/
-!/dist/**
+# 5.0.0 keeps the installable APKs at the repository root and in dist/, so
+# the user never has to dig through build/outputs or .gitignore rules.
+!*.apk
+!dist/
+!dist/**

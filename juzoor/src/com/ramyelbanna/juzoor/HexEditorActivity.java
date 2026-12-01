@@ -20,7 +20,7 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
 /**
- * Juzoor 4.7.0 - Premium hex editor for .so, .dex and other binaries.
+ * Juzoor 5.0.0 - Premium hex editor for .so, .dex and other binaries.
  *
  * <p>It offers a bounded hex dump, streaming pattern search and byte patching
  * with an automatic {@code .bak} backup.  Every operation runs on one

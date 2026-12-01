@@ -10,6 +10,7 @@ import android.text.InputType;
 import android.text.Spanned;
 import android.text.TextWatcher;
 import android.text.style.ForegroundColorSpan;
+import android.util.Log;
 import android.view.Gravity;
 import android.view.View;
 import android.widget.EditText;
@@ -22,16 +23,22 @@ import com.ramyelbanna.juzoor.engine.CodeTheme;
 import com.ramyelbanna.juzoor.engine.ConversionResult;
 import com.ramyelbanna.juzoor.engine.Mapping;
 import com.ramyelbanna.juzoor.engine.ZipUtil;
+import com.ramyelbanna.juzoor.ui.CodeEditText;
 import com.ramyelbanna.juzoor.ui.Ui;
 
 import java.io.File;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
+import java.util.regex.PatternSyntaxException;
 
 /**
- * Offline code editor with lightweight Java / Kotlin / XML / JSON syntax
- * highlighting.  It edits any text file inside a recovered project and can
- * apply a {@code mapping.txt} to the whole tree.
+ * 5.0.0 offline code editor.
+ *
+ * <p>The editor is a single {@link CodeEditText}: a monospace text surface with
+ * a synchronized line-number gutter, pinch-to-zoom and the selected Dracula /
+ * Monokai / Solarized palette.  Find &amp; replace supports plain text and
+ * regular expressions, edits are auto-saved after a short idle period, and a
+ * sidecar {@code mapping.txt} can still be applied to the whole project.</p>
  */
 public class CodeEditorActivity extends BaseActivity {
 
@@ -41,16 +48,29 @@ public class CodeEditorActivity extends BaseActivity {
 
     private File project;
     private File file;
-    private EditText editor;
+    private CodeEditText editor;
     private TextView path;
     private TextView status;
     private TextView save;
+    private TextView regexChip;
+    private LinearLayout findBar;
+    private EditText findField;
+    private EditText replaceField;
     private CodeTheme.Palette palette = CodeTheme.palette(CodeTheme.DRACULA);
+    private boolean regex;
+    private boolean loading;
+    private boolean dirty;
     private final Handler ui = new Handler(Looper.getMainLooper());
     private final Runnable highlightTask = new Runnable() {
         @Override
         public void run() {
             highlight();
+        }
+    };
+    private final Runnable autoSaveTask = new Runnable() {
+        @Override
+        public void run() {
+            if (dirty) save(true);
         }
     };
 
@@ -80,42 +100,60 @@ public class CodeEditorActivity extends BaseActivity {
         back.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View view) {
+                saveIfDirty();
                 finish();
             }
         });
         bar.addView(back);
         bar.addView(Ui.text(this, getString(R.string.code_title), 17.0f, Ui.text(), true),
                 Ui.lp(0, -2, 1.0f));
+        TextView find = Ui.chip(this, getString(R.string.editor_find), Ui.GOLD);
+        find.setPadding(Ui.dp(this, 12.0f), Ui.dp(this, 6.0f),
+                Ui.dp(this, 12.0f), Ui.dp(this, 6.0f));
+        find.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View view) {
+                toggleFind();
+            }
+        });
+        bar.addView(find);
         this.save = Ui.chip(this, getString(R.string.common_save), Ui.GOLD);
-        this.save.setPadding(Ui.dp(this, 12.0f), Ui.dp(this, 6.0f), Ui.dp(this, 12.0f), Ui.dp(this, 6.0f));
+        this.save.setPadding(Ui.dp(this, 12.0f), Ui.dp(this, 6.0f),
+                Ui.dp(this, 12.0f), Ui.dp(this, 6.0f));
+        LinearLayout.LayoutParams slp = Ui.lp(-2, -2);
+        slp.setMarginStart(Ui.dp(this, 6.0f));
         this.save.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View view) {
-                save();
+                save(false);
             }
         });
-        bar.addView(this.save);
+        bar.addView(this.save, slp);
         root.addView(bar);
 
         this.path = Ui.text(this, file == null ? "" : file.getAbsolutePath(), 10.0f, Ui.GOLD, false);
         this.path.setPadding(0, Ui.dp(this, 4.0f), 0, Ui.dp(this, 6.0f));
+        this.path.setSingleLine(true);
+        this.path.setEllipsize(android.text.TextUtils.TruncateAt.MIDDLE);
         root.addView(this.path);
 
+        this.findBar = buildFindBar();
+        this.findBar.setVisibility(View.GONE);
+        root.addView(this.findBar);
+
         this.palette = CodeTheme.palette(Prefs.codeTheme());
-        this.editor = new EditText(this);
+        this.editor = new CodeEditText(this);
         this.editor.setTextColor(palette.text);
         this.editor.setHintTextColor(palette.comment);
         this.editor.setTypeface(Typeface.MONOSPACE);
-        this.editor.setTextSize(12.0f * Prefs.editorFontScale());
+        this.editor.setBaseTextSize(12.0f * Prefs.editorFontScale());
+        this.editor.setGutterColors(palette.background, palette.comment);
         this.editor.setGravity(Gravity.TOP | Gravity.START);
         this.editor.setInputType(InputType.TYPE_CLASS_TEXT
                 | InputType.TYPE_TEXT_FLAG_MULTI_LINE
                 | InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS
                 | InputType.TYPE_TEXT_VARIATION_VISIBLE_PASSWORD);
-        this.editor.setBackground(Ui.stroke(palette.background, 0x33D4AF37,
-                Ui.dp(this, 12.0f), Ui.dp(this, 1.0f)));
-        int ep = Ui.dp(this, 12.0f);
-        this.editor.setPadding(ep, ep, ep, ep);
+        this.editor.setBackgroundColor(palette.background);
         this.editor.setHorizontallyScrolling(true);
         this.editor.addTextChangedListener(new TextWatcher() {
             @Override
@@ -124,13 +162,18 @@ public class CodeEditorActivity extends BaseActivity {
 
             @Override
             public void onTextChanged(CharSequence s, int start, int before, int count) {
-                if (status != null) status.setText("");
+                if (loading) return;
+                dirty = true;
+                if (status != null) status.setText(getString(R.string.editor_unsaved));
             }
 
             @Override
             public void afterTextChanged(Editable s) {
+                if (loading) return;
                 ui.removeCallbacks(highlightTask);
                 ui.postDelayed(highlightTask, 120L);
+                ui.removeCallbacks(autoSaveTask);
+                ui.postDelayed(autoSaveTask, 1800L);
             }
         });
         root.addView(this.editor, Ui.lp(-1, 0, 1.0f));
@@ -179,15 +222,111 @@ public class CodeEditorActivity extends BaseActivity {
         load();
     }
 
+    private LinearLayout buildFindBar() {
+        LinearLayout card = Ui.card(this);
+        card.setPadding(Ui.dp(this, 10.0f), Ui.dp(this, 10.0f),
+                Ui.dp(this, 10.0f), Ui.dp(this, 10.0f));
+        LinearLayout.LayoutParams clp = Ui.lp(-1, -2);
+        clp.topMargin = Ui.dp(this, 6.0f);
+        card.setLayoutParams(clp);
+
+        this.findField = new EditText(this);
+        this.findField.setSingleLine(true);
+        this.findField.setTextSize(12.0f);
+        this.findField.setHint(getString(R.string.editor_find_hint));
+        this.findField.setTextColor(Ui.text());
+        this.findField.setHintTextColor(Ui.muted());
+        this.findField.setInputType(InputType.TYPE_CLASS_TEXT);
+        card.addView(this.findField, Ui.lp(-1, -2));
+
+        this.replaceField = new EditText(this);
+        this.replaceField.setSingleLine(true);
+        this.replaceField.setTextSize(12.0f);
+        this.replaceField.setHint(getString(R.string.editor_replace_hint));
+        this.replaceField.setTextColor(Ui.text());
+        this.replaceField.setHintTextColor(Ui.muted());
+        this.replaceField.setInputType(InputType.TYPE_CLASS_TEXT);
+        LinearLayout.LayoutParams rlp = Ui.lp(-1, -2);
+        rlp.topMargin = Ui.dp(this, 6.0f);
+        card.addView(this.replaceField, rlp);
+
+        LinearLayout row = Ui.row(this);
+        row.setPadding(0, Ui.dp(this, 8.0f), 0, 0);
+        TextView next = Ui.chip(this, getString(R.string.editor_find_next), Ui.GOLD);
+        next.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View view) {
+                findNext();
+            }
+        });
+        row.addView(next);
+        TextView replace = Ui.chip(this, getString(R.string.editor_replace), Ui.GOLD);
+        LinearLayout.LayoutParams lp = Ui.lp(-2, -2);
+        lp.setMarginStart(Ui.dp(this, 6.0f));
+        replace.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View view) {
+                replaceCurrent();
+            }
+        });
+        row.addView(replace, lp);
+        TextView all = Ui.chip(this, getString(R.string.editor_replace_all), Ui.GOLD);
+        LinearLayout.LayoutParams alp = Ui.lp(-2, -2);
+        alp.setMarginStart(Ui.dp(this, 6.0f));
+        all.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View view) {
+                replaceAll();
+            }
+        });
+        row.addView(all, alp);
+        this.regexChip = Ui.chip(this, ".*", regex ? Ui.GOLD : Ui.muted());
+        LinearLayout.LayoutParams xlp = Ui.lp(-2, -2);
+        xlp.setMarginStart(Ui.dp(this, 6.0f));
+        this.regexChip.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View view) {
+                regex = !regex;
+                regexChip.setTextColor(regex ? Ui.GOLD : Ui.muted());
+                LogManager.i(getString(R.string.editor_regex_log, String.valueOf(regex)));
+                toast(getString(regex ? R.string.editor_regex_on : R.string.editor_regex_off));
+            }
+        });
+        row.addView(this.regexChip, xlp);
+        card.addView(row);
+        return card;
+    }
+
+    private void toggleFind() {
+        if (findBar == null) return;
+        boolean show = findBar.getVisibility() != View.VISIBLE;
+        findBar.setVisibility(show ? View.VISIBLE : View.GONE);
+        if (show) {
+            findField.requestFocus();
+            if (editor != null && editor.getSelectionStart() != editor.getSelectionEnd()) {
+                findField.setText(editor.getText().subSequence(
+                        editor.getSelectionStart(), editor.getSelectionEnd()));
+            }
+        }
+    }
+
     private void load() {
         if (file == null || !file.isFile()) {
-            this.editor.setText("");
             this.path.setText(getString(R.string.editor_missing));
+            if (editor != null) {
+                loading = true;
+                this.editor.setText("");
+                loading = false;
+                dirty = false;
+                this.status.setText(getString(R.string.editor_missing));
+            }
             return;
         }
         this.path.setText(file.getAbsolutePath());
         if (isBinary()) {
+            loading = true;
             this.editor.setText(getString(R.string.code_binary));
+            loading = false;
             this.editor.setEnabled(false);
             this.save.setEnabled(false);
             this.status.setText(getString(R.string.code_binary));
@@ -195,22 +334,39 @@ public class CodeEditorActivity extends BaseActivity {
         }
         try {
             byte[] data = ZipUtil.readFile(file);
-            this.editor.setText(new String(data, "UTF-8"));
+            String text = new String(data, "UTF-8");
+            loading = true;
+            this.editor.setEnabled(true);
+            this.save.setEnabled(true);
+            this.editor.setText(text);
             this.editor.setSelection(0);
-            this.status.setText(getString(R.string.code_lines, countLines(new String(data, "UTF-8"))));
+            loading = false;
+            dirty = false;
+            this.status.setText(getString(R.string.code_lines, countLines(text))
+                    + " · " + getString(R.string.editor_autosave));
             highlight();
         } catch (Throwable t) {
+            loading = false;
             this.editor.setText(getString(R.string.err_generic, String.valueOf(t)));
             LogManager.e("Editor read failed: " + t);
         }
     }
 
-    private void save() {
+    private void saveIfDirty() {
+        if (dirty) save(true);
+    }
+
+    private void save(boolean auto) {
         if (file == null || !file.isFile() || isBinary()) return;
         try {
-            ZipUtil.writeFile(file, editor.getText().toString());
-            this.status.setText(getString(R.string.editor_saved));
-            toast(getString(R.string.editor_saved));
+            String text = editor.getText().toString();
+            ZipUtil.writeFile(file, text);
+            dirty = false;
+            String message = auto ? getString(R.string.editor_autosaved)
+                    : getString(R.string.editor_saved);
+            this.status.setText(message + " · " + getString(R.string.code_lines, countLines(text)));
+            if (!auto) toast(message);
+            Log.i("Editor", "File saved: " + file.getAbsolutePath());
             LogManager.i("File saved: " + file.getAbsolutePath());
         } catch (Throwable t) {
             toast(getString(R.string.err_save));
@@ -232,7 +388,7 @@ public class CodeEditorActivity extends BaseActivity {
     }
 
     private void pickMapping() {
-        save();
+        saveIfDirty();
         Intent intent = new Intent(this, FileBrowserActivity.class);
         intent.putExtra("pick", true);
         intent.putExtra("all", true);
@@ -276,6 +432,118 @@ public class CodeEditorActivity extends BaseActivity {
         }, "juzoor-mapping").start();
     }
 
+    /* ------------------------------------------------- find and replace */
+
+    private Pattern pattern(String query) {
+        if (query == null || query.isEmpty()) return null;
+        try {
+            return regex ? Pattern.compile(query)
+                    : Pattern.compile(Pattern.quote(query));
+        } catch (PatternSyntaxException e) {
+            toast(getString(R.string.editor_regex_invalid, e.getDescription()));
+            return null;
+        }
+    }
+
+    private void findNext() {
+        String text = editor.getText().toString();
+        Pattern p = pattern(findField.getText().toString());
+        if (p == null) return;
+        Matcher m = p.matcher(text);
+        int from = Math.max(0, editor.getSelectionEnd());
+        boolean found = from < text.length() && m.find(from);
+        if (!found) {
+            m.reset();
+            found = m.find();
+        }
+        if (!found) {
+            toast(getString(R.string.editor_no_match));
+            return;
+        }
+        editor.requestFocus();
+        editor.setSelection(m.start(), m.end());
+        status.setText(getString(R.string.editor_match, m.start(), m.end()));
+    }
+
+    private void replaceCurrent() {
+        String text = editor.getText().toString();
+        Pattern p = pattern(findField.getText().toString());
+        if (p == null) return;
+        int start = editor.getSelectionStart();
+        int end = editor.getSelectionEnd();
+        if (start < 0 || end < start) {
+            findNext();
+            return;
+        }
+        String selected = text.substring(start, end);
+        Matcher m = p.matcher(selected);
+        if (!m.matches()) {
+            findNext();
+            return;
+        }
+        String replacement = replacementRaw(m);
+        editor.getText().replace(start, end, replacement);
+        editor.setSelection(start + replacement.length());
+        status.setText(getString(R.string.editor_replaced_one));
+    }
+
+    private void replaceAll() {
+        String text = editor.getText().toString();
+        Pattern p = pattern(findField.getText().toString());
+        if (p == null) return;
+        Matcher m = p.matcher(text);
+        // StringBuffer keeps the API-1 appendReplacement/appendTail overloads;
+        // the StringBuilder variants only exist on newer Android releases and
+        // would crash on API 26-33 despite compiling against SDK 35.
+        StringBuffer out = new StringBuffer(text.length());
+        int count = 0;
+        try {
+            while (m.find()) {
+                m.appendReplacement(out, replacement(m));
+                count++;
+            }
+            m.appendTail(out);
+        } catch (IllegalArgumentException | IndexOutOfBoundsException e) {
+            // A '$' that is not a valid group reference (for example "$" or
+            // "$9") makes appendReplacement throw. Leave the text untouched
+            // and explain the invalid replacement instead of crashing.
+            toast(getString(R.string.editor_regex_invalid, e.getMessage()));
+            return;
+        }
+        if (count == 0) {
+            toast(getString(R.string.editor_no_match));
+            return;
+        }
+        loading = true;
+        editor.setText(out.toString());
+        loading = false;
+        dirty = true;
+        status.setText(getString(R.string.editor_replaced_all, count));
+        LogManager.i(getString(R.string.editor_replaced_all, count));
+        ui.post(highlightTask);
+        ui.removeCallbacks(autoSaveTask);
+        ui.postDelayed(autoSaveTask, 300L);
+    }
+
+    /** Regex mode keeps $1 groups; literal mode treats $ and \\ verbatim. */
+    private String replacementRaw(Matcher m) {
+        String value = replaceField.getText().toString();
+        if (!regex) return value;
+        try {
+            return m.replaceFirst(value);
+        } catch (Throwable t) {
+            return value;
+        }
+    }
+
+    /** Replacement string safe for {@link Matcher#appendReplacement}. */
+    private String replacement(Matcher m) {
+        String value = replaceField.getText().toString();
+        // appendReplacement expands $1 itself in regex mode; a literal
+        // replacement must be quoted so $ and \\ are not interpreted.
+        return regex ? value : Matcher.quoteReplacement(value);
+    }
+
     /* --------------------------------------------------------- highlighting */
 
     private static final Pattern KEYWORDS = Pattern.compile(
@@ -285,6 +553,10 @@ public class CodeEditorActivity extends BaseActivity {
     private static final Pattern XML_TAG = Pattern.compile("</?[A-Za-z_][A-Za-z0-9_.:-]*|/?>");
     private static final Pattern STRING = Pattern.compile("\"(?:\\\\.|[^\"\\\\])*\"|'(?:\\\\.|[^'\\\\])*'");
     private static final Pattern COMMENT = Pattern.compile("//[^\\n]*|/\\*[\\s\\S]*?\\*/|<!--[\\s\\S]*?-->");
+    private static final Pattern SMALI = Pattern.compile(
+            "^\\s*\\.[a-zA-Z-]+|\\b(invoke-[a-z/-]+|const(?:/[a-z0-9]+)?|move(?:-[a-z/-]+)?|if-[a-z]+|goto(?:/[a-z0-9]+)?|return(?:-[a-z]+)?|new-[a-z]+|iget(?:-[a-z/-]+)?|iput(?:-[a-z/-]+)?|sget(?:-[a-z/-]+)?|sput(?:-[a-z/-]+)?|check-cast|instance-of|monitor-[a-z]+|throw|filled-new-array(?:/range)?|packed-switch|sparse-switch|array-length|aget(?:-[a-z]+)?|aput(?:-[a-z]+)?)\\b",
+            Pattern.MULTILINE);
+
     private void highlight() {
         if (editor == null) return;
         Editable e = editor.getText();
@@ -299,6 +571,14 @@ public class CodeEditorActivity extends BaseActivity {
                 ? CodeTheme.palette(CodeTheme.DRACULA) : palette;
         if (lower.contains("<?xml") || fileName.endsWith(".xml")) {
             paint(e, XML_TAG, colors.tag, text);
+            paint(e, STRING, colors.string, text);
+            paint(e, COMMENT, colors.comment, text);
+            return;
+        }
+        if (fileName.endsWith(".smali")) {
+            paint(e, SMALI, colors.keyword, text);
+            paint(e, ANNOTATION, colors.keyword, text);
+            paint(e, NUMBERS, colors.number, text);
             paint(e, STRING, colors.string, text);
             paint(e, COMMENT, colors.comment, text);
             return;
@@ -333,8 +613,15 @@ public class CodeEditorActivity extends BaseActivity {
     }
 
     @Override
+    protected void onPause() {
+        super.onPause();
+        if (dirty) save(true);
+    }
+
+    @Override
     protected void onDestroy() {
         ui.removeCallbacks(highlightTask);
+        ui.removeCallbacks(autoSaveTask);
         super.onDestroy();
     }
 }

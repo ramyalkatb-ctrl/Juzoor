@@ -23,8 +23,8 @@ android {
         applicationId = "com.ramyelbanna.juzoor"
         minSdk = 26
         targetSdk = 34
-        versionCode = 18
-        versionName = "4.7.0"
+        versionCode = 21
+        versionName = "5.0.0"
     }
 
     signingConfigs {
@@ -52,6 +52,12 @@ android {
             applicationIdSuffix = ".debug"
             isMinifyEnabled = false
         }
+    }
+
+    buildFeatures {
+        // SecurityGuard reads BuildConfig.DEBUG to bypass pinning only in the
+        // debug build; AGP 8 disables BuildConfig generation by default.
+        buildConfig = true
     }
 
     compileOptions {

@@ -9,7 +9,7 @@ import java.io.File;
 /** Typed access to every user preference. */
 public final class Prefs {
     /** Product version shown by every screen and every generated report. */
-    public static final String VERSION = "4.7.0";
+    public static final String VERSION = "5.0.0";
     private static final String FILE = "juzoor";
     private static SharedPreferences sp;
 
@@ -235,7 +235,7 @@ public final class Prefs {
         sp.edit().putString("last_transpile", s == null ? "" : s).apply();
     }
 
-    /* --- Juzoor 4.7.0: editor, cache and diagnostics --- */
+    /* --- Juzoor 5.0.0: editor, cache and diagnostics --- */
 
     /** Code-viewer palette: dracula, monokai or solarized. */
     public static String codeTheme() {
@@ -251,19 +251,18 @@ public final class Prefs {
     public static boolean autoClearCache() { return b("auto_clear_cache", false); }
     public static void setAutoClearCache(boolean z) { set("auto_clear_cache", z); }
 
-    /** Java decompiler preference: jadx, cfr or procyon. */
+    /**
+     * Java decompiler. Jadx is the only bundled offline engine, so this is
+     * always {@code jadx}; the accessor is kept for stored-settings and API
+     * compatibility with 4.7.0.
+     */
     public static String defaultDecompiler() {
-        // Engine unit tests run without an Application/SharedPreferences.
-        if (sp == null) return "jadx";
-        String v = sp.getString("decompiler", "jadx");
-        if ("cfr".equals(v) || "procyon".equals(v)) return v;
         return "jadx";
     }
 
     public static void setDefaultDecompiler(String id) {
-        if (id == null) id = "jadx";
-        if (!"cfr".equals(id) && !"procyon".equals(id)) id = "jadx";
-        sp.edit().putString("decompiler", id).apply();
+        // Only Jadx ships with the app; ignore legacy CFR/Procyon values.
+        sp.edit().putString("decompiler", "jadx").apply();
     }
 
     /** Export format for the Logcat screen: txt, json or html. */

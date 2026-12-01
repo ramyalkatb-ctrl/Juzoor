@@ -1,220 +1,99 @@
-# جذور — Juzoor 4.7
+# جذور — Juzoor 5.0
 
 **أصل البذور — أوفلاين 100%. بلا إنترنت. الروت مسموح.**
 **Origin of the Seeds — 100% offline. Root allowed.**
 
-## ⬇️ Download Juzoor 4.7.0
+# [⬇️ DOWNLOAD LATEST APK ⬇️](https://github.com/ramyalkatb-ctrl/Juzoor/releases/latest)
 
-[![Download the Juzoor 4.7.0 APK](https://img.shields.io/badge/DOWNLOAD_Juzoor_4.7.0-debug_APK-d4af37?style=for-the-badge&logo=android&logoColor=black)](Juzoor-4.7.0-debug.apk)
+[![Download Juzoor](https://img.shields.io/badge/DOWNLOAD_Juzoor_5.0.0-APK-d4af37?style=for-the-badge&logo=android&logoColor=black)](https://github.com/ramyalkatb-ctrl/Juzoor/releases/latest)
 
-**One-click file:** [`Juzoor-4.7.0-debug.apk`](Juzoor-4.7.0-debug.apk) — at the **top of this repository**, versionCode 18, installable debug build. The source archive is [`dist/Juzoor-4.7.0-source.zip`](dist/Juzoor-4.7.0-source.zip).
+**Direct files in this repository:** [`Juzoor-5.0.0-debug.apk`](Juzoor-5.0.0-debug.apk) · [`Juzoor-debug.apk`](Juzoor-debug.apk) · [`dist/Juzoor-5.0.0-debug.apk`](dist/Juzoor-5.0.0-debug.apk) · [`dist/Juzoor-5.0.0-source.zip`](dist/Juzoor-5.0.0-source.zip)
 
-Every push also builds the APK in GitHub Actions (`.github/workflows/android.yml`); open the **Actions → Build Juzoor APK → Artifacts** tab, or the Releases page for tagged builds. A signed release APK is attached automatically when the signing secrets are configured.
+Every push to `main` automatically publishes a **GitHub Release** with the installable APK attached. Open the button above, or go straight to the release page:
 
-Juzoor turns an Android package into a navigable project: decoded manifest,
-decoded resources, Smali, **real Java source**, Kotlin API mirrors, native
-analysis, recovered strings, security findings and a buildable Gradle project —
-all on the device.
+```
+https://github.com/ramyalkatb-ctrl/Juzoor/releases/latest
+```
 
-APK, APK+, XAPK, APKS and APKM are expanded locally. AAB is recognised and the
-app explains that it must first be turned into an APK set with `bundletool`,
-because an AAB carries a protobuf manifest/resource table that cannot be
-expanded to a buildable APK on-device.
+The release APK (`Juzoor-5.0.0-release.apk`) is attached automatically when the repository signing secrets are configured. Without them the workflow publishes the debug APK, because an unsigned release is not installable and the app intentionally rejects a release signed with the wrong certificate.
+
+## What is new in 5.0
+
+* **APK you cannot miss** — versioned and stable APK names at the repository root and in `dist/`, plus a GitHub Release created on every push.
+* **Honest debug security** — `BuildConfig.DEBUG` bypasses the certificate pin with `Log.w("Security", "Debug build: Security bypassed for testing")`; release builds keep the full signature/Frida/Xposed guard.
+* **No fake decompilers** — CFR and Procyon are no longer offered. Jadx 1.5.1 is the only bundled offline engine and the only one shown.
+* **Pre-unpacking flow** — gold home dashboard, native Android file picker, Material bottom sheet with file details and conversion switches, then full-screen progress with a working **Minimize** button.
+* **Post-unpacking dashboard** — animated cards for Project Tree, Code Editor, Global Search, Export ZIP and Security Report, with the bottom navigation bar for Home, Tools, Logcat and Settings.
+* **Lazy project tree** — a recycling `RecyclerView`, 100-row folder pages and long-press actions (Open, Rename, Delete, Copy path, Share). Large projects no longer inflate row views.
+* **Pro code editor** — synchronized line numbers, pinch-to-zoom, Smali/Java/Kotlin/XML syntax highlighting, find & replace with optional regex, and auto-save.
+* **Massive settings and tools** — editor theme (Dracula / Monokai / Solarized), auto-clear cache, log export (TXT / JSON / HTML), haptics, separate UI/editor font sizes, and the complete Free/Premium matrix from 4.7.
+* **Version** — V5.0.0 (versionCode 21).
+
+## Offline reversing engine
+
+Juzoor turns an Android package into a navigable project: decoded manifest, decoded resources, Smali, **real Java source**, Kotlin API mirrors, native analysis, recovered strings, security findings and a buildable Gradle project — all on the device.
+
+* APK, APK+, XAPK, APKS and APKM are expanded locally. AAB is recognised and the app explains the `bundletool` step required before an AAB can become a buildable APK.
+* Forensic string extraction scans every DEX string table, every `resources.arsc` pool, every ELF/PE/Mach-O byte run and every remaining asset. No minimum length, no dedupe; the live canvas shows `100% Extracted (X/X)`.
+* Smali recovery completes malformed blocks with `# [JUZOOR] Unsupported Opcode`, keeps static initializers and reports SUCCESS instead of a partial-class warning.
+* Root, Magisk, KernelSU and `su` are allowed. Only a connected debugger, Frida/Xposed and a wrong release certificate are treated as tampering.
+* Everything is local. The app has no `INTERNET` permission.
 
 ## Prebuilt outputs
 
-The ready-to-install APK sits at the repository root, so it is the first file
-in the file list and is never hidden inside a module or ignored by Git:
-
 ```
-Juzoor-4.7.0-debug.apk          installable debug build (versionCode 18)
-dist/Juzoor-4.7.0-source.zip    self-contained Gradle project
+Juzoor-5.0.0-debug.apk          installable debug build (versionCode 21)
+Juzoor-debug.apk                stable one-click copy
+dist/Juzoor-5.0.0-debug.apk     same build inside dist/
+dist/Juzoor-5.0.0-release.apk   signed release (when a keystore is supplied)
+dist/Juzoor-5.0.0-source.zip    self-contained Gradle project
 ```
 
-`dist/README.md` lists the checksums and the command that regenerates both.
-
-## What is new in 4.7
-
-* **APK where you can find it** — the debug build is committed at the top of
-  the repository, `.gitignore` explicitly keeps APKs and `dist/`, and GitHub
-  Actions builds/uploads an artifact on every push and a Release on every tag.
-* **Six new settings** — code-editor theme (Dracula, Monokai, Solarized),
-  auto-clear cache, default decompiler, log export format (TXT/JSON/HTML),
-  haptic feedback and a separate code-editor font size.
-* **Six new free tools** — basic signature verifier, raw manifest viewer,
-  exact string search, icon extractor, app-info dashboard and MD5 generator.
-* **More Premium reversing** — a real streaming hex editor with backup and
-  patching, SQLite viewer, SDK tracker remover, native Smali→Java transpiler,
-  Frida hook-skeleton generation and sidecar `mapping.txt` support.
-* **Still 100% offline** — no INTERNET permission; root remains allowed.
-* **Version** — V4.7.0 (versionCode 18).
-
-## What is new in 4.6
-
-* **Forensic 100% strings** — every DEX string table, every ELF/PE/Mach-O
-  byte-run, every `resources.arsc` string-pool entry and every remaining asset
-  or unknown binary is streamed through one deep scanner. There is no minimum
-  length and no dedupe: a value that appears 100 times is counted 100 times.
-  The Live Canvas shows `100% Extracted (X/X)`.
-* **Zero-warning Smali** — a malformed block is completed with a
-  `# [JUZOOR] Unsupported Opcode` comment and reported as SUCCESS; static field
-  initializers are preserved and the UI no longer shows
-  `WARN Class partially recovered`.
-* **Root is never a threat** — Magisk, KernelSU and `su` are detected only for
-  the diagnostic log. The "Allow Root Environment" setting (default ON) can
-  silence that line, but it never blocks the app.
-* **Deep scan setting** — Settings → String extraction now controls the
-  all-file forensic pass. It is Premium-gated like the rest of the engine.
-
-## What is new in 4.3
-
-* **Bytecode-aware string recovery** — the Smali tree is mined for
-  `const-string` values next to `Base64.decode`, `StringBuilder.reverse`,
-  `MessageDigest`, `Cipher` and `xor-int` instructions. Those hints recover
-  readable-looking ciphertext that the old printable-text shortcut kept as
-  plain text, and common XOR keys (`0x3D`, `0x55`, `0xFF`, …) are tried before
-  the exhaustive fallback. Reports now show extracted, readable, encoded,
-  decoded and recovered totals.
-* **Flutter / Dart strings** — when a Flutter app is detected, Juzoor reads
-  the `_kDartVmSnapshotData` / `_kDartIsolateSnapshotData` ELF symbols from
-  `libapp.so` (and `libflutter.so`), decodes the Dart ULEB128 length-prefixed
-  one-byte and UTF-16 strings, and writes them to a separate `dart_strings/`
-  folder plus `analysis/dart_strings/` metadata. The result screen tells the
-  user that the original program is Dart.
-* **Live search** — the one live list has a small search bar for file paths,
-  log text and levels. Filtering uses the same bounded 300-row snapshot, so
-  searching never loads extra history into memory.
-* **Build-ready Gradle** — generated projects now include
-  `app/src/main/recovered/java` in `sourceSets`, and detected Firebase,
-  Material, jsoup and other library coordinates are emitted with their
-  dependencies. Firebase also gets an analytics module next to its BOM.
-* **Everything from 4.2** — bounded RecyclerView live canvas, Jadx Java
-  recovery, DEX batching, paginated project tree, security warning and the
-  complete offline analysis pipeline.
-
-## What is new in 4.2
-
-* **One live list, one scroll bar** — the live decompilation screen now uses a
-  single `RecyclerView` with a `ListAdapter`/`DiffUtil` adapter for logs, file
-  names and paths. Only changed rows are rebound, and the list
-  recycles its row views instead of drawing thousands of canvas nodes.
-* **300 rows in memory** — `LiveCanvasFeed` keeps the newest 300 rows and
-  coalesces repeated updates for the same file. Older log rows stay in the
-  persistent Logcat, and extracted files remain in the project output. Pending
-  UI events are bounded too, so a callback burst cannot grow the heap.
-* **Stable rows** — file paths use a monospace face with middle ellipsis and a
-  single line; log text uses sans-serif with end ellipsis. Every row has a
-  fixed height, so long paths can never resize or reflow the page.
-* **Smart auto-scroll** — scrolling up pauses following immediately; reaching
-  the bottom (or tapping the hint) resumes it. The progress header and bar sit
-  outside the list and never scroll away.
-* **Gold list styling** — status icons (✓ success, ✗ error, ⚠ warning), level
-  colours and the gold surface are applied to the unified list.
-* **Everything from 4.0** — Jadx Java recovery, bounded DEX batching,
-  process-isolated conversion, paginated project tree, generated Gradle
-  project, full DEX strings and UPX NRV2B/D/E support.
-
-## What is new in 4.0
-
-* **Real Java decompilation** — the bundled open-source **Jadx 1.5.1** engine
-  turns every DEX class into editable `.java` files with real method bodies,
-  not throwing skeletons. The DEX input plugin is registered explicitly, so it
-  works from an APK without desktop service-loader files.
-* **Memory-bounded tree** — `ProjectTreePager` reads folder names, keeps only
-  one 100-row page and lists the next page on demand. Opening a folder with
-  18,000+ entries no longer creates 18,000 rows.
-* **Low-memory decompilation** — when a DEX is too large for the current
-  heap, `DexBatcher` rewrites it into smaller valid DEX files (complete outer +
-  inner class groups) and decompiles them one at a time. A batch that still
-  runs out of memory is split again down to a single class group, so a big APK does
-  not take the whole conversion down with it.
-* **No source cache in RAM** — Jadx normally keeps every generated class in
-  memory. Juzoor streams each `.java` file straight to disk, keeps only the
-  newest 300-row live feed, and releases string/resource analysis data before
-  decompilation starts.
-* **Safe fallback** — if one class cannot be decompiled even alone, only that
-  DEX falls back to the previous stubs; the rest of the Java tree stays real.
-  A corrupt DEX never crashes the conversion.
-* **Kotlin API mirrors** — Kotlin files keep real package, class, field and
-  method signatures next to the Java tree. JVM bytecode does not retain the
-  original Kotlin source, so executable bodies live in `.java`; this is stated
-  in the generated `recovered/README.md`.
-* **Everything from 3.0** — full DEX string table with raw-byte Base64/hex/
-  ROT13/XOR decoding, UPX NRV2B/NRV2D/NRV2E block decoding, Flutter/Unity
-  framework alerts, global regex search, APK diff, syntax-highlighted editor,
-  assets viewer, cross-platform preview, gold UI, dark mode, font scaling
-  100–150%, live canvas, coloured logcat and the legal security warning.
+`juzoor/package.sh` writes all of these. `dist/README.md` lists the checksums and rebuild commands.
 
 ## Build
 
 Requirements: JDK 17, Android SDK build-tools 35.0.0, platform android-35.
 
 ```bash
-# Release wrapper: Gradle R8 build + signature verification
-ANDROID_SDK_ROOT=/path/to/sdk ./juzoor/build.sh
-
-# Gradle module (unit tests + installable debug APK)
+# Unit tests + installable debug APK
 ./gradlew :juzoor:testDebugUnitTest :juzoor:assembleDebug
 
-# Optional signed release (needs release.properties + keystore)
+# Signed release (needs release.properties + a keystore)
 ./gradlew :juzoor:assembleRelease
+
+# Build everything and refresh root + dist artifacts
+./juzoor/package.sh
 ```
 
-The release wrapper writes `build/apk/Juzoor-v4.7.0.apk`. The Gradle release
-writes `juzoor/build/outputs/apk/release/juzoor-release.apk`. The live list uses
-AndroidX RecyclerView, so the release is built through Gradle.
+The release wrapper `./juzoor/build.sh` writes `build/apk/Juzoor-v5.0.0.apk`. The Gradle release writes `juzoor/build/outputs/apk/release/juzoor-release.apk`.
 
-`juzoor/package.sh` writes `Juzoor-4.7.0-debug.apk` to the repository root and
-the clean source ZIP to `dist/`. The GitHub workflow does the same on CI and
-uploads the APK as an artifact.
+GitHub Actions runs tests, builds the APK, uploads it as an artifact, and publishes `https://github.com/ramyalkatb-ctrl/Juzoor/releases/latest` on every push to `main` (pull requests only build).
 
 ## Layout
 
 ```
-Juzoor-4.7.0-debug.apk             prebuilt debug APK (tracked, repository root)
-dist/                              source ZIP + checksums (tracked)
-src/com/ramyelbanna/juzoor/        activities, service, queue, guard, editor
-src/com/ramyelbanna/juzoor/engine/ Jadx, DEX, AXML, ARSC, ELF, SAST, project writer
-src/com/ramyelbanna/juzoor/core/   preferences, logging, signing key
-res/                               gold premium UI, English + Arabic copies
-libs/                              apksig-lite + bundled Jadx runtime jars
-test/resources/sample.dex          decompiler regression fixture
+Juzoor-5.0.0-debug.apk             prebuilt debug APK (tracked, repository root)
+Juzoor-debug.apk                   stable copy
+dist/                              APKs, source ZIP and checksums
+.github/workflows/build.yml        test → build → artifact → GitHub Release
+juzoor/src/...                     activities, MVVM service, guard, engines
+juzoor/src/.../engine/             Jadx, DEX, AXML, ARSC, ELF, SAST, project writer
+juzoor/src/.../core/               preferences, logging, signing key
+juzoor/res/                        gold Material 3 UI, English + Arabic (RTL)
+juzoor/libs/                       apksig-lite + bundled Jadx runtime jars
+juzoor/test/                       unit tests and DEX fixtures
 ```
 
 ## Security
 
 * No `INTERNET` permission.
 * APK output is signed locally; the Rebuild & Sign screen supports v1/v2/v3.
-* `SecurityGuard` detects a connected debugger, Frida/Xposed/Riru/Zygisk
-  mappings and emulator fingerprints. A red/black legal warning is shown,
-  the incident is written to the log directory, and the process is closed.
-* Release builds are processed by R8 with a narrow keep list (the embedded
-  Jadx API is kept so the decompiler keeps working after shrinking).
-
-Debug builds (`applicationId` ending in `.debug`) skip the guard so the
-developer build can run on an emulator.
+* `SecurityGuard` detects a connected debugger, Frida/Xposed/Riru/Zygisk and emulator fingerprints, writes the incident to the log directory and shows the red/black legal warning. The debug build bypasses pinning only for local testing.
+* Release builds are processed by R8 with a narrow keep list so the embedded Jadx API keeps working.
 
 ## Limitations
 
-* Kotlin decompilation is API-level only. Jadx outputs Java; the Kotlin tree is
-  an editable signature mirror, not reconstructed Kotlin source.
-* Dart snapshot extraction is a static string recovery pass. It does not
-  rebuild the original Dart source or re-link `libapp.so`; the extracted text is
-  for analysis and asset/string recovery.
-* AAB is expanded only after conversion to an APK set with `bundletool`.
-* UPX payloads are decompressed but not relinked: the loader's relocation and
-  filter metadata is required to turn the blocks back into a runnable `.so`.
-  Juzoor reports the filter and uses the payload for string/asset recovery.
-* LZMA-compressed UPX blocks are recognised and reported, but not decompressed
-  on-device.
-* RPM payloads compressed with xz/zstd and DMG HFS/APFS volumes are inspected
-  but not decompressed on-device; gzip payloads and DMG metadata are extracted.
-* PyInstaller scripts are saved as `.pyc` (ready for a Python decompiler);
-  Juzoor does not embed a Python bytecode decompiler.
-
-Third-party components and licences are listed in `THIRD_PARTY_NOTICES.md`.
-
-## Copyright
-
-© 2027 رامي البنا — جميع الحقوق محفوظة.
-© 2027 Ramy El-Banna — all rights reserved.
+* Kotlin decompilation is API-level only. Jadx outputs Java; the Kotlin tree is an editable signature mirror, not reconstructed Kotlin source.
+* CFR and Procyon are not packaged because Android has no desktop JVM to run their `.jar` files; they were removed from the UI rather than shown as fake choices.
+* An AAB still needs `bundletool` on a PC before conversion.

@@ -89,7 +89,7 @@ public class App extends Application {
     }
 
     /**
-     * 4.7.0 - clears the temporary cache folders.  Called when the last
+     * 5.0.0 - clears the temporary cache folders.  Called when the last
      * activity stops and the "Auto-clear cache" setting is on, or manually
      * from Settings.
      */

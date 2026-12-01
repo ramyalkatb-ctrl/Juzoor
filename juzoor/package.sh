@@ -6,7 +6,7 @@ ROOT="$(cd "$(dirname "$0")" && pwd)"
 REPO="$(cd "$ROOT/.." && pwd)"
 DIST="$REPO/dist"
 STAGE="$(mktemp -d "${TMPDIR:-/tmp}/juzoor-source.XXXXXX")"
-VERSION="4.7.0"
+VERSION="5.0.0"
 
 if [ "${SKIP_BUILD:-0}" != "1" ]; then
   (cd "$REPO" && ./gradlew :juzoor:assembleDebug :juzoor:assembleRelease)
@@ -17,16 +17,24 @@ RELEASE_APK="$ROOT/build/outputs/apk/release/juzoor-release.apk"
 [ -f "$DEBUG_APK" ] || { echo "debug APK not found: $DEBUG_APK" >&2; exit 1; }
 
 mkdir -p "$DIST"
-# The debug APK is deliberately written to the repository root, next to the
-# README, so it is the first download a visitor sees. dist/ keeps the source
-# archive and its checksum notes.
-rm -f "$REPO/Juzoor-$VERSION-debug.apk" "$REPO/Juzoor-$VERSION-release.apk"
+# 5.0.0 - both installable builds are written to the repository root and to
+# dist/, with a versioned name and a stable one-click name. The debug APK is
+# always produced; the release APK is copied only when a keystore signed it,
+# because an unsigned release is not installable and would fail the app's
+# certificate pinning.
+rm -f "$REPO/Juzoor-$VERSION-debug.apk" "$REPO/Juzoor-$VERSION-release.apk" \
+      "$REPO/Juzoor-debug.apk" "$REPO/Juzoor-release.apk" \
+      "$DIST/Juzoor-$VERSION-debug.apk" "$DIST/Juzoor-$VERSION-release.apk" \
+      "$DIST/Juzoor-debug.apk" "$DIST/Juzoor-release.apk"
 cp "$DEBUG_APK" "$REPO/Juzoor-$VERSION-debug.apk"
-# The release APK is only named juzoor-release.apk when release.properties
-# supplies a keystore; otherwise Gradle emits juzoor-release-unsigned.apk,
-# which is not installable and is therefore left out of the repository.
+cp "$DEBUG_APK" "$REPO/Juzoor-debug.apk"
+cp "$DEBUG_APK" "$DIST/Juzoor-$VERSION-debug.apk"
+cp "$DEBUG_APK" "$DIST/Juzoor-debug.apk"
 if [ -f "$RELEASE_APK" ]; then
   cp "$RELEASE_APK" "$REPO/Juzoor-$VERSION-release.apk"
+  cp "$RELEASE_APK" "$REPO/Juzoor-release.apk"
+  cp "$RELEASE_APK" "$DIST/Juzoor-$VERSION-release.apk"
+  cp "$RELEASE_APK" "$DIST/Juzoor-release.apk"
 else
   echo "warning: unsigned release build (no release.properties), only the debug APK is published" >&2
 fi
@@ -105,8 +113,12 @@ else
 fi
 
 rm -rf "$STAGE"
-echo "APK:  $REPO/Juzoor-$VERSION-debug.apk"
+echo "DBG:  $REPO/Juzoor-$VERSION-debug.apk"
 if [ -f "$REPO/Juzoor-$VERSION-release.apk" ]; then
   echo "REL:  $REPO/Juzoor-$VERSION-release.apk"
+fi
+echo "DBG:  $DIST/Juzoor-$VERSION-debug.apk"
+if [ -f "$DIST/Juzoor-$VERSION-release.apk" ]; then
+  echo "REL:  $DIST/Juzoor-$VERSION-release.apk"
 fi
 echo "ZIP:  $DIST/Juzoor-$VERSION-source.zip"

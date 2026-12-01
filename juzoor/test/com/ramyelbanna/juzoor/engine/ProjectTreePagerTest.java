@@ -56,6 +56,32 @@ public class ProjectTreePagerTest {
     }
 
     @Test
+    public void twentyThousandFilesStayPaged() throws Exception {
+        File root = new File(System.getProperty("java.io.tmpdir"),
+                "juzoor-tree-20k-" + System.nanoTime());
+        assertTrue(root.mkdirs());
+        try {
+            for (int i = 0; i < 20000; i++) {
+                assertTrue(new File(root, String.format("f-%05d.txt", i)).createNewFile());
+            }
+            ProjectTreePager pager = new ProjectTreePager(100);
+            ProjectTreePager.Page first = pager.page(root, 0);
+            ProjectTreePager.Page second = pager.page(root, first.nextOffset);
+            ProjectTreePager.Page last = pager.page(root, 19900);
+
+            assertEquals(100, first.entries.size());
+            assertEquals(100, second.entries.size());
+            assertEquals(100, last.entries.size());
+            assertEquals(20000, first.total);
+            assertTrue(first.hasMore);
+            assertTrue(last.hasMore == false);
+            assertFalse(first.entries.get(0).name.equals(second.entries.get(0).name));
+        } finally {
+            delete(root);
+        }
+    }
+
+    @Test
     public void missingFolderIsAnEmptyPage() {
         ProjectTreePager.Page page = new ProjectTreePager(50)
                 .page(new File("/definitely/not/here"), 0);

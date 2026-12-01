@@ -499,7 +499,7 @@ public final class PremiumToolkit {
         for (String n : names(apk)) if (n.startsWith("lib/")) sb.append(n.split("/")[1]).append(' ');
         sb.append("\n");
 
-        // 4.7.0 - generate a ready-to-edit JS hook skeleton for real classes
+        // 5.0.0 - generate a ready-to-edit JS hook skeleton for real classes
         // found in the DEX pool, so the injector is not just a gadget config.
         TreeSet<String> classes = new TreeSet<String>();
         for (String value : allStrings(apk)) {
@@ -511,7 +511,7 @@ public final class PremiumToolkit {
             if (classes.size() >= 40) break;
         }
         StringBuilder js = new StringBuilder();
-        js.append("// Juzoor 4.7.0 - Frida hook skeleton (offline)\n");
+        js.append("// Juzoor 5.0.0 - Frida hook skeleton (offline)\n");
         js.append("Java.perform(function () {\n");
         for (String name : classes) {
             js.append("  try {\n")

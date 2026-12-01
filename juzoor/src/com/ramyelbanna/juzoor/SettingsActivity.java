@@ -157,19 +157,10 @@ public class SettingsActivity extends BaseActivity {
         info(getString(R.string.settings_allow_root), getString(R.string.settings_allow_root_d));
         header(getString(R.string.source_title));
         info(getString(R.string.settings_source_engine), getString(R.string.settings_source_engine_d));
-        final String[] decompilers = {"jadx", "cfr", "procyon"};
-        choice(getString(R.string.settings_decompiler),
-                new String[]{getString(R.string.decompiler_jadx), getString(R.string.decompiler_cfr),
-                        getString(R.string.decompiler_procyon)},
-                decompilers, Prefs.defaultDecompiler(), new Scb() {
-                    @Override
-                    public void on(String str) {
-                        Prefs.setDefaultDecompiler(str);
-                        Log.i("Settings", "Default decompiler: " + str);
-                        LogManager.i(getString(R.string.log_decompiler, str));
-                        buildUi();
-                    }
-                });
+        // 5.0.0 - only a real, bundled engine is advertised. CFR and Procyon
+        // are not bundled and cannot run on-device, so they are not offered.
+        info(getString(R.string.settings_decompiler),
+                getString(R.string.decompiler_jadx) + " 1.5.1");
         info(getString(R.string.settings_decompiler), getString(R.string.settings_decompiler_d));
         toggle(getString(R.string.settings_kotlin), Prefs.kotlinStubs(), new Cb() {
             @Override
@@ -233,7 +224,7 @@ public class SettingsActivity extends BaseActivity {
         fontScaleRow();
         editorScaleRow();
 
-        // --- Juzoor 4.7.0: code viewer, haptics and editor zoom ---
+        // --- Juzoor 5.0.0: code viewer, haptics and editor zoom ---
         final String[] themeIds = com.ramyelbanna.juzoor.engine.CodeTheme.IDS;
         String[] themeNames = new String[themeIds.length];
         for (int i = 0; i < themeIds.length; i++) themeNames[i] = getString(codeThemeRes(themeIds[i]));

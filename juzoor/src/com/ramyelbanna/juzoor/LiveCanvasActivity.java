@@ -121,7 +121,21 @@ public class LiveCanvasActivity extends BaseActivity implements ConversionServic
     private void buildUi() {
         this.body.setPadding(Ui.dp(this, 14.0f), Ui.dp(this, 8.0f),
                 Ui.dp(this, 14.0f), Ui.dp(this, 10.0f));
-        topBar(getString(R.string.canvas_title), true);
+        LinearLayout bar = topBar(getString(R.string.canvas_title), true);
+        // 5.0.0 - the conversion keeps running in the foreground service, so
+        // minimizing only closes this screen; the Home screen shows the live
+        // progress card and reopens the canvas.
+        TextView minimize = Ui.chip(this, getString(R.string.canvas_minimize), Ui.GOLD);
+        minimize.setPadding(Ui.dp(this, 12.0f), Ui.dp(this, 6.0f),
+                Ui.dp(this, 12.0f), Ui.dp(this, 6.0f));
+        minimize.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View view) {
+                LogManager.i(getString(R.string.canvas_minimize_log));
+                finish();
+            }
+        });
+        bar.addView(minimize);
 
         LinearLayout head = Ui.card(this);
         head.setPadding(Ui.dp(this, 12.0f), Ui.dp(this, 10.0f),

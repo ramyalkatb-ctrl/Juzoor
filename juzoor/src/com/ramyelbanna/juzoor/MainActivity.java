@@ -5,18 +5,35 @@ import android.database.Cursor;
 import android.net.Uri;
 import android.os.Bundle;
 import android.provider.OpenableColumns;
+import android.view.Gravity;
+import android.view.View;
+import android.widget.ImageView;
+import android.widget.LinearLayout;
+import android.widget.ProgressBar;
+import android.widget.TextView;
+
+import com.ramyelbanna.juzoor.core.LogManager;
+import com.ramyelbanna.juzoor.core.Prefs;
+import com.ramyelbanna.juzoor.engine.ConversionResult;
+import com.ramyelbanna.juzoor.ui.Anim;
+import com.ramyelbanna.juzoor.ui.Ui;
+
 import java.io.File;
 import java.io.FileOutputStream;
 import java.io.InputStream;
-import android.view.View;
-import android.widget.LinearLayout;
-import android.widget.TextView;
-import com.ramyelbanna.juzoor.core.LogManager;
-import com.ramyelbanna.juzoor.core.Prefs;
-import com.ramyelbanna.juzoor.ui.Ui;
 
-/* loaded from: /workspace/apk_extract/classes.dex */
+/**
+ * 5.0.0 home dashboard.
+ *
+ * <p>The first screen is deliberately short: a gold emblem, one prominent
+ * "Select APK" action backed by the native document picker, the running
+ * conversion card and the tools.  Selecting a file opens the bottom-sheet
+ * options screen, then the full-screen live progress canvas.</p>
+ */
 public class MainActivity extends BaseActivity {
+
+    private static final int REQ_PICK_APK = 701;
+
     @Override // com.ramyelbanna.juzoor.BaseActivity, android.app.Activity
     protected void onCreate(Bundle bundle) {
         super.onCreate(bundle);
@@ -33,6 +50,45 @@ public class MainActivity extends BaseActivity {
             if (extra instanceof Uri) uri = (Uri) extra;
         }
         if (uri == null || "file".equals(uri.getScheme())) return;
+        importAndConfirm(uri);
+    }
+
+    /** Opens the native Android document picker, not the legacy browser. */
+    private void pickApk() {
+        Intent intent = new Intent(Intent.ACTION_OPEN_DOCUMENT);
+        intent.addCategory(Intent.CATEGORY_OPENABLE);
+        intent.setType("*/*");
+        intent.putExtra(Intent.EXTRA_MIME_TYPES, new String[]{
+                "application/vnd.android.package-archive",
+                "application/octet-stream",
+                "application/zip",
+                "*/*"
+        });
+        try {
+            startActivityForResult(intent, REQ_PICK_APK);
+            LogManager.i(getString(R.string.home_pick_log));
+        } catch (Throwable t) {
+            LogManager.w(getString(R.string.home_pick_failed, String.valueOf(t)));
+            toast(getString(R.string.result_no_handler));
+        }
+    }
+
+    @Override
+    protected void onActivityResult(int request, int result, Intent data) {
+        super.onActivityResult(request, result, data);
+        if (request != REQ_PICK_APK || result != RESULT_OK || data == null) return;
+        Uri uri = data.getData();
+        if (uri == null) return;
+        importAndConfirm(uri);
+    }
+
+    /**
+     * Copies a content URI into the private cache before the conversion.  A
+     * persisted URI is nice, but copying makes the picker work with every
+     * provider (Downloads, Drive, Telegram, OEM file managers) without keeping
+     * a long-lived grant.
+     */
+    private void importAndConfirm(Uri uri) {
         try {
             String name = null;
             Cursor c = getContentResolver().query(uri, null, null, null, null);
@@ -48,17 +104,18 @@ public class MainActivity extends BaseActivity {
             InputStream in = getContentResolver().openInputStream(uri);
             if (in == null) return;
             FileOutputStream fos = new FileOutputStream(out);
-            byte[] buf = new byte[8192];
+            byte[] buf = new byte[65536];
             int n;
             while ((n = in.read(buf)) > 0) fos.write(buf, 0, n);
             fos.close();
             in.close();
-            LogManager.i("Received shared file: " + name);
+            LogManager.i(getString(R.string.home_pick_ready, name));
             Intent next = new Intent(this, ConfirmActivity.class);
             next.putExtra(ConversionService.EXTRA_PATH, out.getAbsolutePath());
             startActivity(next);
         } catch (Throwable t) {
-            LogManager.w("Could not import shared file: " + t);
+            LogManager.e(getString(R.string.home_pick_copy_failed, String.valueOf(t)));
+            toast(getString(R.string.err_no_file));
         }
     }
 
@@ -93,10 +150,56 @@ public class MainActivity extends BaseActivity {
     }
 
     private void build() {
+        header();
+        hero();
+        runningCard();
+        recentCard();
+        stats();
+        addHeader(getString(R.string.home_tools));
+        tool(getString(R.string.free_tools_title), getString(R.string.free_tools_desc),
+                FreeToolsActivity.class, "FREE");
+        tool(getString(R.string.premium_tools_title), getString(R.string.premium_tools_desc),
+                PremiumToolsActivity.class, "PRO");
+        tool(getString(R.string.home_tool_security), getString(R.string.home_tool_security_d),
+                SecurityActivity.class, "SAST");
+        tool(getString(R.string.home_tool_tree), getString(R.string.home_tool_tree_d),
+                ProjectTreeActivity.class, "TREE");
+        tool(getString(R.string.home_tool_search), getString(R.string.home_tool_search_d),
+                GlobalSearchActivity.class, "FIND");
+        tool(getString(R.string.home_tool_canvas), getString(R.string.home_tool_canvas_d),
+                LiveCanvasActivity.class, "LIVE");
+        tool(getString(R.string.home_tool_batch), getString(R.string.home_tool_batch_d),
+                BatchActivity.class, "QUEUE");
+        tool(getString(R.string.home_tool_repackage), getString(R.string.home_tool_repackage_d),
+                RepackageActivity.class, "SIGN");
+        tool(getString(R.string.home_tool_assets), getString(R.string.home_tool_assets_d),
+                AssetsViewerActivity.class, "ASSET");
+        tool(getString(R.string.home_tool_diff), getString(R.string.home_tool_diff_d),
+                ApkDiffActivity.class, "DIFF");
+        tool(getString(R.string.home_tool_cross), getString(R.string.home_tool_cross_d),
+                CrossPlatformActivity.class, "PE·ELF·DMG");
+
+        TextView about = Ui.button(this, getString(R.string.menu_about), false);
+        LinearLayout.LayoutParams lp = Ui.lp(-1, -2);
+        lp.topMargin = Ui.dp(this, 20.0f);
+        about.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View view) {
+                open(AboutActivity.class);
+            }
+        });
+        this.body.addView(about, lp);
+        TextView tagline = Ui.text(this, getString(R.string.app_tagline), 12.0f, Ui.muted(), false);
+        tagline.setGravity(Gravity.CENTER);
+        tagline.setPadding(0, Ui.dp(this, 14.0f), 0, 0);
+        this.body.addView(tagline);
+    }
+
+    private void header() {
         LinearLayout row = Ui.row(this);
-        android.widget.ImageView logo = new android.widget.ImageView(this);
+        ImageView logo = new ImageView(this);
         logo.setImageResource(R.drawable.logo_juzoor);
-        logo.setScaleType(android.widget.ImageView.ScaleType.CENTER_CROP);
+        logo.setScaleType(ImageView.ScaleType.CENTER_CROP);
         logo.setContentDescription(getString(R.string.home_logo_desc));
         logo.setBackground(Ui.round(Ui.surface2(), Ui.dp(this, 12.0f)));
         int logoSize = Ui.dp(this, 46.0f);
@@ -116,198 +219,177 @@ public class MainActivity extends BaseActivity {
         LinearLayout.LayoutParams lp = Ui.lp(0, -2, 1.0f);
         lp.setMarginStart(Ui.dp(this, 10.0f));
         row.addView(column, lp);
-        TextView chip = Ui.chip(this, getString(R.string.main_chip_logcat), Ui.GOLD);
-        chip.setOnClickListener(new View.OnClickListener() { // from class: com.ramyelbanna.juzoor.MainActivity$$ExternalSyntheticLambda0
-            @Override // android.view.View.OnClickListener
-            public final void onClick(View view) {
-                MainActivity.this.lambda$build$0(view);
-            }
-        });
-        row.addView(chip);
-        TextView chip2 = Ui.chip(this, "⚙", Ui.GOLD);
-        chip2.setPadding(Ui.dp(this, 11.0f), Ui.dp(this, 4.0f), Ui.dp(this, 11.0f), Ui.dp(this, 4.0f));
-        chip2.setOnClickListener(new View.OnClickListener() { // from class: com.ramyelbanna.juzoor.MainActivity$$ExternalSyntheticLambda1
-            @Override // android.view.View.OnClickListener
-            public final void onClick(View view) {
-                MainActivity.this.lambda$build$1(view);
-            }
-        });
-        LinearLayout.LayoutParams lp2 = Ui.lp(-2, -2);
-        lp2.setMarginStart(Ui.dp(this, 6.0f));
-        row.addView(chip2, lp2);
-        this.body.addView(row);
-        LinearLayout badges = Ui.row(this);
-        LinearLayout.LayoutParams blp = Ui.lp(-1, -2);
-        blp.topMargin = Ui.dp(this, 10.0f);
-        badges.addView(Ui.chip(this, getString(R.string.home_badge_offline), Ui.SUCCESS));
-        TextView engine = Ui.chip(this, getString(R.string.home_engine), Ui.GOLD);
-        LinearLayout.LayoutParams elp = Ui.lp(-2, -2);
-        elp.setMarginStart(Ui.dp(this, 6.0f));
-        badges.addView(engine, elp);
-        this.body.addView(badges, blp);
-
-        // Prominent official Telegram channel entry.
-        LinearLayout telegram = Ui.card(this);
-        LinearLayout.LayoutParams tgp = Ui.lp(-1, -2);
-        tgp.topMargin = Ui.dp(this, 12.0f);
-        LinearLayout tgRow = Ui.row(this);
-        tgRow.addView(Ui.text(this, getString(R.string.telegram_channel_title), 14.0f, Ui.GOLD, true),
-                Ui.lp(0, -2, 1.0f));
-        tgRow.addView(Ui.chip(this, getString(R.string.telegram_handle), Ui.GOLD));
-        telegram.addView(tgRow);
-        telegram.addView(Ui.text(this, getString(R.string.telegram_open), 11.0f, Ui.muted(), false));
-        telegram.setClickable(true);
-        Ui.ripple(telegram, 0);
-        telegram.setOnClickListener(new View.OnClickListener() {
+        TextView log = Ui.chip(this, getString(R.string.main_chip_logcat), Ui.GOLD);
+        log.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View view) {
-                try {
-                    startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(LicenseActivity.TELEGRAM_URL)));
-                    LogManager.i(getString(R.string.telegram_logged));
-                } catch (Throwable t) {
-                    LogManager.w(getString(R.string.log_telegram_failed) + ": " + t);
-                }
+                open(LogcatActivity.class);
             }
         });
-        this.body.addView(telegram, tgp);
+        row.addView(log);
+        TextView settings = Ui.chip(this, "⚙", Ui.GOLD);
+        settings.setPadding(Ui.dp(this, 11.0f), Ui.dp(this, 4.0f),
+                Ui.dp(this, 11.0f), Ui.dp(this, 4.0f));
+        settings.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View view) {
+                open(SettingsActivity.class);
+            }
+        });
+        LinearLayout.LayoutParams slp = Ui.lp(-2, -2);
+        slp.setMarginStart(Ui.dp(this, 6.0f));
+        row.addView(settings, slp);
+        this.body.addView(row);
+    }
 
+    private void hero() {
         LinearLayout card = Ui.card(this);
-        LinearLayout.LayoutParams lp3 = Ui.lp(-1, -2);
-        lp3.topMargin = Ui.dp(this, 18.0f);
-        this.body.addView(card, lp3);
-        com.ramyelbanna.juzoor.ui.Anim.enter(card, 2);
-        card.addView(Ui.text(this, getString(R.string.main_tagline), 11.0f, Ui.GOLD, true));
-        TextView text = Ui.text(this, getString(R.string.home_hero_title), 28.0f, Ui.text(), true);
-        text.setPadding(0, Ui.dp(this, 8.0f), 0, Ui.dp(this, 6.0f));
-        card.addView(text);
-        card.addView(Ui.text(this, getString(R.string.home_hero_sub), 14.0f, Ui.muted(), false));
-        TextView button = Ui.button(this, getString(R.string.home_start), true);
-        LinearLayout.LayoutParams lp4 = Ui.lp(-1, -2);
-        lp4.topMargin = Ui.dp(this, 18.0f);
-        button.setOnClickListener(new View.OnClickListener() { // from class: com.ramyelbanna.juzoor.MainActivity$$ExternalSyntheticLambda2
-            @Override // android.view.View.OnClickListener
-            public final void onClick(View view) {
-                MainActivity.this.lambda$build$2(view);
+        card.setGravity(Gravity.CENTER_HORIZONTAL);
+        LinearLayout.LayoutParams lp = Ui.lp(-1, -2);
+        lp.topMargin = Ui.dp(this, 18.0f);
+        this.body.addView(card, lp);
+        Anim.enter(card, 1);
+
+        ImageView emblem = new ImageView(this);
+        emblem.setImageResource(R.drawable.logo_juzoor);
+        emblem.setScaleType(ImageView.ScaleType.CENTER_CROP);
+        emblem.setContentDescription(getString(R.string.home_logo_desc));
+        int size = Ui.dp(this, 96.0f);
+        card.addView(emblem, new LinearLayout.LayoutParams(size, size));
+        TextView title = Ui.text(this, getString(R.string.home_hero_title),
+                26.0f, Ui.text(), true);
+        title.setGravity(Gravity.CENTER);
+        title.setPadding(0, Ui.dp(this, 14.0f), 0, Ui.dp(this, 6.0f));
+        card.addView(title);
+        TextView sub = Ui.text(this, getString(R.string.home_hero_sub), 13.0f, Ui.muted(), false);
+        sub.setGravity(Gravity.CENTER);
+        card.addView(sub);
+
+        TextView select = Ui.button(this, getString(R.string.home_select_apk), true);
+        LinearLayout.LayoutParams slp = Ui.lp(-1, -2);
+        slp.topMargin = Ui.dp(this, 18.0f);
+        select.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View view) {
+                pickApk();
             }
         });
-        card.addView(button, lp4);
-        LinearLayout row2 = Ui.row(this);
-        row2.setPadding(0, Ui.dp(this, 12.0f), 0, 0);
-        addQuick(row2, "APK", "apk");
-        addQuick(row2, "APK+", "apk+");
-        addQuick(row2, "XAPK", "xapk");
-        addQuick(row2, "AAB", "aab");
-        card.addView(row2);
-        LinearLayout row3 = Ui.row(this);
-        LinearLayout.LayoutParams lp5 = Ui.lp(-1, -2);
-        lp5.topMargin = Ui.dp(this, 14.0f);
-        this.body.addView(row3, lp5);
-        addStat(row3, String.valueOf(Prefs.conversions()), getString(R.string.stat_conversions));
-        addStat(row3, String.valueOf(LogManager.count(LogManager.ERROR)), getString(R.string.stat_errors));
-        addStat(row3, LogManager.isAutoSave() ? getString(R.string.settings_on) : getString(R.string.settings_off), getString(R.string.stat_autolog));
-        addHeader(getString(R.string.home_tools));
-        tool(getString(R.string.free_tools_title), getString(R.string.free_tools_desc),
-                FreeToolsActivity.class, "FREE");
-        tool(getString(R.string.license_title), getString(R.string.license_status), LicenseActivity.class, "LIC");
-        tool(getString(R.string.premium_tools_title), getString(R.string.premium_tools_desc), PremiumToolsActivity.class, "PRO");
-        tool(getString(R.string.home_tool_security), getString(R.string.home_tool_security_d), SecurityActivity.class, "SAST");
-        tool(getString(R.string.home_tool_repackage), getString(R.string.home_tool_repackage_d), RepackageActivity.class, "SIGN");
-        tool(getString(R.string.home_tool_source), getString(R.string.home_tool_source_d), ResultActivity.class, "TREE");
-        tool(getString(R.string.home_tool_canvas), getString(R.string.home_tool_canvas_d), LiveCanvasActivity.class, "LIVE");
-        tool(getString(R.string.home_tool_batch), getString(R.string.home_tool_batch_d), BatchActivity.class, "QUEUE");
-        tool(getString(R.string.home_tool_tree), getString(R.string.home_tool_tree_d), ProjectTreeActivity.class, "LAZY");
-        tool(getString(R.string.home_tool_search), getString(R.string.home_tool_search_d), GlobalSearchActivity.class, "FIND");
-        tool(getString(R.string.home_tool_assets), getString(R.string.home_tool_assets_d), AssetsViewerActivity.class, "ASSET");
-        tool(getString(R.string.home_tool_diff), getString(R.string.home_tool_diff_d), ApkDiffActivity.class, "DIFF");
-        tool(getString(R.string.home_tool_cross), getString(R.string.home_tool_cross_d), CrossPlatformActivity.class, "PE·ELF·DMG");
-        section(getString(R.string.feature_apkplus_title), getString(R.string.feature_apkplus_desc));
-        section(getString(R.string.feature_engine_title), getString(R.string.feature_engine_desc));
-        section(getString(R.string.feature_axml_title), getString(R.string.feature_axml_desc));
-        section(getString(R.string.feature_arsc_title), getString(R.string.feature_arsc_desc));
-        section(getString(R.string.feature_dex_title), getString(R.string.feature_dex_desc));
-        section(getString(R.string.feature_native_title), getString(R.string.feature_native_desc));
-        section(getString(R.string.feature_strings_title), getString(R.string.feature_strings_desc));
-        section(getString(R.string.feature_libs_title), getString(R.string.feature_libs_desc));
-        section(getString(R.string.feature_report_title), getString(R.string.feature_report_desc));
-        section(getString(R.string.feature_project_title), getString(R.string.feature_project_desc));
-        section(getString(R.string.feature_log_title), getString(R.string.feature_log_desc));
-        addHeader(getString(R.string.tiers_title));
-        tier(getString(R.string.tier_gold), getString(R.string.tier_gold_desc), "GOLD");
-        tier(getString(R.string.tier_native), getString(R.string.tier_native_desc), "NATIVE");
-        tier(getString(R.string.tier_styles), getString(R.string.tier_styles_desc), "STYLES");
-        tier(getString(R.string.tier_coding), getString(R.string.tier_coding_desc), "CODING");
-        TextView button2 = Ui.button(this, getString(R.string.menu_about), false);
-        LinearLayout.LayoutParams lp6 = Ui.lp(-1, -2);
-        lp6.topMargin = Ui.dp(this, 20.0f);
-        button2.setOnClickListener(new View.OnClickListener() { // from class: com.ramyelbanna.juzoor.MainActivity$$ExternalSyntheticLambda3
-            @Override // android.view.View.OnClickListener
-            public final void onClick(View view) {
-                MainActivity.this.lambda$build$3(view);
+        card.addView(select, slp);
+
+        TextView browse = Ui.button(this, getString(R.string.home_browse_files), false);
+        LinearLayout.LayoutParams blp = Ui.lp(-1, -2);
+        blp.topMargin = Ui.dp(this, 8.0f);
+        browse.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View view) {
+                open(FileBrowserActivity.class);
             }
         });
-        this.body.addView(button2, lp6);
-        TextView text2 = Ui.text(this, getString(R.string.app_tagline), 12.0f, Ui.muted(), false);
-        text2.setGravity(17);
-        text2.setPadding(0, Ui.dp(this, 14.0f), 0, 0);
-        this.body.addView(text2);
+        card.addView(browse, blp);
+
+        LinearLayout formats = Ui.row(this);
+        formats.setGravity(Gravity.CENTER);
+        formats.setPadding(0, Ui.dp(this, 14.0f), 0, 0);
+        formats.addView(Ui.chip(this, "APK", Ui.GOLD));
+        addFormat(formats, "APK+");
+        addFormat(formats, "XAPK");
+        addFormat(formats, "APKS");
+        addFormat(formats, "AAB");
+        card.addView(formats);
     }
 
-    /* JADX INFO: Access modifiers changed from: private */
-    public /* synthetic */ void lambda$build$0(View view) {
-        open(LogcatActivity.class);
-    }
-
-    /* JADX INFO: Access modifiers changed from: private */
-    public /* synthetic */ void lambda$build$1(View view) {
-        open(SettingsActivity.class);
-    }
-
-    /* JADX INFO: Access modifiers changed from: private */
-    public /* synthetic */ void lambda$build$2(View view) {
-        open(FileBrowserActivity.class);
-    }
-
-    /* JADX INFO: Access modifiers changed from: private */
-    public /* synthetic */ void lambda$build$3(View view) {
-        open(AboutActivity.class);
-    }
-
-    private void addQuick(LinearLayout linearLayout, String str, final String str2) {
-        TextView chip = Ui.chip(this, str, Ui.GOLD);
-        chip.setPadding(Ui.dp(this, 12.0f), Ui.dp(this, 6.0f), Ui.dp(this, 12.0f), Ui.dp(this, 6.0f));
+    private void addFormat(LinearLayout row, String text) {
         LinearLayout.LayoutParams lp = Ui.lp(-2, -2);
-        lp.setMarginEnd(Ui.dp(this, 8.0f));
-        chip.setOnClickListener(new View.OnClickListener() { // from class: com.ramyelbanna.juzoor.MainActivity$$ExternalSyntheticLambda4
-            @Override // android.view.View.OnClickListener
-            public final void onClick(View view) {
-                MainActivity.this.lambda$addQuick$4(str2, view);
+        lp.setMarginStart(Ui.dp(this, 6.0f));
+        row.addView(Ui.chip(this, text, Ui.GOLD), lp);
+    }
+
+    /** Shows a live progress card while a conversion survives in the service. */
+    private void runningCard() {
+        if (!ConversionService.isRunning()) return;
+        LinearLayout card = Ui.card(this);
+        LinearLayout.LayoutParams lp = Ui.lp(-1, -2);
+        lp.topMargin = Ui.dp(this, 14.0f);
+        LinearLayout row = Ui.row(this);
+        row.addView(Ui.text(this, getString(R.string.home_running), 15.0f, Ui.GOLD, true),
+                Ui.lp(0, -2, 1.0f));
+        row.addView(Ui.chip(this, ConversionService.getProgress() + "%", Ui.GOLD));
+        card.addView(row);
+        ProgressBar bar = new ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal);
+        bar.setMax(100);
+        bar.setProgress(ConversionService.getProgress());
+        LinearLayout.LayoutParams blp = Ui.lp(-1, -2);
+        blp.topMargin = Ui.dp(this, 8.0f);
+        card.addView(bar, blp);
+        card.addView(Ui.text(this, ConversionService.getStep(), 11.0f, Ui.muted(), false));
+        TextView open = Ui.button(this, getString(R.string.home_open_canvas), false);
+        LinearLayout.LayoutParams olp = Ui.lp(-1, -2);
+        olp.topMargin = Ui.dp(this, 10.0f);
+        open.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View view) {
+                open(LiveCanvasActivity.class);
             }
         });
-        linearLayout.addView(chip, lp);
+        card.addView(open, olp);
+        this.body.addView(card, lp);
+        Anim.enter(card, 2);
     }
 
-    /* JADX INFO: Access modifiers changed from: private */
-    public /* synthetic */ void lambda$addQuick$4(String str, View view) {
-        Intent intent = new Intent(this, (Class<?>) FileBrowserActivity.class);
-        intent.putExtra("filter", str);
-        startActivity(intent);
+    /** One-tap return to the last recovered project. */
+    private void recentCard() {
+        ConversionResult result = ConversionService.getLastResult();
+        if (result == null || result.outputDir == null || !result.outputDir.isDirectory()) return;
+        LinearLayout card = Ui.card(this);
+        LinearLayout.LayoutParams lp = Ui.lp(-1, -2);
+        lp.topMargin = Ui.dp(this, 14.0f);
+        LinearLayout row = Ui.row(this);
+        row.addView(Ui.text(this, getString(R.string.home_recent), 15.0f, Ui.GOLD, true),
+                Ui.lp(0, -2, 1.0f));
+        row.addView(Ui.chip(this, result.classCount + " " + getString(R.string.result_classes),
+                Ui.SUCCESS));
+        card.addView(row);
+        card.addView(Ui.text(this, result.outputDir.getName(), 12.0f, Ui.muted(), false));
+        TextView open = Ui.button(this, getString(R.string.home_open_result), false);
+        LinearLayout.LayoutParams olp = Ui.lp(-1, -2);
+        olp.topMargin = Ui.dp(this, 10.0f);
+        open.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View view) {
+                open(ResultActivity.class);
+            }
+        });
+        card.addView(open, olp);
+        this.body.addView(card, lp);
+        Anim.enter(card, 3);
     }
 
-    private void addStat(LinearLayout linearLayout, String str, String str2) {
+    private void stats() {
+        LinearLayout row = Ui.row(this);
+        LinearLayout.LayoutParams lp = Ui.lp(-1, -2);
+        lp.topMargin = Ui.dp(this, 14.0f);
+        this.body.addView(row, lp);
+        addStat(row, String.valueOf(Prefs.conversions()), getString(R.string.stat_conversions));
+        addStat(row, String.valueOf(LogManager.count(LogManager.ERROR)), getString(R.string.stat_errors));
+        addStat(row, LogManager.isAutoSave() ? getString(R.string.settings_on)
+                : getString(R.string.settings_off), getString(R.string.stat_autolog));
+    }
+
+    private void addStat(LinearLayout row, String value, String label) {
         LinearLayout column = Ui.column(this);
-        column.setGravity(17);
-        column.addView(Ui.text(this, str, 20.0f, Ui.GOLD, true));
-        column.addView(Ui.text(this, str2, 10.0f, Ui.muted(), false));
-        linearLayout.addView(column, Ui.lp(0, -2, 1.0f));
+        column.setGravity(Gravity.CENTER);
+        column.addView(Ui.text(this, value, 20.0f, Ui.GOLD, true));
+        column.addView(Ui.text(this, label, 10.0f, Ui.muted(), false));
+        row.addView(column, Ui.lp(0, -2, 1.0f));
     }
 
-    private void addHeader(String str) {
-        TextView text = Ui.text(this, str, 12.0f, Ui.GOLD, true);
-        text.setLetterSpacing(0.08f);
+    private void addHeader(String text) {
+        TextView view = Ui.text(this, text, 12.0f, Ui.GOLD, true);
+        view.setLetterSpacing(0.08f);
         LinearLayout.LayoutParams lp = Ui.lp(-1, -2);
         lp.topMargin = Ui.dp(this, 26.0f);
         lp.bottomMargin = Ui.dp(this, 8.0f);
-        this.body.addView(text, lp);
+        this.body.addView(view, lp);
     }
 
     /** Screens that require Premium; they show a lock and are gated on click. */
@@ -325,28 +407,27 @@ public class MainActivity extends BaseActivity {
                 || cls == PremiumToolsActivity.class;
     }
 
-    private void tool(String str, String str2, final Class<?> cls, String str3) {
+    private void tool(String name, String desc, final Class<?> cls, String badge) {
         LinearLayout card = Ui.card(this);
         LinearLayout.LayoutParams lp = Ui.lp(-1, -2);
         lp.topMargin = Ui.dp(this, 8.0f);
         LinearLayout row = Ui.row(this);
-        row.addView(Ui.text(this, str, 15.0f, Ui.GOLD, true), Ui.lp(0, -2, 1.0f));
-        // Strict Trial enforcement: locked screens are flagged with a padlock.
+        row.addView(Ui.text(this, name, 15.0f, Ui.GOLD, true), Ui.lp(0, -2, 1.0f));
         final boolean locked = !com.ramyelbanna.juzoor.core.LicenseManager.isPremium(this)
                 && premiumScreen(cls);
-        row.addView(Ui.chip(this, locked ? "\ud83d\udd12 " + str3 : str3,
+        row.addView(Ui.chip(this, locked ? "\ud83d\udd12 " + badge : badge,
                 locked ? Ui.WARNING : Ui.GOLD));
         card.addView(row);
-        TextView text = Ui.text(this, str2, 13.0f, Ui.muted(), false);
+        TextView text = Ui.text(this, desc, 13.0f, Ui.muted(), false);
         text.setPadding(0, Ui.dp(this, 6.0f), 0, 0);
         card.addView(text);
         card.setClickable(true);
         Ui.ripple(card, 0);
         card.setOnClickListener(new View.OnClickListener() {
-            @Override // android.view.View.OnClickListener
-            public final void onClick(View view) {
+            @Override
+            public void onClick(View view) {
                 if (locked) {
-                    LicenseGate.require(MainActivity.this, str, new Runnable() {
+                    LicenseGate.require(MainActivity.this, name, new Runnable() {
                         @Override
                         public void run() {
                             open(cls);
@@ -357,31 +438,6 @@ public class MainActivity extends BaseActivity {
                 }
             }
         });
-        this.body.addView(card, lp);
-    }
-
-    private void section(String str, String str2) {
-        LinearLayout card = Ui.card(this);
-        LinearLayout.LayoutParams lp = Ui.lp(-1, -2);
-        lp.topMargin = Ui.dp(this, 10.0f);
-        card.addView(Ui.text(this, str, 15.0f, Ui.text(), true));
-        TextView text = Ui.text(this, str2, 13.0f, Ui.muted(), false);
-        text.setPadding(0, Ui.dp(this, 5.0f), 0, 0);
-        card.addView(text);
-        this.body.addView(card, lp);
-    }
-
-    private void tier(String str, String str2, String str3) {
-        LinearLayout card = Ui.card(this);
-        LinearLayout.LayoutParams lp = Ui.lp(-1, -2);
-        lp.topMargin = Ui.dp(this, 8.0f);
-        LinearLayout row = Ui.row(this);
-        row.addView(Ui.text(this, str, 15.0f, Ui.GOLD, true), Ui.lp(0, -2, 1.0f));
-        row.addView(Ui.chip(this, str3, Ui.GOLD));
-        card.addView(row);
-        TextView text = Ui.text(this, str2, 13.0f, Ui.muted(), false);
-        text.setPadding(0, Ui.dp(this, 6.0f), 0, 0);
-        card.addView(text);
         this.body.addView(card, lp);
     }
 }

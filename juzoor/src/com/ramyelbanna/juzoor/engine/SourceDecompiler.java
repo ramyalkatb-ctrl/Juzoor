@@ -1,7 +1,6 @@
 package com.ramyelbanna.juzoor.engine;
 
 import com.ramyelbanna.juzoor.core.LogManager;
-import com.ramyelbanna.juzoor.core.Prefs;
 
 import org.w3c.dom.Document;
 
@@ -83,15 +82,8 @@ public final class SourceDecompiler {
         if (workDir == null) workDir = javaRoot;
         if (!javaRoot.exists()) javaRoot.mkdirs();
 
-        // 4.7.0 - the preference is recorded honestly: Jadx is the only
-        // bundled offline engine, so CFR/Procyon runs fall back to it instead
-        // of silently pretending a different decompiler produced the tree.
-        String preferred = Prefs.defaultDecompiler();
-        if (!"jadx".equals(preferred) && log != null) {
-            log.log(LogManager.INFO, "Decompiler preference: " + preferred
-                    + " (not bundled; using Jadx 1.5.1)");
-        }
-
+        // 5.0.0 - Jadx 1.5.1 is the only bundled offline engine. The UI no
+        // longer offers CFR/Procyon, so there is no fallback to explain.
         int index = 0;
         for (File dex : dexFiles) {
             if (log != null && log.isCancelled()) break;

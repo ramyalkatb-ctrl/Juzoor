@@ -1,7 +1,7 @@
 package com.ramyelbanna.juzoor.engine;
 
 /**
- * Juzoor 4.7.0 - the three code-viewer palettes.
+ * Juzoor 5.0.0 - the three code-viewer palettes.
  *
  * <p>The editor is plain Android text, so the palette is a small immutable set
  * of ARGB colours that the activity applies to the editor surface and the

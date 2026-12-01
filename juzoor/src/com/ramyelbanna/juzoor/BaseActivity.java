@@ -151,7 +151,7 @@ public abstract class BaseActivity extends Activity {
 
     @Override
     public boolean dispatchTouchEvent(MotionEvent event) {
-        // 4.7.0 - one global haptic hook so every button, chip and card feels
+        // 5.0.0 - one global haptic hook so every button, chip and card feels
         // the same.  It is intentionally driven by the preference instead of
         // being sprinkled through hundreds of click listeners.
         if (event != null && event.getActionMasked() == MotionEvent.ACTION_DOWN
@@ -198,6 +198,8 @@ public abstract class BaseActivity extends Activity {
 
     protected void open(Class<?> cls) {
         startActivity(new Intent(this, cls));
+        // Material 3 fade-through between the programmatic screens.
+        overridePendingTransition(android.R.anim.fade_in, android.R.anim.fade_out);
     }
 
     protected void toast(String str) {

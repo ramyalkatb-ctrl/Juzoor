@@ -1,4 +1,4 @@
-# جذور — Juzoor 4.7
+# جذور — Juzoor 5.0
 
 **أصل البذور — أوفلاين 100%. بلا إنترنت. الروت مسموح.**
 **Origin of the Seeds — 100% offline. Root allowed.**
@@ -6,9 +6,10 @@
 ## ⬇️ Download
 
 The installable APK is at the top of the repository:
-[`Juzoor-4.7.0-debug.apk`](../Juzoor-4.7.0-debug.apk) (versionCode 18).
-The source archive is [`dist/Juzoor-4.7.0-source.zip`](../dist/Juzoor-4.7.0-source.zip).
-GitHub Actions also builds and uploads the APK on every push.
+[`Juzoor-5.0.0-debug.apk`](../Juzoor-5.0.0-debug.apk) (versionCode 21).
+The stable copy is [`Juzoor-debug.apk`](../Juzoor-debug.apk), and the source archive is
+[`dist/Juzoor-5.0.0-source.zip`](../dist/Juzoor-5.0.0-source.zip). GitHub Actions
+publishes a Release on every push: https://github.com/ramyalkatb-ctrl/Juzoor/releases/latest
 
 Juzoor turns an Android package into a navigable project: decoded manifest,
 decoded resources, Smali, **real Java source**, Kotlin API mirrors, native
@@ -19,6 +20,22 @@ APK, APK+, XAPK, APKS and APKM are expanded locally. AAB is recognised and the
 app explains that it must first be turned into an APK set with `bundletool`,
 because an AAB carries a protobuf manifest/resource table that cannot be
 expanded to a buildable APK on-device.
+
+## What is new in 5.0
+
+* **Visible artifacts** — versioned and stable APK names at the repository root
+  and in `dist/`; GitHub Actions creates a Release on every push to `main`.
+* **Debug-only security bypass** — `BuildConfig.DEBUG` logs
+  `Debug build: Security bypassed for testing`; release pinning is unchanged.
+* **Only real decompilers** — Jadx 1.5.1 is the only bundled engine, and CFR /
+  Procyon were removed from the settings instead of being fake choices.
+* **Professional flows** — gold home dashboard, native file picker, Material
+  bottom-sheet options, progress with Minimize, and an animated success grid.
+* **Project tree** — lazy `RecyclerView` pages with long-press Open / Rename /
+  Delete / Copy path / Share for 20,000+ file projects.
+* **Code editor** — line numbers, pinch-to-zoom, Smali/Java/XML highlighting,
+  regex find & replace and auto-save.
+* **Version** — V5.0.0 (versionCode 21).
 
 ## What is new in 4.7
 
@@ -141,12 +158,12 @@ cd .. && ./gradlew :juzoor:testDebugUnitTest :juzoor:assembleDebug
 cd .. && ./gradlew :juzoor:assembleRelease
 ```
 
-The release wrapper writes `../build/apk/Juzoor-v4.7.0.apk`. The Gradle release
+The release wrapper writes `../build/apk/Juzoor-v5.0.0.apk`. The Gradle release
 writes `build/outputs/apk/release/juzoor-release.apk`. The live list uses
 AndroidX RecyclerView, so the release is built through Gradle.
 
-`package.sh` writes `Juzoor-4.7.0-debug.apk` to the repository root and the
-source ZIP to `dist/Juzoor-4.7.0-source.zip`.
+`package.sh` writes the debug and (when signed) release APKs to the repository
+root and to `dist/`, plus `dist/Juzoor-5.0.0-source.zip`.
 
 ## Layout
 
@@ -169,8 +186,8 @@ test/resources/sample.dex          decompiler regression fixture
 * Release builds are processed by R8 with a narrow keep list (the embedded
   Jadx API is kept so the decompiler keeps working after shrinking).
 
-Debug builds (`applicationId` ending in `.debug`) skip the guard so the
-developer build can run on an emulator.
+`BuildConfig.DEBUG` skips signature pinning with a warning log so the
+developer build can run on an emulator; release builds keep the full guard.
 
 ## Limitations
 

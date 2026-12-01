@@ -1,6 +1,6 @@
 {
   "name": "juzoor-app",
-  "version": "4.7.0",
+  "version": "5.0.0",
   "scripts": {
     "dev": "node server.js",
     "start": "node server.js"

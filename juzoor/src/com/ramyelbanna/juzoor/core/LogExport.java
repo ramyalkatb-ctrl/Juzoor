@@ -6,7 +6,7 @@ import java.util.List;
 import java.util.Locale;
 
 /**
- * Juzoor 4.7.0 - renders the in-memory log as plain text, JSON or a standalone
+ * Juzoor 5.0.0 - renders the in-memory log as plain text, JSON or a standalone
  * HTML document.  The class has no Android dependency, so the escaping rules
  * are covered by normal JVM unit tests.
  */

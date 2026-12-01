@@ -1,22 +1,32 @@
 package com.ramyelbanna.juzoor;
 
+import android.app.AlertDialog;
+import android.content.ClipData;
+import android.content.ClipboardManager;
 import android.content.Context;
+import android.content.DialogInterface;
 import android.content.Intent;
 import android.graphics.Typeface;
 import android.os.Bundle;
+import android.text.InputType;
 import android.view.MotionEvent;
 import android.view.ScaleGestureDetector;
 import android.view.View;
 import android.view.ViewGroup;
-import android.widget.BaseAdapter;
+import android.widget.EditText;
 import android.widget.LinearLayout;
-import android.widget.ListView;
 import android.widget.TextView;
 
+import androidx.annotation.NonNull;
+import androidx.recyclerview.widget.LinearLayoutManager;
+import androidx.recyclerview.widget.RecyclerView;
+
+import com.ramyelbanna.juzoor.core.JuzoorFiles;
 import com.ramyelbanna.juzoor.core.LogManager;
 import com.ramyelbanna.juzoor.engine.ConversionEngine;
 import com.ramyelbanna.juzoor.engine.ConversionResult;
 import com.ramyelbanna.juzoor.engine.ProjectTreePager;
+import com.ramyelbanna.juzoor.engine.ZipUtil;
 import com.ramyelbanna.juzoor.ui.Ui;
 
 import java.io.File;
@@ -25,13 +35,13 @@ import java.util.List;
 import java.util.Locale;
 
 /**
- * Lazy project tree.
+ * 5.0.0 lazy project tree.
  *
- * <p>The screen never walks the whole recovered project.  It lists one folder
- * at a time and inserts a folder's immediate children only when the user opens
- * it, so a project with 18,000+ files opens instantly.  The list is backed by
- * a recycling {@link ListView}; pinch-to-zoom changes the row scale and the
- * list pans with a normal drag.</p>
+ * <p>The screen never walks the whole recovered project. It lists one folder
+ * page at a time and inserts a folder's immediate children only when the user
+ * opens it. A recycling {@link RecyclerView} keeps the view count constant, so
+ * a 20,000+ file project opens instantly. Long-press opens the file actions
+ * (open, rename, delete, copy path, share).</p>
  */
 public class ProjectTreeActivity extends BaseActivity {
 
@@ -43,7 +53,7 @@ public class ProjectTreeActivity extends BaseActivity {
     private final ProjectTreePager pager = new ProjectTreePager(PAGE_SIZE);
     private File project;
     private File root;
-    private TreeList list;
+    private ZoomRecyclerView list;
     private TreeAdapter adapter;
     private TextView pathLabel;
     private TextView status;
@@ -131,6 +141,7 @@ public class ProjectTreeActivity extends BaseActivity {
         rootButton.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View view) {
+                root = project;
                 loadRoot();
             }
         });
@@ -153,12 +164,13 @@ public class ProjectTreeActivity extends BaseActivity {
         this.status.setPadding(0, Ui.dp(this, 6.0f), 0, Ui.dp(this, 4.0f));
         rootView.addView(this.status);
 
-        this.list = new TreeList(this);
-        this.list.setDivider(null);
-        this.list.setDividerHeight(0);
-        this.list.setCacheColorHint(0);
+        this.list = new ZoomRecyclerView(this);
+        this.list.setLayoutManager(new LinearLayoutManager(this));
+        this.list.setHasFixedSize(true);
+        this.list.setItemAnimator(null);
+        this.list.setOverScrollMode(View.OVER_SCROLL_IF_CONTENT_SCROLLS);
         this.list.setBackgroundColor(Ui.bg());
-        this.list.setOnScaleListener(new TreeList.ScaleListener() {
+        this.list.setOnScaleListener(new ZoomRecyclerView.ScaleListener() {
             @Override
             public void onScale(float factor) {
                 setZoom(zoom * factor);
@@ -175,8 +187,9 @@ public class ProjectTreeActivity extends BaseActivity {
         ProjectTreePager.Page page = pager.page(root, 0);
         adapter.setNodes(nodes(page, 0, null));
         pathLabel.setText(root.getAbsolutePath());
-        status.setText(getString(R.string.tree_lazy, adapter.getCount()));
-        list.setSelection(0);
+        status.setText(getString(R.string.tree_lazy, adapter.getItemCount())
+                + " · " + getString(R.string.tree_long_press));
+        list.scrollToPosition(0);
     }
 
     private void toggle(Node node) {
@@ -198,15 +211,16 @@ public class ProjectTreeActivity extends BaseActivity {
             node.expanded = false;
             node.offset = 0;
             adapter.notifyDataSetChanged();
-            status.setText(getString(R.string.tree_lazy, adapter.nodes.size()));
+            status.setText(getString(R.string.tree_lazy, adapter.getItemCount()));
             return;
         }
         ProjectTreePager.Page page = pager.page(node.file, 0);
         adapter.nodes.addAll(index + 1, nodes(page, node.depth + 1, node));
         node.offset = page.nextOffset;
         node.expanded = true;
-        adapter.notifyDataSetChanged();
-        status.setText(getString(R.string.tree_lazy, adapter.nodes.size()));
+        adapter.notifyItemRangeInserted(index + 1, page.entries.size()
+                + (page.hasMore ? 1 : 0));
+        status.setText(getString(R.string.tree_lazy, adapter.getItemCount()));
     }
 
     /** Appends the next page of a folder without dropping the previous rows. */
@@ -226,7 +240,7 @@ public class ProjectTreeActivity extends BaseActivity {
         }
         adapter.nodes.addAll(index, nodes(page, depth, more.parent));
         adapter.notifyDataSetChanged();
-        status.setText(getString(R.string.tree_lazy, adapter.nodes.size()));
+        status.setText(getString(R.string.tree_lazy, adapter.getItemCount()));
     }
 
     /**
@@ -267,10 +281,179 @@ public class ProjectTreeActivity extends BaseActivity {
         LogManager.d("Tree opened: " + node.file.getAbsolutePath());
     }
 
+    /** Long-press actions for a row. */
+    private void showNodeMenu(final Node node) {
+        if (node == null || node.more) return;
+        final String[] actions = {
+                getString(R.string.tree_action_open),
+                getString(R.string.tree_action_rename),
+                getString(R.string.tree_action_delete),
+                getString(R.string.tree_action_copy_path),
+                getString(R.string.tree_action_share)
+        };
+        new AlertDialog.Builder(this)
+                .setTitle(node.name)
+                .setItems(actions, new DialogInterface.OnClickListener() {
+                    @Override
+                    public void onClick(DialogInterface dialog, int which) {
+                        LogManager.i(getString(R.string.tree_action_log, actions[which], node.name));
+                        if (which == 0) {
+                            toggle(node);
+                        } else if (which == 1) {
+                            renameDialog(node);
+                        } else if (which == 2) {
+                            deleteDialog(node);
+                        } else if (which == 3) {
+                            copyPath(node);
+                        } else {
+                            shareNode(node);
+                        }
+                    }
+                })
+                .setNegativeButton(getString(R.string.common_cancel), null)
+                .show();
+    }
+
+    private void renameDialog(final Node node) {
+        if (node.file == null || !isInsideProject(node.file)) return;
+        final EditText input = new EditText(this);
+        input.setSingleLine(true);
+        input.setText(node.file.getName());
+        input.setSelectAllOnFocus(true);
+        input.setInputType(InputType.TYPE_CLASS_TEXT);
+        int pad = Ui.dp(this, 18.0f);
+        input.setPadding(pad, pad, pad, pad);
+        new AlertDialog.Builder(this)
+                .setTitle(getString(R.string.tree_rename_title))
+                .setView(input)
+                .setPositiveButton(getString(R.string.common_save), new DialogInterface.OnClickListener() {
+                    @Override
+                    public void onClick(DialogInterface dialog, int which) {
+                        String name = input.getText().toString().trim();
+                        rename(node, name);
+                    }
+                })
+                .setNegativeButton(getString(R.string.common_cancel), null)
+                .show();
+    }
+
+    private void rename(Node node, String name) {
+        if (name.isEmpty() || name.contains("/") || name.contains("\\") || name.equals(".")
+                || name.equals("..")) {
+            toast(getString(R.string.tree_rename_invalid));
+            return;
+        }
+        File target = new File(node.file.getParentFile(), name);
+        if (target.exists()) {
+            toast(getString(R.string.tree_rename_exists));
+            return;
+        }
+        if (node.file.renameTo(target)) {
+            LogManager.s(getString(R.string.tree_renamed, node.name, name));
+            root = project;
+            loadRoot();
+            toast(getString(R.string.tree_renamed, node.name, name));
+        } else {
+            toast(getString(R.string.err_save));
+            LogManager.e("Rename failed: " + node.file.getAbsolutePath());
+        }
+    }
+
+    private void deleteDialog(final Node node) {
+        if (node.file == null || !isInsideProject(node.file)) {
+            toast(getString(R.string.tree_delete_root));
+            return;
+        }
+        new AlertDialog.Builder(this)
+                .setTitle(getString(R.string.tree_delete_title))
+                .setMessage(getString(R.string.tree_delete_message, node.name))
+                .setPositiveButton(getString(R.string.tree_action_delete),
+                        new DialogInterface.OnClickListener() {
+                            @Override
+                            public void onClick(DialogInterface dialog, int which) {
+                                ZipUtil.deleteRecursive(node.file);
+                                LogManager.w(getString(R.string.tree_deleted, node.name));
+                                root = project;
+                                loadRoot();
+                                toast(getString(R.string.tree_deleted, node.name));
+                            }
+                        })
+                .setNegativeButton(getString(R.string.common_cancel), null)
+                .show();
+    }
+
+    private void copyPath(Node node) {
+        ClipboardManager clipboard = (ClipboardManager) getSystemService(Context.CLIPBOARD_SERVICE);
+        if (clipboard == null) return;
+        String path = node.file.getAbsolutePath();
+        clipboard.setPrimaryClip(ClipData.newPlainText(getString(R.string.tree_title), path));
+        toast(getString(R.string.tree_path_copied));
+        LogManager.i(getString(R.string.tree_path_copied) + ": " + path);
+    }
+
+    private void shareNode(final Node node) {
+        if (!node.dir) {
+            shareFile(node.file);
+            return;
+        }
+        // Zipping a whole recovered project can take a while, so it runs off
+        // the UI thread and only the chooser is launched on the main thread.
+        new Thread(new Runnable() {
+            @Override
+            public void run() {
+                try {
+                    File dir = new File(getCacheDir(), "export");
+                    if (!dir.exists()) dir.mkdirs();
+                    final File target = new File(dir, node.file.getName() + ".zip");
+                    ZipUtil.zipDirectory(node.file, target);
+                    LogManager.i("Tree shared folder as ZIP: " + target.getName());
+                    runOnUiThread(new Runnable() {
+                        @Override
+                        public void run() {
+                            shareFile(target);
+                        }
+                    });
+                } catch (final Throwable t) {
+                    runOnUiThread(new Runnable() {
+                        @Override
+                        public void run() {
+                            toast(getString(R.string.err_save));
+                            LogManager.e("Share failed: " + t);
+                        }
+                    });
+                }
+            }
+        }, "juzoor-share").start();
+    }
+
+    private void shareFile(File target) {
+        try {
+            startActivity(Intent.createChooser(
+                    JuzoorFiles.shareIntent(this, target, getString(R.string.tree_action_share)),
+                    getString(R.string.tree_action_share)));
+        } catch (Throwable t) {
+            toast(getString(R.string.err_save));
+            LogManager.e("Share failed: " + t);
+        }
+    }
+
+    /** True only for entries below the recovered project root. */
+    private boolean isInsideProject(File file) {
+        try {
+            if (file == null || project == null) return false;
+            String base = project.getCanonicalPath();
+            String path = file.getCanonicalPath();
+            return path.startsWith(base + File.separator) && !path.equals(base);
+        } catch (Throwable t) {
+            return false;
+        }
+    }
+
     private void setZoom(float value) {
         zoom = Math.max(0.75f, Math.min(1.6f, value));
         adapter.notifyDataSetChanged();
-        status.setText(String.format(Locale.US, "%.0f%% · %s", zoom * 100, getString(R.string.tree_lazy, adapter.getCount())));
+        status.setText(String.format(Locale.US, "%.0f%% · %s", zoom * 100,
+                getString(R.string.tree_lazy, adapter.getItemCount())));
     }
 
     private static final class Node {
@@ -284,7 +467,7 @@ public class ProjectTreeActivity extends BaseActivity {
         Node parent;
     }
 
-    private final class TreeAdapter extends BaseAdapter {
+    private final class TreeAdapter extends RecyclerView.Adapter<TreeHolder> {
         final List<Node> nodes = new ArrayList<>();
 
         void setNodes(List<Node> value) {
@@ -293,78 +476,85 @@ public class ProjectTreeActivity extends BaseActivity {
             notifyDataSetChanged();
         }
 
+        @NonNull
         @Override
-        public int getCount() {
-            return nodes.size();
+        public TreeHolder onCreateViewHolder(@NonNull ViewGroup parent, int viewType) {
+            LinearLayout row = Ui.row(ProjectTreeActivity.this);
+            row.setLayoutParams(new RecyclerView.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+            row.setPadding(Ui.dp(ProjectTreeActivity.this, 8.0f),
+                    Ui.dp(ProjectTreeActivity.this, 7.0f),
+                    Ui.dp(ProjectTreeActivity.this, 8.0f),
+                    Ui.dp(ProjectTreeActivity.this, 7.0f));
+            row.setBackground(Ui.round(Ui.surface(), Ui.dp(ProjectTreeActivity.this, 8.0f)));
+            TextView arrow = Ui.text(ProjectTreeActivity.this, "", 14.0f, Ui.GOLD, true);
+            row.addView(arrow);
+            TextView name = Ui.text(ProjectTreeActivity.this, "", 13.0f, Ui.text(), false);
+            name.setTypeface(Typeface.MONOSPACE);
+            name.setSingleLine(true);
+            name.setEllipsize(android.text.TextUtils.TruncateAt.MIDDLE);
+            LinearLayout.LayoutParams nlp = Ui.lp(0, -2, 1.0f);
+            nlp.setMarginStart(Ui.dp(ProjectTreeActivity.this, 6.0f));
+            row.addView(name, nlp);
+            TextView meta = Ui.text(ProjectTreeActivity.this, "", 9.0f, Ui.muted(), false);
+            row.addView(meta);
+            return new TreeHolder(row, arrow, name, meta);
         }
 
         @Override
-        public Object getItem(int position) {
-            return nodes.get(position);
-        }
-
-        @Override
-        public long getItemId(int position) {
-            return position;
-        }
-
-        @Override
-        public View getView(int position, View convertView, ViewGroup parent) {
-            LinearLayout row;
-            ViewHolder holder;
-            if (convertView == null) {
-                row = Ui.row(ProjectTreeActivity.this);
-                row.setPadding(Ui.dp(ProjectTreeActivity.this, 8.0f),
-                        Ui.dp(ProjectTreeActivity.this, 7.0f),
-                        Ui.dp(ProjectTreeActivity.this, 8.0f),
-                        Ui.dp(ProjectTreeActivity.this, 7.0f));
-                row.setBackground(Ui.round(Ui.surface(), Ui.dp(ProjectTreeActivity.this, 8.0f)));
-                holder = new ViewHolder();
-                holder.arrow = Ui.text(ProjectTreeActivity.this, "", 14.0f, Ui.GOLD, true);
-                row.addView(holder.arrow);
-                holder.name = Ui.text(ProjectTreeActivity.this, "", 13.0f, Ui.text(), false);
-                holder.name.setTypeface(Typeface.MONOSPACE);
-                LinearLayout.LayoutParams nlp = Ui.lp(0, -2, 1.0f);
-                nlp.setMarginStart(Ui.dp(ProjectTreeActivity.this, 6.0f));
-                row.addView(holder.name, nlp);
-                holder.meta = Ui.text(ProjectTreeActivity.this, "", 9.0f, Ui.muted(), false);
-                row.addView(holder.meta);
-                row.setTag(holder);
-                convertView = row;
-            } else {
-                holder = (ViewHolder) convertView.getTag();
-            }
-            Node n = nodes.get(position);
+        public void onBindViewHolder(@NonNull TreeHolder holder, int position) {
+            final Node n = nodes.get(position);
             holder.name.setText(n.name);
             holder.name.setTextSize(13.0f * zoom);
             holder.meta.setTextSize(9.0f * zoom);
             holder.arrow.setText(n.more ? "+" : n.dir ? (n.expanded ? "▾" : "▸") : "·");
             holder.arrow.setTextSize(14.0f * zoom);
-            holder.meta.setText(n.more ? "" : n.dir ? getString(R.string.fm_folder) : ConversionEngine.human(n.file.length()));
-            int left = Ui.dp(ProjectTreeActivity.this, 8.0f) + Ui.dp(ProjectTreeActivity.this, 14.0f) * Math.min(16, n.depth);
-            convertView.setPadding(left, Ui.dp(ProjectTreeActivity.this, 7.0f),
-                    Ui.dp(ProjectTreeActivity.this, 8.0f), Ui.dp(ProjectTreeActivity.this, 7.0f));
-            convertView.setBackground(Ui.round(n.dir || n.more ? Ui.surface2() : Ui.surface(),
+            holder.meta.setText(n.more ? "" : n.dir ? getString(R.string.fm_folder)
+                    : ConversionEngine.human(n.file.length()));
+            int left = Ui.dp(ProjectTreeActivity.this, 8.0f)
+                    + Ui.dp(ProjectTreeActivity.this, 14.0f) * Math.min(16, n.depth);
+            holder.itemView.setPadding(left, Ui.dp(ProjectTreeActivity.this, 7.0f),
+                    Ui.dp(ProjectTreeActivity.this, 8.0f),
+                    Ui.dp(ProjectTreeActivity.this, 7.0f));
+            holder.itemView.setBackground(Ui.round(n.dir || n.more ? Ui.surface2() : Ui.surface(),
                     Ui.dp(ProjectTreeActivity.this, 8.0f)));
             holder.name.setTextColor(n.more ? Ui.GOLD : Ui.text());
-            convertView.setOnClickListener(new View.OnClickListener() {
+            holder.itemView.setOnClickListener(new View.OnClickListener() {
                 @Override
                 public void onClick(View view) {
                     toggle(n);
                 }
             });
-            return convertView;
+            holder.itemView.setOnLongClickListener(new View.OnLongClickListener() {
+                @Override
+                public boolean onLongClick(View view) {
+                    showNodeMenu(n);
+                    return true;
+                }
+            });
+        }
+
+        @Override
+        public int getItemCount() {
+            return nodes.size();
         }
     }
 
-    private static final class ViewHolder {
-        TextView arrow;
-        TextView name;
-        TextView meta;
+    private static final class TreeHolder extends RecyclerView.ViewHolder {
+        final TextView arrow;
+        final TextView name;
+        final TextView meta;
+
+        TreeHolder(LinearLayout row, TextView arrow, TextView name, TextView meta) {
+            super(row);
+            this.arrow = arrow;
+            this.name = name;
+            this.meta = meta;
+        }
     }
 
-    /** A ListView that understands the two-finger pinch gesture. */
-    private static final class TreeList extends ListView {
+    /** A RecyclerView that understands the two-finger pinch gesture. */
+    private static final class ZoomRecyclerView extends RecyclerView {
         interface ScaleListener {
             void onScale(float factor);
         }
@@ -372,7 +562,7 @@ public class ProjectTreeActivity extends BaseActivity {
         private ScaleListener listener;
         private final ScaleGestureDetector detector;
 
-        TreeList(Context context) {
+        ZoomRecyclerView(Context context) {
             super(context);
             detector = new ScaleGestureDetector(context, new ScaleGestureDetector.SimpleOnScaleGestureListener() {
                 @Override
@@ -394,12 +584,6 @@ public class ProjectTreeActivity extends BaseActivity {
         public boolean onTouchEvent(MotionEvent ev) {
             detector.onTouchEvent(ev);
             return super.onTouchEvent(ev);
-        }
-
-        @Override
-        public boolean performClick() {
-            super.performClick();
-            return true;
         }
     }
 }
