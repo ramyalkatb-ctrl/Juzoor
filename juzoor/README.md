@@ -1,7 +1,14 @@
-# جذور — Juzoor 4.6
+# جذور — Juzoor 4.7
 
 **أصل البذور — أوفلاين 100%. بلا إنترنت. الروت مسموح.**
 **Origin of the Seeds — 100% offline. Root allowed.**
+
+## ⬇️ Download
+
+The installable APK is at the top of the repository:
+[`Juzoor-4.7.0-debug.apk`](../Juzoor-4.7.0-debug.apk) (versionCode 18).
+The source archive is [`dist/Juzoor-4.7.0-source.zip`](../dist/Juzoor-4.7.0-source.zip).
+GitHub Actions also builds and uploads the APK on every push.
 
 Juzoor turns an Android package into a navigable project: decoded manifest,
 decoded resources, Smali, **real Java source**, Kotlin API mirrors, native
@@ -12,6 +19,20 @@ APK, APK+, XAPK, APKS and APKM are expanded locally. AAB is recognised and the
 app explains that it must first be turned into an APK set with `bundletool`,
 because an AAB carries a protobuf manifest/resource table that cannot be
 expanded to a buildable APK on-device.
+
+## What is new in 4.7
+
+* **Findable APK** — debug build at the repository root, `.gitignore` keeps it,
+  and a GitHub Actions workflow builds/uploads it on every push.
+* **Settings** — code-editor theme (Dracula/Monokai/Solarized), auto-clear
+  cache, default decompiler, log export format (TXT/JSON/HTML), haptics and a
+  separate editor font size (the UI font slider stays independent).
+* **Free tools** — signature verifier, raw manifest viewer, exact search,
+  icon extractor, app-info dashboard and MD5-only generator.
+* **Premium tools** — streaming hex editor with `.bak` backup and byte patches,
+  SQLite viewer, SDK tracker remover, native Smali→Java transpiler, Frida hook
+  skeletons and sidecar `mapping.txt` support.
+* **Version** — V4.7.0 (versionCode 18).
 
 ## What is new in 4.6
 
@@ -25,7 +46,6 @@ expanded to a buildable APK on-device.
 * **Root is never blocked** — detection is diagnostic only; the setting can
   silence it. Frida/Xposed/debugger/emulator/signature checks remain.
 * **Deep scan setting** — Settings → String extraction, Premium-gated.
-* **Version** — V4.6.0 (versionCode 17).
 
 ## What is new in 4.3
 
@@ -114,17 +134,19 @@ Requirements: JDK 17, Android SDK build-tools 35.0.0, platform android-35.
 # Release wrapper: Gradle R8 build + signature verification
 ANDROID_SDK_ROOT=/path/to/sdk ./build.sh
 
-# Gradle module (R8 release, v1/v2/v3 flags, lint, unit tests)
-cd .. && ./gradlew :juzoor:testDebugUnitTest :juzoor:assembleRelease
+# Gradle module (unit tests + installable debug APK)
+cd .. && ./gradlew :juzoor:testDebugUnitTest :juzoor:assembleDebug
+
+# Optional signed release (needs release.properties + keystore)
+cd .. && ./gradlew :juzoor:assembleRelease
 ```
 
-The release wrapper writes `../build/apk/Juzoor-v4.6.0.apk`. The Gradle release
+The release wrapper writes `../build/apk/Juzoor-v4.7.0.apk`. The Gradle release
 writes `build/outputs/apk/release/juzoor-release.apk`. The live list uses
 AndroidX RecyclerView, so the release is built through Gradle.
 
-`package.sh` writes the APKs and the source ZIP to the `dist/` folder at the
-repository root, next to this module: `dist/Juzoor-4.6.0-debug.apk` and
-`dist/Juzoor-4.6.0-source.zip`.
+`package.sh` writes `Juzoor-4.7.0-debug.apk` to the repository root and the
+source ZIP to `dist/Juzoor-4.7.0-source.zip`.
 
 ## Layout
 

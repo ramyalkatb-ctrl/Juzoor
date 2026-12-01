@@ -263,7 +263,7 @@ Copying, redistributing or modifying this application, or any part of its conten
     <string name="home_tool_source_d">Real Jadx Java sources, Kotlin API mirrors and PROJECT_TREE.</string>
     <string name="home_badge_offline" formatted="false">100% OFFLINE</string>
     <string name="home_logo_desc">Juzoor logo</string>
-    <string name="home_engine">ENGINE 4.3</string>
+    <string name="home_engine">ENGINE 4.7</string>
     <string name="security_title">Security analysis</string>
     <string name="security_sub" formatted="false">Static application security testing — 100% on this device.</string>
     <string name="security_run">Scan an APK</string>
@@ -381,7 +381,7 @@ Copying, redistributing or modifying this application, or any part of its conten
     <string name="settings_default_key">Use built-in signing key</string>
     <string name="settings_default_key_d">Local Juzoor key bundled with the app.</string>
     <string name="settings_offline_badge" formatted="false">100% offline</string>
-    <string name="settings_engine_version">Engine 4.3 · Jadx 1.5.1</string>
+    <string name="settings_engine_version">Engine 4.7 · Jadx 1.5.1</string>
     <string name="settings_build">Build</string>
     <string name="settings_copyright">Copyright</string>
     <string name="settings_storage">Storage</string>
@@ -645,8 +645,8 @@ Copying, redistributing or modifying this application, or any part of its conten
     <string name="log_premium_tool_opened">Premium tool opened: %1$s</string>
     <string name="log_share">Shared: %1$s</string>
     <string name="log_share_failed">Share failed</string>
-    <string name="premium_tools_new">New in 4.3.0 — 22 offline tools</string>
-    <string name="premium_tools_new_desc">Twenty-two standalone engines. Each one runs fully offline on your device.</string>
+    <string name="premium_tools_new">New in 4.3.0 — 25 offline tools</string>
+    <string name="premium_tools_new_desc">Twenty-five standalone engines. Each one runs fully offline on your device.</string>
     <string name="tool_input_label">Input APK</string>
     <string name="tool_choose_file">Choose APK</string>
     <string name="tool_run">Run tool</string>
@@ -708,7 +708,7 @@ Copying, redistributing or modifying this application, or any part of its conten
 
     <!-- ===== Juzoor 4.5.0 : free tools ===== -->
     <string name="free_tools_title">Free tools</string>
-    <string name="free_tools_desc">Six offline utilities available on every tier, no license required.</string>
+    <string name="free_tools_desc">Twelve offline utilities available on every tier, no license required.</string>
     <string name="free_section_title">Free (Trial) toolkit</string>
     <string name="free_section_desc">Read-only analysis helpers that never leave the device.</string>
     <string name="free_open">Open</string>
@@ -725,7 +725,7 @@ Copying, redistributing or modifying this application, or any part of its conten
     <string name="free_apk_title">APK info viewer</string>
     <string name="free_apk_desc">Package name, version, permissions and launcher icon.</string>
     <string name="free_apk_none">This file is not a readable APK archive.</string>
-    <string name="free_apk_icon">Launcher icon saved to %1$s</string>
+    <string name="free_apk_icon">Launcher icon saved to %1$s (%2$d × %3$d px)</string>
     <string name="free_log_title">Quick log search</string>
     <string name="free_log_desc">Filter the live in-app log by any keyword.</string>
     <string name="free_search_hint">Search the live log…</string>
@@ -809,4 +809,89 @@ Copying, redistributing or modifying this application, or any part of its conten
     <string name="settings_allow_root_on">Root environment allowed</string>
     <string name="settings_allow_root_off">Root diagnostics silenced</string>
     <string name="log_allow_root">Allow Root environment: %1$s</string>
+
+    <!-- ===== Juzoor 4.7.0 : settings, free tools, premium tools, hex editor ===== -->
+    <string name="log_cache_skipped">Cache kept because a conversion is still running.</string>
+    <string name="settings_code_theme">Code editor theme</string>
+    <string name="settings_code_theme_d">Dracula, Monokai or Solarized palette for the code viewer.</string>
+    <string name="code_theme_dracula">Dracula</string>
+    <string name="code_theme_monokai">Monokai</string>
+    <string name="code_theme_solarized">Solarized</string>
+    <string name="log_code_theme">Code editor theme changed to %1$s</string>
+    <string name="settings_haptics">Haptic feedback</string>
+    <string name="settings_haptics_d">Vibrate briefly on every tap. The system touch-feedback setting still applies.</string>
+    <string name="log_haptics">Haptic feedback: %1$s</string>
+    <string name="settings_decompiler">Default decompiler</string>
+    <string name="settings_decompiler_d">Jadx 1.5.1 is bundled offline. CFR and Procyon are reserved; until their jars are added, the pipeline logs the fallback and uses Jadx.</string>
+    <string name="decompiler_jadx">Jadx</string>
+    <string name="decompiler_cfr">CFR</string>
+    <string name="decompiler_procyon">Procyon</string>
+    <string name="log_decompiler">Default decompiler: %1$s</string>
+    <string name="settings_log_format">Log export format</string>
+    <string name="settings_log_format_d">TXT for reading, JSON for scripts, HTML for sharing in a browser.</string>
+    <string name="log_export_format">Log export format: %1$s</string>
+    <string name="settings_cache">Cache</string>
+    <string name="settings_auto_clear">Auto-clear cache</string>
+    <string name="settings_auto_clear_d">Delete temporary unpacking, batch and DEX-chunk folders when the last screen closes. Recovered projects and logs are never touched.</string>
+    <string name="log_auto_clear">Auto-clear cache: %1$s</string>
+    <string name="settings_clear_cache">Clear cache now</string>
+    <string name="settings_cache_cleared">Cache cleared: %1$s</string>
+    <string name="settings_cache_kept">Cache kept because a conversion is still running.</string>
+    <string name="settings_editor_scale">Editor font size</string>
+    <string name="settings_editor_scale_d">Independent 100–200% zoom for the code editor; UI text keeps its own slider.</string>
+    <string name="log_editor_scale">Editor font scale = %1$s</string>
+
+    <string name="free_md5_title">MD5 generator</string>
+    <string name="free_md5_desc">Compute only the MD5 digest of a file, locally.</string>
+    <string name="free_info_title">App info dashboard</string>
+    <string name="free_info_desc">Package name, version, min/target SDK and native architectures.</string>
+    <string name="free_sig_title">Basic signature verifier</string>
+    <string name="free_sig_desc">Check whether an APK has a valid v1, v2 or v3 signature block.</string>
+    <string name="free_manifest_title">Manifest text viewer</string>
+    <string name="free_manifest_desc">Show AndroidManifest.xml as raw text without decoding AXML.</string>
+    <string name="free_exact_title">Exact string search</string>
+    <string name="free_exact_desc">Find an exact word or phrase — no regex and no fuzzy matching.</string>
+    <string name="free_exact_label">Exact text</string>
+    <string name="free_exact_hint">Word or phrase (no regex)</string>
+    <string name="free_exact_need">Type an exact word or phrase first.</string>
+    <string name="free_icon_title">Basic icon extractor</string>
+    <string name="free_icon_desc">Save the highest-resolution launcher icon bundled in an APK.</string>
+
+    <string name="tool_sqlite_viewer">SQLite viewer and editor</string>
+    <string name="tool_sqlite_viewer_desc">Extract .db files, list tables/columns/rows and keep an editable copy.</string>
+    <string name="tool_trackerrm">SDK tracker remover</string>
+    <string name="tool_trackerrm_desc">Detect ad/analytics SDKs, strip their assets and native libraries, and write a removal report.</string>
+    <string name="tool_smali2java">Smali to Java (native)</string>
+    <string name="tool_smali2java_desc">Convert Smali to Java with the built-in AST transpiler, independent of Jadx.</string>
+
+    <string name="hex_title">Advanced hex editor</string>
+    <string name="hex_sub">Read .so, .dex and binary files, stream pattern searches and patch bytes entirely on the device.</string>
+    <string name="hex_backup_note">A .bak copy is created automatically before the first patch.</string>
+    <string name="hex_input_label">Input binary</string>
+    <string name="hex_none">No file selected.</string>
+    <string name="hex_pick">Choose .so / .dex / binary</string>
+    <string name="hex_read_title">Read window</string>
+    <string name="hex_offset">Offset (hex)</string>
+    <string name="hex_length">Length (bytes)</string>
+    <string name="hex_dump">Read bytes</string>
+    <string name="hex_search_title">Pattern search</string>
+    <string name="hex_pattern">Hex pattern, e.g. 7f 45 4c 46</string>
+    <string name="hex_search">Search</string>
+    <string name="hex_patch_title">Byte patch</string>
+    <string name="hex_patch_offset">Patch offset (hex)</string>
+    <string name="hex_replacement">Replacement bytes (hex)</string>
+    <string name="hex_patch">Patch file</string>
+    <string name="hex_idle">Choose a file, then read, search or patch it.</string>
+    <string name="hex_running">Working…</string>
+    <string name="hex_failed">Hex operation failed: %1$s</string>
+    <string name="hex_invalid_number">Enter a valid offset and length.</string>
+    <string name="hex_invalid_hex">Enter a valid even-length hex pattern.</string>
+    <string name="hex_hits">%1$d hit(s) for %2$s</string>
+    <string name="hex_no_hits">No match.</string>
+    <string name="hex_search_log">Hex search %1$s (%2$s) → %3$d hit(s)</string>
+    <string name="hex_invalid_patch">Enter a valid patch offset and replacement bytes.</string>
+    <string name="hex_patched">Patched %1$d byte(s) at 0x%2$s. Backup: %3$s</string>
+    <string name="hex_patch_log">Hex patch %1$s at 0x%2$s (%3$d bytes)</string>
+    <string name="hex_done">Done.</string>
+    <string name="hex_need_file">Choose a file first.</string>
 </resources>

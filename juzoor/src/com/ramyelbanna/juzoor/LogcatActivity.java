@@ -15,6 +15,7 @@ import android.widget.EditText;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.TextView;
+import com.ramyelbanna.juzoor.core.LogExport;
 import com.ramyelbanna.juzoor.core.LogManager;
 import com.ramyelbanna.juzoor.core.Prefs;
 import com.ramyelbanna.juzoor.ui.Ui;
@@ -260,14 +261,21 @@ public class LogcatActivity extends BaseActivity {
             File dir = LogManager.getLogDir();
             if (dir == null) dir = getCacheDir();
             if (!dir.exists()) dir.mkdirs();
-            File out = new File(dir, "juzoor-export-" + System.currentTimeMillis() + ".txt");
+            String format = Prefs.logExportFormat();
+            List<LogExport.Entry> entries = new java.util.ArrayList<>();
+            for (LogManager.Entry e : LogManager.all()) {
+                entries.add(new LogExport.Entry(e.time, e.level, e.message));
+            }
+            String body = LogExport.format(format, entries);
+            File out = new File(dir, "juzoor-export-" + System.currentTimeMillis()
+                    + "." + LogExport.extension(format));
             FileOutputStream fos = new FileOutputStream(out);
-            fos.write(LogManager.dump().getBytes("UTF-8"));
+            fos.write(body.getBytes("UTF-8"));
             fos.close();
             Intent send = new Intent(Intent.ACTION_SEND);
-            send.setType("text/plain");
+            send.setType(LogExport.mime(format));
             send.putExtra(Intent.EXTRA_SUBJECT, "Juzoor logs");
-            send.putExtra(Intent.EXTRA_TEXT, LogManager.dump());
+            send.putExtra(Intent.EXTRA_TEXT, body);
             startActivity(Intent.createChooser(send, getString(R.string.log_export)));
             toast(getString(R.string.log_exported) + ": " + out.getName());
             LogManager.s(getString(R.string.log_logs_exported, out.getAbsolutePath()));

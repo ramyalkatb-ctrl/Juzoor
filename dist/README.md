@@ -1,40 +1,50 @@
-# dist — prebuilt Juzoor 4.6.0 outputs
+# dist — prebuilt Juzoor 4.7.0 outputs
 
-This folder sits at the top of the repository, next to `juzoor/`. It is tracked
-on purpose (`.gitignore` does not hide it), so the APK and the source archive
-are always one click away after a checkout or a pull.
+The installable APK sits at the **repository root**, not in this folder, so it
+is the first file in the GitHub file list:
+
+```
+Juzoor-4.7.0-debug.apk          installable debug build
+dist/Juzoor-4.7.0-source.zip    self-contained Gradle project
+```
 
 | File | What it is |
 | --- | --- |
-| `Juzoor-4.6.0-debug.apk` | Installable debug build, `versionCode 17` / `versionName 4.6.0`, application id `com.ramyelbanna.juzoor.debug`, signed with the Android debug key (v2 scheme). |
-| `Juzoor-4.6.0-source.zip` | Self-contained Gradle project: root build files, wrapper with executable bits, and the `juzoor/` module. No APKs and no signing material inside. |
+| `../Juzoor-4.7.0-debug.apk` | Installable debug build, `versionCode 18` / `versionName 4.7.0`, application id `com.ramyelbanna.juzoor.debug`, signed with the Android debug key (v2 scheme). |
+| `Juzoor-4.7.0-source.zip` | Self-contained Gradle project: root build files, wrapper with executable bits, `.github` workflow and the `juzoor/` module. No APKs and no signing material inside. |
 
 ```bash
 # install on a device or emulator
-adb install -r dist/Juzoor-4.6.0-debug.apk
+adb install -r Juzoor-4.7.0-debug.apk
 
 # unzip and build the source archive
-unzip -q dist/Juzoor-4.6.0-source.zip -d juzoor-build
+unzip -q dist/Juzoor-4.7.0-source.zip -d juzoor-build
 cd juzoor-build && ./gradlew :juzoor:assembleDebug
 ```
 
 ## Regenerate
 
 ```bash
-./juzoor/package.sh              # build debug + release, then write dist/
+./juzoor/package.sh              # build debug + release, write root APK + dist ZIP
 SKIP_BUILD=1 ./juzoor/package.sh # repackage the existing build output
 ```
 
-`package.sh` writes `Juzoor-4.6.0-debug.apk` and, when the release build output
-exists, `Juzoor-4.6.0-release.apk`. The release APK is only signed when
-`release.properties` points at a keystore; builds signed with any other key are
-rejected by the app's pinned-certificate check and show the black warning
-screen, so only the debug APK is committed here.
+`package.sh` writes `Juzoor-4.7.0-debug.apk` at the repository root and
+`dist/Juzoor-4.7.0-source.zip`. It also copies a release APK to the root when
+`release.properties` supplies the official keystore. The release is only
+published by CI when the signing secrets exist; a release signed with any other
+key is rejected by the app's pinned-certificate check and shows the black
+warning screen.
+
+GitHub Actions builds and uploads the debug APK on every push, and attaches the
+artifacts to a Release for `v*` tags.
 
 ## Checksums (SHA-256)
 
 ```
-d6aa53231a0138cb6bd241dc840588e6b37f950e1cd92fbdfda8db3e2128c745  Juzoor-4.6.0-debug.apk
-b3470d5756515036df195b8729697b9189a4878018c965f6d646737a4166fe46  Juzoor-4.6.0-source.zip
+6a2637ee133bc5e78cfbbbf313f2d0f63da8dae2b78da636c1017b552363226d  Juzoor-4.7.0-debug.apk
+3c6f3cc134de0be6c7664d0aa3da605fd0cd3d4f6e9bc40c2d5fa5fb79313c87  Juzoor-4.7.0-source.zip
 ```
-Compare them with `sha256sum dist/*.apk dist/*.zip`.
+
+Compare the APK from the repository root and the ZIP in this folder with
+`sha256sum Juzoor-4.7.0-debug.apk dist/Juzoor-4.7.0-source.zip`.

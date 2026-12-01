@@ -1,7 +1,15 @@
-# جذور — Juzoor 4.6
+# جذور — Juzoor 4.7
 
 **أصل البذور — أوفلاين 100%. بلا إنترنت. الروت مسموح.**
 **Origin of the Seeds — 100% offline. Root allowed.**
+
+## ⬇️ Download Juzoor 4.7.0
+
+[![Download the Juzoor 4.7.0 APK](https://img.shields.io/badge/DOWNLOAD_Juzoor_4.7.0-debug_APK-d4af37?style=for-the-badge&logo=android&logoColor=black)](Juzoor-4.7.0-debug.apk)
+
+**One-click file:** [`Juzoor-4.7.0-debug.apk`](Juzoor-4.7.0-debug.apk) — at the **top of this repository**, versionCode 18, installable debug build. The source archive is [`dist/Juzoor-4.7.0-source.zip`](dist/Juzoor-4.7.0-source.zip).
+
+Every push also builds the APK in GitHub Actions (`.github/workflows/android.yml`); open the **Actions → Build Juzoor APK → Artifacts** tab, or the Releases page for tagged builds. A signed release APK is attached automatically when the signing secrets are configured.
 
 Juzoor turns an Android package into a navigable project: decoded manifest,
 decoded resources, Smali, **real Java source**, Kotlin API mirrors, native
@@ -15,15 +23,31 @@ expanded to a buildable APK on-device.
 
 ## Prebuilt outputs
 
-The ready-to-install artifacts are committed under `dist/` at the top of the
-repository (not inside the `juzoor/` module, and not hidden by `.gitignore`):
+The ready-to-install APK sits at the repository root, so it is the first file
+in the file list and is never hidden inside a module or ignored by Git:
 
 ```
-dist/Juzoor-4.6.0-debug.apk     installable debug build (versionCode 17)
-dist/Juzoor-4.6.0-source.zip    self-contained Gradle project
+Juzoor-4.7.0-debug.apk          installable debug build (versionCode 18)
+dist/Juzoor-4.7.0-source.zip    self-contained Gradle project
 ```
 
 `dist/README.md` lists the checksums and the command that regenerates both.
+
+## What is new in 4.7
+
+* **APK where you can find it** — the debug build is committed at the top of
+  the repository, `.gitignore` explicitly keeps APKs and `dist/`, and GitHub
+  Actions builds/uploads an artifact on every push and a Release on every tag.
+* **Six new settings** — code-editor theme (Dracula, Monokai, Solarized),
+  auto-clear cache, default decompiler, log export format (TXT/JSON/HTML),
+  haptic feedback and a separate code-editor font size.
+* **Six new free tools** — basic signature verifier, raw manifest viewer,
+  exact string search, icon extractor, app-info dashboard and MD5 generator.
+* **More Premium reversing** — a real streaming hex editor with backup and
+  patching, SQLite viewer, SDK tracker remover, native Smali→Java transpiler,
+  Frida hook-skeleton generation and sidecar `mapping.txt` support.
+* **Still 100% offline** — no INTERNET permission; root remains allowed.
+* **Version** — V4.7.0 (versionCode 18).
 
 ## What is new in 4.6
 
@@ -41,7 +65,6 @@ dist/Juzoor-4.6.0-source.zip    self-contained Gradle project
   silence that line, but it never blocks the app.
 * **Deep scan setting** — Settings → String extraction now controls the
   all-file forensic pass. It is Premium-gated like the rest of the engine.
-* **Version** — V4.6.0 (versionCode 17).
 
 ## What is new in 4.3
 
@@ -130,21 +153,26 @@ Requirements: JDK 17, Android SDK build-tools 35.0.0, platform android-35.
 # Release wrapper: Gradle R8 build + signature verification
 ANDROID_SDK_ROOT=/path/to/sdk ./juzoor/build.sh
 
-# Gradle module (R8 release, v1/v2/v3 flags, lint, unit tests)
-./gradlew :juzoor:testDebugUnitTest :juzoor:assembleRelease
+# Gradle module (unit tests + installable debug APK)
+./gradlew :juzoor:testDebugUnitTest :juzoor:assembleDebug
+
+# Optional signed release (needs release.properties + keystore)
+./gradlew :juzoor:assembleRelease
 ```
 
-The release wrapper writes `build/apk/Juzoor-v4.6.0.apk`. The Gradle
-release writes `juzoor/build/outputs/apk/release/juzoor-release.apk`. The live
-list uses AndroidX RecyclerView, so the release is built through Gradle.
+The release wrapper writes `build/apk/Juzoor-v4.7.0.apk`. The Gradle release
+writes `juzoor/build/outputs/apk/release/juzoor-release.apk`. The live list uses
+AndroidX RecyclerView, so the release is built through Gradle.
 
-`juzoor/package.sh` writes the built APKs and a clean source ZIP to the
-repository-level `dist/` folder.
+`juzoor/package.sh` writes `Juzoor-4.7.0-debug.apk` to the repository root and
+the clean source ZIP to `dist/`. The GitHub workflow does the same on CI and
+uploads the APK as an artifact.
 
 ## Layout
 
 ```
-dist/                              prebuilt debug APK + source ZIP (tracked)
+Juzoor-4.7.0-debug.apk             prebuilt debug APK (tracked, repository root)
+dist/                              source ZIP + checksums (tracked)
 src/com/ramyelbanna/juzoor/        activities, service, queue, guard, editor
 src/com/ramyelbanna/juzoor/engine/ Jadx, DEX, AXML, ARSC, ELF, SAST, project writer
 src/com/ramyelbanna/juzoor/core/   preferences, logging, signing key

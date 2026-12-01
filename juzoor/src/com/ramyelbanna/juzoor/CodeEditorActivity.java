@@ -17,6 +17,8 @@ import android.widget.LinearLayout;
 import android.widget.TextView;
 
 import com.ramyelbanna.juzoor.core.LogManager;
+import com.ramyelbanna.juzoor.core.Prefs;
+import com.ramyelbanna.juzoor.engine.CodeTheme;
 import com.ramyelbanna.juzoor.engine.ConversionResult;
 import com.ramyelbanna.juzoor.engine.Mapping;
 import com.ramyelbanna.juzoor.engine.ZipUtil;
@@ -43,6 +45,7 @@ public class CodeEditorActivity extends BaseActivity {
     private TextView path;
     private TextView status;
     private TextView save;
+    private CodeTheme.Palette palette = CodeTheme.palette(CodeTheme.DRACULA);
     private final Handler ui = new Handler(Looper.getMainLooper());
     private final Runnable highlightTask = new Runnable() {
         @Override
@@ -98,17 +101,19 @@ public class CodeEditorActivity extends BaseActivity {
         this.path.setPadding(0, Ui.dp(this, 4.0f), 0, Ui.dp(this, 6.0f));
         root.addView(this.path);
 
+        this.palette = CodeTheme.palette(Prefs.codeTheme());
         this.editor = new EditText(this);
-        this.editor.setTextColor(Ui.text());
-        this.editor.setHintTextColor(Ui.muted());
+        this.editor.setTextColor(palette.text);
+        this.editor.setHintTextColor(palette.comment);
         this.editor.setTypeface(Typeface.MONOSPACE);
-        this.editor.setTextSize(12.0f);
+        this.editor.setTextSize(12.0f * Prefs.editorFontScale());
         this.editor.setGravity(Gravity.TOP | Gravity.START);
         this.editor.setInputType(InputType.TYPE_CLASS_TEXT
                 | InputType.TYPE_TEXT_FLAG_MULTI_LINE
                 | InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS
                 | InputType.TYPE_TEXT_VARIATION_VISIBLE_PASSWORD);
-        this.editor.setBackground(Ui.stroke(Ui.surface2(), 0x33D4AF37, Ui.dp(this, 12.0f), Ui.dp(this, 1.0f)));
+        this.editor.setBackground(Ui.stroke(palette.background, 0x33D4AF37,
+                Ui.dp(this, 12.0f), Ui.dp(this, 1.0f)));
         int ep = Ui.dp(this, 12.0f);
         this.editor.setPadding(ep, ep, ep, ep);
         this.editor.setHorizontallyScrolling(true);
@@ -280,12 +285,6 @@ public class CodeEditorActivity extends BaseActivity {
     private static final Pattern XML_TAG = Pattern.compile("</?[A-Za-z_][A-Za-z0-9_.:-]*|/?>");
     private static final Pattern STRING = Pattern.compile("\"(?:\\\\.|[^\"\\\\])*\"|'(?:\\\\.|[^'\\\\])*'");
     private static final Pattern COMMENT = Pattern.compile("//[^\\n]*|/\\*[\\s\\S]*?\\*/|<!--[\\s\\S]*?-->");
-    private static final int COLOR_KEYWORD = 0xFFE0B84C;
-    private static final int COLOR_STRING = 0xFF8FD16A;
-    private static final int COLOR_COMMENT = 0xFF7A8494;
-    private static final int COLOR_NUMBER = 0xFF7CC7FF;
-    private static final int COLOR_TAG = 0xFFFF9B6C;
-
     private void highlight() {
         if (editor == null) return;
         Editable e = editor.getText();
@@ -296,17 +295,19 @@ public class CodeEditorActivity extends BaseActivity {
         for (SyntaxSpan span : old) e.removeSpan(span);
         String lower = text.toLowerCase(java.util.Locale.US);
         String fileName = file == null ? "" : file.getName().toLowerCase(java.util.Locale.US);
+        CodeTheme.Palette colors = palette == null
+                ? CodeTheme.palette(CodeTheme.DRACULA) : palette;
         if (lower.contains("<?xml") || fileName.endsWith(".xml")) {
-            paint(e, XML_TAG, COLOR_TAG, text);
-            paint(e, STRING, COLOR_STRING, text);
-            paint(e, COMMENT, COLOR_COMMENT, text);
+            paint(e, XML_TAG, colors.tag, text);
+            paint(e, STRING, colors.string, text);
+            paint(e, COMMENT, colors.comment, text);
             return;
         }
-        paint(e, KEYWORDS, COLOR_KEYWORD, text);
-        paint(e, ANNOTATION, COLOR_KEYWORD, text);
-        paint(e, NUMBERS, COLOR_NUMBER, text);
-        paint(e, STRING, COLOR_STRING, text);
-        paint(e, COMMENT, COLOR_COMMENT, text);
+        paint(e, KEYWORDS, colors.keyword, text);
+        paint(e, ANNOTATION, colors.keyword, text);
+        paint(e, NUMBERS, colors.number, text);
+        paint(e, STRING, colors.string, text);
+        paint(e, COMMENT, colors.comment, text);
     }
 
     private static void paint(Editable e, Pattern p, int color, String text) {

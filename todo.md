@@ -1,24 +1,42 @@
-# Juzoor V4.6.0 — Forensic Strings, Zero-Warning Smali, Root Allowed
+# Juzoor V4.7.0 — Artifact Discovery, Settings and Tool Expansion
 
-## 1. Core
-- [x] Bump version to 4.6.0 / versionCode 17 (gradle, manifest, Prefs, generator)
-- [x] `StringExtractor` unlimited forensic stream (no min length, no dedupe)
-- [x] `NativeStrings` duplicate-preserving extraction
-- [x] `ResourceTable.writeStrings` direct resources.arsc pool dump
-- [x] `ForensicStrings` all-file deep pass (assets, binaries, unknown files)
-- [x] Live Canvas `100% Extracted (X/X)` counter
-- [x] `DexDisassembler` JUZOOR fallback, no WARN, label bounds, static values
+## 1. Artifacts and repository
+- [x] Debug APK at the repository root
+- [x] `.gitignore` keeps APKs and `dist/`
+- [x] GitHub Actions build/artifact/release workflow
+- [x] README download button and direct links
 
-## 2. Security
-- [x] Root never blocks; setting only silences the diagnostic log
-- [x] Frida / Xposed / debugger / emulator / signature checks retained
+## 2. Engine carry-over
+- [x] Forensic 100% strings (no limit, no dedupe)
+- [x] Zero-warning Smali recovery
+- [x] Root allowed; Frida/Xposed/signature checks retained
+- [x] Universal Smali transpiler
 
-## 3. Settings & localization
-- [x] Forensic deep scan toggle (Premium-gated)
-- [x] values/ + values-ar/ parity (782 / 782)
-- [x] Logcat + live log for every new toggle
+## 3. Settings
+- [x] Code editor theme (Dracula / Monokai / Solarized)
+- [x] Auto-clear cache
+- [x] Default decompiler preference
+- [x] Log export format (TXT / JSON / HTML)
+- [x] Haptic feedback
+- [x] Separate UI and editor font sizes
 
-## 4. Verification
-- [x] Unit tests (56)
-- [x] assembleDebug
-- [x] assembleRelease
+## 4. Free tools
+- [x] Basic signature verifier
+- [x] Raw manifest viewer
+- [x] Exact string search
+- [x] Basic icon extractor
+- [x] App info dashboard with ABIs
+- [x] MD5-only generator
+
+## 5. Premium tools
+- [x] Streaming hex editor with backup and patching
+- [x] SQLite viewer
+- [x] SDK tracker remover
+- [x] Native Smali to Java
+- [x] Frida hook skeleton generation
+- [x] ProGuard sidecar mapping support
+
+## 6. Verification
+- [x] Unit tests
+- [x] assembleDebug / assembleRelease
+- [x] EN/AR parity

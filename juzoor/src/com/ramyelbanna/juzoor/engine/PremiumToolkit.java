@@ -53,7 +53,8 @@ public final class PremiumToolkit {
             "traffic", "sigcheck", "resobf", "cloner", "frida", "antidebug",
             "cfg", "secrets", "cve", "deobf", "strbatch", "decoder",
             "nsc", "loginj", "permrm", "zipalign", "dex2jar", "trycatch",
-            "layoutrm", "transmgr", "certgen", "bypass"
+            "layoutrm", "transmgr", "certgen", "bypass", "sqlite", "trackerrm",
+            "smali2java"
     };
 
     /** Runs one tool and returns the human-readable report. */
@@ -83,6 +84,9 @@ public final class PremiumToolkit {
             else if ("certgen".equals(id)) report = CryptoKit.generate(ctx, out);
             else if ("bypass".equals(id)) report = bypassSuite(apk, out);
             else if ("traffic".equals(id)) report = traffic(apk, out);
+            else if ("sqlite".equals(id)) report = sqlite(apk, out);
+            else if ("trackerrm".equals(id)) report = trackerRemover(apk, out);
+            else if ("smali2java".equals(id)) report = smaliToJava(apk, out);
             else report = "Unknown tool: " + id;
             File f = new File(out, id + "-report.txt");
             write(f, report);
@@ -494,6 +498,34 @@ public final class PremiumToolkit {
         sb.append("Native ABIs present: ");
         for (String n : names(apk)) if (n.startsWith("lib/")) sb.append(n.split("/")[1]).append(' ');
         sb.append("\n");
+
+        // 4.7.0 - generate a ready-to-edit JS hook skeleton for real classes
+        // found in the DEX pool, so the injector is not just a gadget config.
+        TreeSet<String> classes = new TreeSet<String>();
+        for (String value : allStrings(apk)) {
+            if (!value.startsWith("L") || !value.endsWith(";") || value.indexOf('(') >= 0) continue;
+            String name = value.substring(1, value.length() - 1).replace('/', '.');
+            if (name.startsWith("java.") || name.startsWith("android.")
+                    || name.startsWith("kotlin.") || name.startsWith("androidx.")) continue;
+            classes.add(name);
+            if (classes.size() >= 40) break;
+        }
+        StringBuilder js = new StringBuilder();
+        js.append("// Juzoor 4.7.0 - Frida hook skeleton (offline)\n");
+        js.append("Java.perform(function () {\n");
+        for (String name : classes) {
+            js.append("  try {\n")
+                    .append("    var C = Java.use(\"").append(name).append("\");\n")
+                    .append("    // C.<method>.implementation = function () {\n")
+                    .append("    //   console.log(\"").append(name).append("\", arguments);\n")
+                    .append("    //   return this.<method>.apply(this, arguments);\n")
+                    .append("    // };\n")
+                    .append("  } catch (e) { console.log(\"skip ").append(name).append(": \" + e); }\n");
+        }
+        js.append("});\n");
+        write(new File(out, "hooks.js"), js.toString());
+        sb.append("Hook skeleton: ").append(new File(out, "hooks.js").getAbsolutePath())
+                .append(" (").append(classes.size()).append(" class(es))\n");
         return sb.toString();
     }
 
@@ -538,6 +570,11 @@ public final class PremiumToolkit {
 
     static String trim(String s) {
         return s.length() > 60 ? s.substring(0, 57) + "..." : s;
+    }
+
+    static String head(String s, int max) {
+        if (s == null) return "";
+        return s.length() <= max ? s : s.substring(0, max) + "\n...";
     }
 
     /* ------------------------------------------------------------------ */
@@ -722,8 +759,26 @@ public final class PremiumToolkit {
             }
         }
         if (mapping == null) {
-            sb.append("No mapping.txt inside this APK (it is normally stripped from release builds).\n");
-            sb.append("Provide the mapping file produced by R8 to restore names.\n");
+            // mapping.txt is normally shipped beside the APK, never inside it.
+            File parent = apk.getAbsoluteFile().getParentFile();
+            if (parent != null) {
+                File[] candidates = {
+                        new File(parent, "mapping.txt"),
+                        new File(parent, base(apk) + "-mapping.txt"),
+                        new File(parent, base(apk) + ".mapping.txt")
+                };
+                for (File candidate : candidates) {
+                    if (candidate.isFile()) {
+                        mapping = new String(read(candidate), "UTF-8");
+                        sb.append("Mapping source: ").append(candidate.getAbsolutePath()).append("\n\n");
+                        break;
+                    }
+                }
+            }
+        }
+        if (mapping == null) {
+            sb.append("No mapping.txt inside this APK or beside it (it is normally stripped from release builds).\n");
+            sb.append("Place mapping.txt next to the APK, or keep it in assets/, then run again.\n");
             return sb.toString();
         }
         Map<String, String> classes = new LinkedHashMap<String, String>();
@@ -1209,6 +1264,232 @@ public final class PremiumToolkit {
         }
         sb.append("\nSnippet file: ").append(new File(out, "bypass-suite.txt").getAbsolutePath()).append("\n\n");
         sb.append(s);
+        return sb.toString();
+    }
+
+    /* ------------------------------------------------------------------ */
+    /* 23. SQLite viewer                                                   */
+    /* ------------------------------------------------------------------ */
+
+    static String sqlite(File apk, File out) throws Exception {
+        StringBuilder sb = new StringBuilder();
+        sb.append("SQLITE VIEWER\n=============\n\n");
+        File dir = new File(out, "databases");
+        if (!dir.exists()) dir.mkdirs();
+        int found = 0;
+        int tables = 0;
+        ZipFile zip = new ZipFile(apk);
+        try {
+            Enumeration<? extends ZipEntry> entries = zip.entries();
+            while (entries.hasMoreElements()) {
+                ZipEntry entry = entries.nextElement();
+                if (entry.isDirectory()) continue;
+                String lower = entry.getName().toLowerCase(Locale.US);
+                if (!(lower.endsWith(".db") || lower.endsWith(".sqlite")
+                        || lower.endsWith(".sqlite3") || lower.endsWith(".realm"))) continue;
+                if (lower.endsWith(".realm")) {
+                    sb.append("Realm database: ").append(entry.getName()).append(" (binary Realm store)\n");
+                    continue;
+                }
+                File target = new File(dir, (found + 1) + "-" + base(new File(entry.getName())));
+                FileOutputStream fos = new FileOutputStream(target);
+                InputStream in = zip.getInputStream(entry);
+                try {
+                    byte[] buf = new byte[16384];
+                    int n;
+                    while ((n = in.read(buf)) > 0) fos.write(buf, 0, n);
+                } finally {
+                    in.close();
+                    fos.close();
+                }
+                found++;
+                sb.append("\nDatabase: ").append(entry.getName()).append("\n");
+                sb.append("  copy:   ").append(target.getAbsolutePath()).append("\n");
+                try {
+                    android.database.sqlite.SQLiteDatabase db =
+                            android.database.sqlite.SQLiteDatabase.openDatabase(
+                                    target.getAbsolutePath(), null,
+                                    android.database.sqlite.SQLiteDatabase.OPEN_READONLY);
+                    try {
+                        java.util.List<String> names = new java.util.ArrayList<String>();
+                        android.database.Cursor c = db.rawQuery(
+                                "SELECT name FROM sqlite_master WHERE type='table' "
+                                        + "AND name NOT LIKE 'sqlite_%' ORDER BY name", null);
+                        try {
+                            while (c.moveToNext()) names.add(c.getString(0));
+                        } finally {
+                            c.close();
+                        }
+                        sb.append("  tables: ").append(names.size()).append("\n");
+                        for (String table : names) {
+                            tables++;
+                            String quoted = table.replace("\"", "\"\"");
+                            long rows = 0;
+                            android.database.Cursor count = db.rawQuery(
+                                    "SELECT COUNT(*) FROM \"" + quoted + "\"", null);
+                            try {
+                                if (count.moveToFirst()) rows = count.getLong(0);
+                            } finally {
+                                count.close();
+                            }
+                            StringBuilder columns = new StringBuilder();
+                            android.database.Cursor info = db.rawQuery(
+                                    "PRAGMA table_info(\"" + quoted + "\")", null);
+                            try {
+                                while (info.moveToNext()) {
+                                    if (columns.length() > 0) columns.append(", ");
+                                    columns.append(info.getString(1)).append(':').append(info.getString(2));
+                                }
+                            } finally {
+                                info.close();
+                            }
+                            sb.append("    - ").append(table).append("  rows=").append(rows)
+                                    .append("  [").append(columns).append("]\n");
+                        }
+                    } finally {
+                        db.close();
+                    }
+                } catch (Throwable t) {
+                    sb.append("  could not open with SQLite: ").append(t).append("\n");
+                }
+            }
+        } finally {
+            zip.close();
+        }
+        if (found == 0) sb.append("No .db / .sqlite database found in this APK.\n");
+        sb.append("\n").append(found).append(" database(s), ").append(tables).append(" table(s).\n");
+        File report = new File(out, "sqlite-viewer.txt");
+        write(report, sb.toString());
+        sb.append("Report: ").append(report.getAbsolutePath()).append("\n");
+        return sb.toString();
+    }
+
+    /* ------------------------------------------------------------------ */
+    /* 24. SDK tracker remover                                             */
+    /* ------------------------------------------------------------------ */
+
+    static final String[][] TRACKERS = {
+            {"com/google/android/gms/ads", "Google AdMob"},
+            {"com/google/firebase/analytics", "Firebase Analytics"},
+            {"com/facebook/ads", "Facebook Audience Network"},
+            {"com/facebook/appevents", "Facebook Analytics"},
+            {"com/applovin", "AppLovin"},
+            {"com/unity3d/ads", "Unity Ads"},
+            {"com/mopub", "MoPub"},
+            {"com/ironsource", "ironSource"},
+            {"com/adjust/sdk", "Adjust"},
+            {"com/appsflyer", "AppsFlyer"},
+            {"com/onesignal", "OneSignal"},
+            {"com/crashlytics", "Crashlytics"},
+            {"com/flurry", "Flurry"},
+            {"com/mixpanel", "Mixpanel"},
+            {"com/amplitude", "Amplitude"},
+            {"com/segment", "Segment"}
+    };
+
+    static final String[] TRACKER_PATH_WORDS = {
+            "admob", "applovin", "facebook", "unityads", "unity3d", "mopub",
+            "ironsource", "adjust", "appsflyer", "onesignal", "crashlytics",
+            "flurry", "mixpanel", "amplitude", "segment"
+    };
+
+    static String trackerRemover(File apk, File out) throws Exception {
+        StringBuilder sb = new StringBuilder();
+        sb.append("SDK TRACKER REMOVER\n===================\n\n");
+        TreeSet<String> strings = allStrings(apk);
+        StringBuilder findings = new StringBuilder("# Juzoor tracker removal report\n");
+        int detected = 0;
+        for (String[] tracker : TRACKERS) {
+            int hits = 0;
+            for (String value : strings) {
+                if (value.contains(tracker[0])) hits++;
+            }
+            if (hits > 0) {
+                detected++;
+                sb.append("  ").append(tracker[1]).append("  (").append(hits)
+                        .append(" reference(s))\n");
+                findings.append(tracker[1]).append('	').append(tracker[0])
+                        .append('	').append(hits).append('\n');
+            }
+        }
+        if (detected == 0) sb.append("No known ad or analytics SDK signature found.\n");
+
+        File target = new File(out, base(apk) + "-tracker-stripped.apk");
+        int removed = 0;
+        ZipFile zip = new ZipFile(apk);
+        ZipOutputStream zo = new ZipOutputStream(new BufferedOutputStream(new FileOutputStream(target)));
+        try {
+            Enumeration<? extends ZipEntry> entries = zip.entries();
+            while (entries.hasMoreElements()) {
+                ZipEntry entry = entries.nextElement();
+                if (entry.isDirectory()) continue;
+                String lower = entry.getName().toLowerCase(Locale.US);
+                boolean drop = false;
+                if (lower.startsWith("assets/") || lower.startsWith("lib/")) {
+                    for (String word : TRACKER_PATH_WORDS) {
+                        if (lower.contains(word)) {
+                            drop = true;
+                            break;
+                        }
+                    }
+                }
+                if (drop) {
+                    removed++;
+                    findings.append("removed\t").append(entry.getName()).append('\n');
+                    continue;
+                }
+                ZipEntry copy = new ZipEntry(entry.getName());
+                copy.setTime(entry.getTime());
+                zo.putNextEntry(copy);
+                InputStream in = zip.getInputStream(entry);
+                byte[] buf = new byte[16384];
+                int n;
+                while ((n = in.read(buf)) > 0) zo.write(buf, 0, n);
+                in.close();
+                zo.closeEntry();
+            }
+        } finally {
+            zo.close();
+            zip.close();
+        }
+        sb.append("\nDetected SDK families: ").append(detected).append("\n");
+        sb.append("Removed assets/libs:   ").append(removed).append("\n");
+        sb.append("Stripped APK (unsigned): ").append(target.getAbsolutePath()).append("\n\n");
+        sb.append("DEX classes are reported but left in place; use the Smali editor to\n");
+        sb.append("remove code references, then re-sign with the Keystore Manager.\n");
+        File report = new File(out, "tracker-removal.txt");
+        write(report, findings.toString());
+        sb.append("Report: ").append(report.getAbsolutePath()).append("\n");
+        return sb.toString();
+    }
+
+    /* ------------------------------------------------------------------ */
+    /* 25. Smali to Java (native transpiler)                               */
+    /* ------------------------------------------------------------------ */
+
+    static String smaliToJava(File input, File out) throws Exception {
+        String code;
+        String source;
+        if (input.isFile() && input.getName().toLowerCase(Locale.US).endsWith(".apk")) {
+            File tree = ProToolkit.smaliFromApk(input, out);
+            code = SmaliTranspiler.transpileTree(tree, "java");
+            source = tree.getAbsolutePath();
+        } else if (input.isDirectory()) {
+            code = SmaliTranspiler.transpileTree(input, "java");
+            source = input.getAbsolutePath();
+        } else {
+            code = SmaliTranspiler.transpile(input, "java");
+            source = input.getAbsolutePath();
+        }
+        File target = new File(out, "smali-native.java");
+        write(target, code);
+        StringBuilder sb = new StringBuilder();
+        sb.append("SMALI TO JAVA (NATIVE)\n=======================\n\n");
+        sb.append("Source:  ").append(source).append("\n");
+        sb.append("Output:  ").append(target.getAbsolutePath()).append("\n");
+        sb.append("Lines:   ").append(code.split("\n", -1).length).append("\n\n");
+        sb.append("This is the direct Smali AST transpiler, independent of Jadx.\n");
+        sb.append(head(code, 4000));
         return sb.toString();
     }
 }

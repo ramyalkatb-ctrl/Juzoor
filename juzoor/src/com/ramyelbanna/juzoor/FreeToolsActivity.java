@@ -38,7 +38,8 @@ public class FreeToolsActivity extends BaseActivity {
     public static final String EXTRA_TOOL = "free_tool";
     private static final int REQ_PICK = 4301;
 
-    private static final String[] IDS = {"hex", "hash", "apk", "log", "image", "theme"};
+    private static final String[] IDS = {"apk", "info", "sig", "manifest", "hash", "md5",
+            "search", "log", "icon", "image", "hex", "theme"};
 
     private final ExecutorService io = Executors.newSingleThreadExecutor();
     private String toolId = "hex";
@@ -46,6 +47,7 @@ public class FreeToolsActivity extends BaseActivity {
     private TextView pathLabel;
     private TextView output;
     private LinearLayout preview;
+    private EditText queryField;
 
     @Override
     protected void onCreate(Bundle bundle) {
@@ -73,6 +75,7 @@ public class FreeToolsActivity extends BaseActivity {
 
     private void buildUi() {
         this.body.removeAllViews();
+        this.queryField = null;
         topBar(getString(titleRes(toolId)), true);
 
         LinearLayout head = Ui.card(this);
@@ -137,6 +140,22 @@ public class FreeToolsActivity extends BaseActivity {
         });
         fileCard.addView(choose, clp);
         this.body.addView(fileCard, flp);
+
+        if ("search".equals(toolId)) {
+            LinearLayout queryCard = Ui.card(this);
+            LinearLayout.LayoutParams qlp = Ui.lp(-1, -2);
+            qlp.topMargin = Ui.dp(this, 10.0f);
+            queryCard.addView(Ui.text(this, getString(R.string.free_exact_label), 11.0f, Ui.GOLD, true));
+            queryField = new EditText(this);
+            queryField.setHint(getString(R.string.free_exact_hint));
+            queryField.setHintTextColor(Ui.muted());
+            queryField.setTextColor(Ui.text());
+            queryField.setTextSize(13.0f);
+            queryField.setSingleLine(true);
+            queryField.setInputType(InputType.TYPE_CLASS_TEXT);
+            queryCard.addView(queryField, Ui.lp(-1, -2));
+            this.body.addView(queryCard, qlp);
+        }
 
         TextView run = Ui.button(this, getString(R.string.free_run), true);
         LinearLayout.LayoutParams rlp = Ui.lp(-1, -2);
@@ -248,6 +267,11 @@ public class FreeToolsActivity extends BaseActivity {
         }
         final File target = input;
         final String id = toolId;
+        final String query = queryField == null ? "" : queryField.getText().toString().trim();
+        if ("search".equals(id) && query.isEmpty()) {
+            toast(getString(R.string.free_exact_need));
+            return;
+        }
         output.setText(getString(R.string.free_running));
         LogManager.i(getString(R.string.log_file_selected, target.getName(),
                 String.valueOf(target.length())));
@@ -255,11 +279,24 @@ public class FreeToolsActivity extends BaseActivity {
             @Override
             public void run() {
                 String text;
+                FreeTools.Icon icon = null;
                 try {
                     if ("hash".equals(id)) {
                         text = FreeTools.hashes(target);
-                    } else if ("apk".equals(id)) {
+                    } else if ("md5".equals(id)) {
+                        text = FreeTools.md5(target);
+                    } else if ("sig".equals(id)) {
+                        text = FreeTools.signature(target);
+                    } else if ("manifest".equals(id)) {
+                        text = FreeTools.manifestRaw(target);
+                    } else if ("search".equals(id)) {
+                        text = FreeTools.exactSearch(target, query);
+                    } else if ("apk".equals(id) || "info".equals(id)) {
                         text = FreeTools.apkInfo(FreeToolsActivity.this, target);
+                    } else if ("icon".equals(id)) {
+                        icon = FreeTools.icon(FreeToolsActivity.this, target);
+                        text = getString(R.string.free_apk_icon, icon.file.getAbsolutePath(),
+                                icon.width, icon.height);
                     } else if ("image".equals(id)) {
                         text = FreeTools.imageInfo(target);
                     } else {
@@ -269,12 +306,14 @@ public class FreeToolsActivity extends BaseActivity {
                     text = "Tool failed: " + t;
                 }
                 final String report = text;
+                final FreeTools.Icon resultIcon = icon;
                 runOnUiThread(new Runnable() {
                     @Override
                     public void run() {
                         if (isFinishing()) return;
                         output.setText(report);
                         if ("image".equals(id)) showPreview(target);
+                        if (resultIcon != null) showPreview(resultIcon.file);
                         toast(getString(R.string.tool_done));
                     }
                 });
@@ -335,7 +374,13 @@ public class FreeToolsActivity extends BaseActivity {
     /** Maps a free tool id to its localized title. */
     public static int titleRes(String id) {
         if ("hash".equals(id)) return R.string.free_hash_title;
+        if ("md5".equals(id)) return R.string.free_md5_title;
         if ("apk".equals(id)) return R.string.free_apk_title;
+        if ("info".equals(id)) return R.string.free_info_title;
+        if ("sig".equals(id)) return R.string.free_sig_title;
+        if ("manifest".equals(id)) return R.string.free_manifest_title;
+        if ("search".equals(id)) return R.string.free_exact_title;
+        if ("icon".equals(id)) return R.string.free_icon_title;
         if ("log".equals(id)) return R.string.free_log_title;
         if ("image".equals(id)) return R.string.free_image_title;
         if ("theme".equals(id)) return R.string.free_theme_title;
@@ -345,7 +390,13 @@ public class FreeToolsActivity extends BaseActivity {
     /** Maps a free tool id to its localized description. */
     public static int descRes(String id) {
         if ("hash".equals(id)) return R.string.free_hash_desc;
+        if ("md5".equals(id)) return R.string.free_md5_desc;
         if ("apk".equals(id)) return R.string.free_apk_desc;
+        if ("info".equals(id)) return R.string.free_info_desc;
+        if ("sig".equals(id)) return R.string.free_sig_desc;
+        if ("manifest".equals(id)) return R.string.free_manifest_desc;
+        if ("search".equals(id)) return R.string.free_exact_desc;
+        if ("icon".equals(id)) return R.string.free_icon_desc;
         if ("log".equals(id)) return R.string.free_log_desc;
         if ("image".equals(id)) return R.string.free_image_desc;
         if ("theme".equals(id)) return R.string.free_theme_desc;

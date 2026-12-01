@@ -3,6 +3,8 @@ package com.ramyelbanna.juzoor;
 import android.app.Activity;
 import android.content.Intent;
 import android.os.Bundle;
+import android.view.HapticFeedbackConstants;
+import android.view.MotionEvent;
 import android.view.View;
 import android.view.Window;
 import android.widget.FrameLayout;
@@ -145,6 +147,18 @@ public abstract class BaseActivity extends Activity {
                 + " rebuilding for locale: " + com.ramyelbanna.juzoor.core.LocaleHelper.code());
         recreate();
         return true;
+    }
+
+    @Override
+    public boolean dispatchTouchEvent(MotionEvent event) {
+        // 4.7.0 - one global haptic hook so every button, chip and card feels
+        // the same.  It is intentionally driven by the preference instead of
+        // being sprinkled through hundreds of click listeners.
+        if (event != null && event.getActionMasked() == MotionEvent.ACTION_DOWN
+                && Prefs.haptics()) {
+            getWindow().getDecorView().performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP);
+        }
+        return super.dispatchTouchEvent(event);
     }
 
     @Override

@@ -235,6 +235,9 @@ public class ToolActivity extends BaseActivity {
         if ("transmgr".equals(id)) return R.string.tool_transmgr;
         if ("certgen".equals(id)) return R.string.tool_certgen;
         if ("bypass".equals(id)) return R.string.tool_bypass;
+        if ("sqlite".equals(id)) return R.string.tool_sqlite_viewer;
+        if ("trackerrm".equals(id)) return R.string.tool_trackerrm;
+        if ("smali2java".equals(id)) return R.string.tool_smali2java;
         return R.string.premium_tools_title;
     }
 
@@ -271,6 +274,9 @@ public class ToolActivity extends BaseActivity {
         if ("transmgr".equals(id)) return R.string.tool_transmgr_desc;
         if ("certgen".equals(id)) return R.string.tool_certgen_desc;
         if ("bypass".equals(id)) return R.string.tool_bypass_desc;
+        if ("sqlite".equals(id)) return R.string.tool_sqlite_viewer_desc;
+        if ("trackerrm".equals(id)) return R.string.tool_trackerrm_desc;
+        if ("smali2java".equals(id)) return R.string.tool_smali2java_desc;
         return R.string.premium_tools_desc;
     }
 }

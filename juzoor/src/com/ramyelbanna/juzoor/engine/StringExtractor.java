@@ -85,7 +85,7 @@ public final class StringExtractor {
         try {
             w = new BufferedWriter(new OutputStreamWriter(
                     new FileOutputStream(out, false), StandardCharsets.UTF_8), 1 << 16);
-            w.write("# Juzoor 4.6.0 unrestricted forensic string dump\n");
+            w.write("# Juzoor 4.7.0 unrestricted forensic string dump\n");
             w.write("# source: " + in.getName() + "\n");
             w.write("# minimum length: " + MIN_LENGTH + " (none) \u00b7 duplicates kept\n");
             w.write("# ---------------------------------------------------------------\n");
@@ -179,7 +179,7 @@ public final class StringExtractor {
         try {
             w = new BufferedWriter(new OutputStreamWriter(
                     new FileOutputStream(out, false), StandardCharsets.UTF_8), 1 << 16);
-            w.write("# Juzoor 4.6.0 unrestricted forensic string dump\n");
+            w.write("# Juzoor 4.7.0 unrestricted forensic string dump\n");
             w.write("# bytes: " + data.length + "\n");
             w.write("# minimum length: " + MIN_LENGTH + " (none) \u00b7 duplicates kept\n");
             w.write("# ---------------------------------------------------------------\n");

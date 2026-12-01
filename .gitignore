@@ -9,4 +9,9 @@ release.properties
 *.jks
 *.keystore
 
-# `dist/` is intentionally tracked: it holds the built APK and the source ZIP.
+# --- Prebuilt deliverables are tracked on purpose ---
+# The installable APK lives at the repository root and dist/ holds the source
+# ZIP, so neither may be hidden by a broad ignore rule.
+!/Juzoor-*.apk
+!/dist/
+!/dist/**

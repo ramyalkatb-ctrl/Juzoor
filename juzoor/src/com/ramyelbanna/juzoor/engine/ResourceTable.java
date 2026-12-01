@@ -280,7 +280,7 @@ public final class ResourceTable {
                 new FileOutputStream(file, false), StandardCharsets.UTF_8), 1 << 16);
         int count = 0;
         try {
-            writer.write("# Juzoor 4.6.0 resources.arsc string pools\n");
+            writer.write("# Juzoor 4.7.0 resources.arsc string pools\n");
             writer.write("# global pool: " + this.globalPool.size() + " entries (duplicates kept)\n");
             writer.write("# ---------------------------------------------------------------\n");
             for (int i = 0; i < this.globalPool.size(); i++) {

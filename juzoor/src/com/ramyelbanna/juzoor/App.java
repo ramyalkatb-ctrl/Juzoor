@@ -1,12 +1,18 @@
 package com.ramyelbanna.juzoor;
 
+import android.app.Activity;
 import android.app.Application;
+import android.content.Context;
 import android.content.res.Configuration;
+import android.os.Bundle;
+import android.os.Handler;
+import android.os.Looper;
 import android.util.Log;
 
 import androidx.appcompat.app.AppCompatDelegate;
 import androidx.core.os.LocaleListCompat;
 
+import com.ramyelbanna.juzoor.core.CacheCleaner;
 import com.ramyelbanna.juzoor.core.LogManager;
 import com.ramyelbanna.juzoor.core.Prefs;
 
@@ -18,14 +24,92 @@ public class App extends Application {
     /** Logcat tag used for every language switch (requirement of the 4.3.0 spec). */
     public static final String LOCALE_TAG = "Localization";
 
+    private int startedActivities;
+    private final Handler lifecycle = new Handler(Looper.getMainLooper());
+    private final Runnable clearCacheTask = new Runnable() {
+        @Override
+        public void run() {
+            if (startedActivities > 0 || !Prefs.autoClearCache()) return;
+            // cache/work can contain a whole unpacked APK and Jadx tree, so
+            // the deletion runs off the UI thread. The method itself also
+            // refuses to delete while a conversion or batch is running.
+            new Thread(new Runnable() {
+                @Override
+                public void run() {
+                    clearTemporaryCache(App.this, "app exit");
+                }
+            }, "juzoor-cache").start();
+        }
+    };
+
     @Override // android.app.Application
     public void onCreate() {
         super.onCreate();
         Prefs.init(this);
         LogManager.init(this);
         LogManager.setAutoSave(Prefs.autoLog());
+        registerActivityLifecycleCallbacks(new ActivityLifecycleCallbacks() {
+            @Override
+            public void onActivityCreated(Activity activity, Bundle state) {
+            }
+
+            @Override
+            public void onActivityStarted(Activity activity) {
+                startedActivities++;
+                lifecycle.removeCallbacks(clearCacheTask);
+            }
+
+            @Override
+            public void onActivityResumed(Activity activity) {
+            }
+
+            @Override
+            public void onActivityPaused(Activity activity) {
+            }
+
+            @Override
+            public void onActivityStopped(Activity activity) {
+                startedActivities = Math.max(0, startedActivities - 1);
+                if (startedActivities == 0 && !activity.isChangingConfigurations()) {
+                    lifecycle.removeCallbacks(clearCacheTask);
+                    lifecycle.postDelayed(clearCacheTask, 1500L);
+                }
+            }
+
+            @Override
+            public void onActivitySaveInstanceState(Activity activity, Bundle state) {
+            }
+
+            @Override
+            public void onActivityDestroyed(Activity activity) {
+            }
+        });
         applyLocale();
         LogManager.i("Juzoor started \u2014 v" + Prefs.VERSION);
+    }
+
+    /**
+     * 4.7.0 - clears the temporary cache folders.  Called when the last
+     * activity stops and the "Auto-clear cache" setting is on, or manually
+     * from Settings.
+     */
+    public static CacheCleaner.Result clearTemporaryCache(Context context, String reason) {
+        // A running conversion or batch owns cache/work; deleting it mid-run
+        // would corrupt the output and leak the service notification. The
+        // share provider's cache/export folder is not in the cleanup list
+        // because a share target may still read it.
+        if (com.ramyelbanna.juzoor.ConversionService.isRunning()
+                || com.ramyelbanna.juzoor.BatchQueue.isRunning()) {
+            LogManager.i(context.getString(R.string.log_cache_skipped));
+            CacheCleaner.Result skipped = new CacheCleaner.Result();
+            skipped.skipped = true;
+            return skipped;
+        }
+        CacheCleaner.Result result = CacheCleaner.clear(context.getCacheDir());
+        String line = "Cache cleared (" + reason + "): " + result.line();
+        Log.i("Settings", line);
+        LogManager.i(line);
+        return result;
     }
 
     @Override // android.app.Application, android.content.ComponentCallbacks

@@ -13,6 +13,8 @@ import android.widget.LinearLayout;
 import android.widget.TextView;
 
 import com.ramyelbanna.juzoor.core.LogManager;
+import com.ramyelbanna.juzoor.core.Prefs;
+import com.ramyelbanna.juzoor.engine.CodeTheme;
 import com.ramyelbanna.juzoor.engine.ConversionResult;
 import com.ramyelbanna.juzoor.engine.ZipUtil;
 import com.ramyelbanna.juzoor.ui.Ui;
@@ -90,17 +92,19 @@ public class ProjectEditorActivity extends BaseActivity {
         this.pathLabel.setPadding(0, Ui.dp(this, 12.0f), 0, Ui.dp(this, 6.0f));
         this.body.addView(this.pathLabel);
 
+        CodeTheme.Palette palette = CodeTheme.palette(Prefs.codeTheme());
         this.editor = new EditText(this);
-        this.editor.setTextColor(Ui.text());
-        this.editor.setHintTextColor(Ui.muted());
+        this.editor.setTextColor(palette.text);
+        this.editor.setHintTextColor(palette.comment);
         this.editor.setTypeface(Typeface.MONOSPACE);
-        this.editor.setTextSize(11.0f);
+        this.editor.setTextSize(11.0f * Prefs.editorFontScale());
         this.editor.setGravity(Gravity.TOP | Gravity.START);
         this.editor.setMinLines(18);
         this.editor.setInputType(InputType.TYPE_CLASS_TEXT
                 | InputType.TYPE_TEXT_FLAG_MULTI_LINE
                 | InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS);
-        this.editor.setBackground(Ui.stroke(Ui.surface2(), 0x33D4AF37, Ui.dp(this, 12.0f), Ui.dp(this, 1.0f)));
+        this.editor.setBackground(Ui.stroke(palette.background, 0x33D4AF37,
+                Ui.dp(this, 12.0f), Ui.dp(this, 1.0f)));
         int pad = Ui.dp(this, 12.0f);
         this.editor.setPadding(pad, pad, pad, pad);
         this.editor.addTextChangedListener(new TextWatcher() {

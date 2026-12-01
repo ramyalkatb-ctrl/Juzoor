@@ -9,7 +9,7 @@ import java.io.File;
 /** Typed access to every user preference. */
 public final class Prefs {
     /** Product version shown by every screen and every generated report. */
-    public static final String VERSION = "4.6.0";
+    public static final String VERSION = "4.7.0";
     private static final String FILE = "juzoor";
     private static SharedPreferences sp;
 
@@ -233,5 +233,67 @@ public final class Prefs {
     public static String lastTranspile() { return sp.getString("last_transpile", ""); }
     public static void setLastTranspile(String s) {
         sp.edit().putString("last_transpile", s == null ? "" : s).apply();
+    }
+
+    /* --- Juzoor 4.7.0: editor, cache and diagnostics --- */
+
+    /** Code-viewer palette: dracula, monokai or solarized. */
+    public static String codeTheme() {
+        String v = sp.getString("code_theme", com.ramyelbanna.juzoor.engine.CodeTheme.DRACULA);
+        return com.ramyelbanna.juzoor.engine.CodeTheme.id(v);
+    }
+
+    public static void setCodeTheme(String id) {
+        sp.edit().putString("code_theme", com.ramyelbanna.juzoor.engine.CodeTheme.id(id)).apply();
+    }
+
+    /** Delete temporary unpacking files when the last screen is closed. */
+    public static boolean autoClearCache() { return b("auto_clear_cache", false); }
+    public static void setAutoClearCache(boolean z) { set("auto_clear_cache", z); }
+
+    /** Java decompiler preference: jadx, cfr or procyon. */
+    public static String defaultDecompiler() {
+        // Engine unit tests run without an Application/SharedPreferences.
+        if (sp == null) return "jadx";
+        String v = sp.getString("decompiler", "jadx");
+        if ("cfr".equals(v) || "procyon".equals(v)) return v;
+        return "jadx";
+    }
+
+    public static void setDefaultDecompiler(String id) {
+        if (id == null) id = "jadx";
+        if (!"cfr".equals(id) && !"procyon".equals(id)) id = "jadx";
+        sp.edit().putString("decompiler", id).apply();
+    }
+
+    /** Export format for the Logcat screen: txt, json or html. */
+    public static String logExportFormat() {
+        String v = sp.getString("log_export_format", "txt");
+        if ("json".equals(v) || "html".equals(v)) return v;
+        return "txt";
+    }
+
+    public static void setLogExportFormat(String id) {
+        if (id == null) id = "txt";
+        if (!"json".equals(id) && !"html".equals(id)) id = "txt";
+        sp.edit().putString("log_export_format", id).apply();
+    }
+
+    /** Haptic feedback on every touch down. */
+    public static boolean haptics() { return b("haptics", true); }
+    public static void setHaptics(boolean z) { set("haptics", z); }
+
+    /** Independent 100% - 200% zoom for the code editor. */
+    public static float editorFontScale() {
+        float v = sp.getFloat("editor_font_scale", 1.0f);
+        if (v < 1.0f) return 1.0f;
+        if (v > 2.0f) return 2.0f;
+        return v;
+    }
+
+    public static void setEditorFontScale(float v) {
+        if (v < 1.0f) v = 1.0f;
+        if (v > 2.0f) v = 2.0f;
+        sp.edit().putFloat("editor_font_scale", v).apply();
     }
 }

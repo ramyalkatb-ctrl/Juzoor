@@ -69,6 +69,7 @@ public class PremiumToolsActivity extends BaseActivity {
         tool(R.string.premium_tool_signature, RepackageActivity.class, null);
         tool(R.string.premium_tool_arsc, ProjectTreeActivity.class, null);
         tool(R.string.premium_tool_hex, GlobalSearchActivity.class, null);
+        tool(R.string.hex_title, HexEditorActivity.class, null);
         tool(R.string.premium_tool_callgraph, GlobalSearchActivity.class, null);
         tool(R.string.premium_tool_sqlite, AssetsViewerActivity.class, null);
         tool(R.string.premium_tool_version, ProjectEditorActivity.class, null);

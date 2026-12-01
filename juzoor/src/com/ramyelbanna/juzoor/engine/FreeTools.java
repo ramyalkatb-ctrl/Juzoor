@@ -11,10 +11,18 @@ import android.graphics.drawable.Drawable;
 import com.ramyelbanna.juzoor.core.LogManager;
 import com.ramyelbanna.juzoor.core.Prefs;
 
+import java.io.ByteArrayOutputStream;
 import java.io.File;
 import java.io.FileOutputStream;
+import java.io.IOException;
+import java.io.InputStream;
+import java.util.ArrayList;
+import java.util.Enumeration;
 import java.util.List;
 import java.util.Locale;
+import java.util.TreeSet;
+import java.util.zip.ZipEntry;
+import java.util.zip.ZipFile;
 
 /**
  * Juzoor 4.5.0 - the six tools available to Trial users.
@@ -109,10 +117,13 @@ public final class FreeTools {
         sb.append("package:     ").append(info.packageName).append('\n');
         sb.append("version:     ").append(info.versionName).append(" (").append(info.versionCode).append(")\n");
         if (ai != null) {
+            ai.sourceDir = apk.getAbsolutePath();
+            ai.publicSourceDir = apk.getAbsolutePath();
             sb.append("label:       ").append(ai.loadLabel(pm)).append('\n');
             sb.append("minSdk:      ").append(ai.minSdkVersion).append('\n');
             sb.append("targetSdk:   ").append(ai.targetSdkVersion).append('\n');
             sb.append("debuggable:  ").append((ai.flags & ApplicationInfo.FLAG_DEBUGGABLE) != 0).append('\n');
+            sb.append("arch:        ").append(architectures(apk)).append('\n');
         }
         sb.append("activities:  ").append(info.activities == null ? 0 : info.activities.length).append('\n');
         sb.append("services:    ").append(info.services == null ? 0 : info.services.length).append('\n');
@@ -143,6 +154,62 @@ public final class FreeTools {
         }
         LogManager.i("FreeTools: apk info " + info.packageName);
         return sb.toString();
+    }
+
+    /** ABI folders present in the archive, or a pure-Java note. */
+    public static String architectures(File apk) {
+        TreeSet<String> abis = new TreeSet<>();
+        try {
+            ZipFile zip = new ZipFile(apk);
+            try {
+                Enumeration<? extends ZipEntry> entries = zip.entries();
+                while (entries.hasMoreElements()) {
+                    String name = entries.nextElement().getName();
+                    if (!name.startsWith("lib/")) continue;
+                    int slash = name.indexOf('/', 4);
+                    if (slash > 4) abis.add(name.substring(4, slash));
+                }
+            } finally {
+                zip.close();
+            }
+        } catch (Throwable ignored) {
+        }
+        if (abis.isEmpty()) return "none (pure Java/Kotlin)";
+        StringBuilder sb = new StringBuilder();
+        for (String abi : abis) {
+            if (sb.length() > 0) sb.append(", ");
+            sb.append(abi);
+        }
+        return sb.toString();
+    }
+
+    private static byte[] zipEntry(File apk, String name, int limit) throws IOException {
+        ZipFile zip = new ZipFile(apk);
+        try {
+            ZipEntry entry = zip.getEntry(name);
+            if (entry == null) return null;
+            return readStream(zip.getInputStream(entry), limit);
+        } finally {
+            zip.close();
+        }
+    }
+
+    private static byte[] readStream(InputStream in, int limit) throws IOException {
+        try {
+            ByteArrayOutputStream out = new ByteArrayOutputStream();
+            byte[] buf = new byte[16384];
+            int total = 0;
+            int n;
+            while ((n = in.read(buf)) > 0) {
+                int keep = Math.min(n, Math.max(0, limit - total));
+                if (keep > 0) out.write(buf, 0, keep);
+                total += keep;
+                if (total >= limit) break;
+            }
+            return out.toByteArray();
+        } finally {
+            in.close();
+        }
     }
 
     private static Bitmap drawableBitmap(Drawable d) {
@@ -188,6 +255,224 @@ public final class FreeTools {
         sb.append("format: ").append(o.outMimeType == null ? "unknown" : o.outMimeType).append('\n');
         LogManager.i("FreeTools: image " + file.getName() + " " + o.outWidth + "x" + o.outHeight);
         return sb.toString();
+    }
+
+    // --------------------------------------------------------- MD5 only
+
+    public static String md5(File file) {
+        StringBuilder sb = new StringBuilder();
+        sb.append("MD5 ").append(file.getName()).append("  ").append(file.length()).append(" bytes\n\n");
+        sb.append(digest("MD5", file)).append('\n');
+        LogManager.i("FreeTools: MD5 " + file.getName());
+        return sb.toString();
+    }
+
+    // ---------------------------------------------------- signature verifier
+
+    /** Basic v1/v2/v3 check; no certificate pinning and no deep analysis. */
+    public static String signature(File apk) {
+        StringBuilder sb = new StringBuilder();
+        sb.append("SIGNATURE ").append(apk.getName()).append('\n');
+        sb.append("size:    ").append(apk.length()).append(" bytes\n");
+        sb.append("sha-256: ").append(digest("SHA-256", apk)).append("\n\n");
+        ApkSigning.SignResult result = new ApkSigning.SignResult();
+        ApkSigning.verify(apk, result, null);
+        sb.append("v1 (JAR): ").append(result.verifiedV1).append('\n');
+        sb.append("v2 (APK): ").append(result.verifiedV2).append('\n');
+        sb.append("v3 (APK): ").append(result.verifiedV3).append('\n');
+        sb.append("schemes:  ").append(result.describe()).append('\n');
+        sb.append("verdict:  ").append(result.schemeCount > 0
+                ? "signature block is valid" : "no valid signature found").append('\n');
+        LogManager.i("FreeTools: signature check " + apk.getName()
+                + " [" + result.describe() + "]");
+        return sb.toString();
+    }
+
+    // ------------------------------------------------- manifest text viewer
+
+    /** Dumps AndroidManifest.xml as raw bytes/strings without decoding AXML. */
+    public static String manifestRaw(File apk) {
+        StringBuilder sb = new StringBuilder();
+        sb.append("ANDROIDMANIFEST.XML (raw, AXML not decoded)\n");
+        sb.append("file: ").append(apk.getName()).append("\n\n");
+        byte[] data;
+        try {
+            data = zipEntry(apk, "AndroidManifest.xml", 2 * 1024 * 1024);
+        } catch (IOException e) {
+            data = null;
+        }
+        if (data == null) {
+            sb.append("No AndroidManifest.xml entry in this archive.\n");
+            return sb.toString();
+        }
+        sb.append("bytes: ").append(data.length).append("\n\n");
+        int limit = Math.min(data.length, 8192);
+        for (int i = 0; i < limit; i += 32) {
+            int end = Math.min(limit, i + 32);
+            StringBuilder text = new StringBuilder();
+            for (int j = i; j < end; j++) {
+                int c = data[j] & 0xFF;
+                text.append(c >= 0x20 && c < 0x7F ? (char) c : '.');
+            }
+            sb.append(text).append('\n');
+        }
+        if (data.length > limit) sb.append("... (preview limited to 8 KB)\n");
+        sb.append("\nUTF-16 pool strings:\n");
+        TreeSet<String> strings = utf16Strings(data);
+        int shown = 0;
+        for (String value : strings) {
+            if (shown++ >= 120) {
+                sb.append("... (").append(strings.size() - 120).append(" more)\n");
+                break;
+            }
+            sb.append("  ").append(value).append('\n');
+        }
+        LogManager.i("FreeTools: raw manifest " + apk.getName()
+                + " (" + data.length + " bytes)");
+        return sb.toString();
+    }
+
+    private static TreeSet<String> utf16Strings(byte[] data) {
+        TreeSet<String> out = new TreeSet<>();
+        StringBuilder run = new StringBuilder();
+        for (int i = 0; i + 1 < data.length; i += 2) {
+            int c = ((data[i + 1] & 0xFF) << 8) | (data[i] & 0xFF);
+            if (c >= 0x20 && c < 0x7F) {
+                run.append((char) c);
+            } else {
+                if (run.length() >= 2) out.add(run.toString());
+                run.setLength(0);
+            }
+        }
+        if (run.length() >= 2) out.add(run.toString());
+        return out;
+    }
+
+    // ------------------------------------------------------- exact search
+
+    /**
+     * Exact byte/UTF-8/UTF-16 search over every archive entry (or a plain
+     * file).  No regex, no fuzzy matching and no decoded text.
+     */
+    public static String exactSearch(File file, String query) {
+        String needle = query == null ? "" : query.trim();
+        StringBuilder sb = new StringBuilder();
+        sb.append("EXACT SEARCH\nfile:  ").append(file.getName()).append('\n');
+        sb.append("query: ").append(needle).append("\n\n");
+        if (needle.isEmpty()) {
+            sb.append("Type an exact word or phrase first.\n");
+            return sb.toString();
+        }
+        byte[] utf8 = needle.getBytes(java.nio.charset.StandardCharsets.UTF_8);
+        byte[] utf16 = needle.getBytes(java.nio.charset.StandardCharsets.UTF_16LE);
+        int hits = 0;
+        try {
+            ZipFile zip = new ZipFile(file);
+            try {
+                Enumeration<? extends ZipEntry> entries = zip.entries();
+                while (entries.hasMoreElements() && hits < 500) {
+                    ZipEntry entry = entries.nextElement();
+                    if (entry.isDirectory() || entry.getSize() > 64L * 1024 * 1024) continue;
+                    byte[] data = readStream(zip.getInputStream(entry), 64 * 1024 * 1024);
+                    hits += appendHits(sb, entry.getName(), data, utf8, utf16, hits);
+                }
+            } finally {
+                zip.close();
+            }
+        } catch (IOException notZip) {
+            try {
+                byte[] data = ZipUtil.readFile(file);
+                hits += appendHits(sb, file.getName(), data, utf8, utf16, 0);
+            } catch (Throwable t) {
+                sb.append("Could not read file: ").append(t).append('\n');
+                return sb.toString();
+            }
+        } catch (Throwable t) {
+            sb.append("Search failed: ").append(t).append('\n');
+            return sb.toString();
+        }
+        if (hits == 0) sb.append("No exact match.\n");
+        else sb.append("\n").append(hits).append(" match(es).\n");
+        LogManager.i("FreeTools: exact search '" + needle + "' -> " + hits + " hits");
+        return sb.toString();
+    }
+
+    private static int appendHits(StringBuilder sb, String name, byte[] data,
+                                  byte[] utf8, byte[] utf16, int already) {
+        int count = 0;
+        int remaining = Math.max(0, 500 - already);
+        int[] offsets = find(data, utf8, remaining);
+        for (int offset : offsets) {
+            sb.append(name).append("  @0x").append(Integer.toHexString(offset)).append("  UTF-8\n");
+            count++;
+        }
+        remaining -= offsets.length;
+        if (remaining > 0 && utf16.length > 0) {
+            offsets = find(data, utf16, remaining);
+            for (int offset : offsets) {
+                sb.append(name).append("  @0x").append(Integer.toHexString(offset)).append("  UTF-16\n");
+                count++;
+            }
+        }
+        return count;
+    }
+
+    private static int[] find(byte[] data, byte[] needle, int limit) {
+        if (needle.length == 0 || limit <= 0) return new int[0];
+        List<Integer> hits = new ArrayList<>();
+        int end = data.length - needle.length;
+        outer:
+        for (int i = 0; i <= end; i++) {
+            for (int j = 0; j < needle.length; j++) {
+                if (data[i + j] != needle[j]) continue outer;
+            }
+            hits.add(i);
+            if (hits.size() >= limit) break;
+        }
+        int[] out = new int[hits.size()];
+        for (int i = 0; i < out.length; i++) out[i] = hits.get(i);
+        return out;
+    }
+
+    // ------------------------------------------------------ icon extractor
+
+    public static final class Icon {
+        public File file;
+        public String packageName = "";
+        public int width;
+        public int height;
+    }
+
+    /** Saves the highest-resolution launcher icon bundled in the APK. */
+    public static Icon icon(Context ctx, File apk) throws Exception {
+        PackageManager pm = ctx.getPackageManager();
+        PackageInfo info = pm.getPackageArchiveInfo(apk.getAbsolutePath(),
+                PackageManager.GET_ACTIVITIES);
+        if (info == null || info.applicationInfo == null) {
+            throw new IOException("not a readable APK");
+        }
+        ApplicationInfo ai = info.applicationInfo;
+        ai.sourceDir = apk.getAbsolutePath();
+        ai.publicSourceDir = apk.getAbsolutePath();
+        Drawable drawable = ai.loadIcon(pm);
+        Bitmap bitmap = drawableBitmap(drawable);
+        if (bitmap == null) throw new IOException("no launcher icon");
+        File dir = new File(ctx.getFilesDir(), "free");
+        if (!dir.exists()) dir.mkdirs();
+        File out = new File(dir, "icon-" + info.packageName + ".png");
+        FileOutputStream fos = new FileOutputStream(out);
+        try {
+            bitmap.compress(Bitmap.CompressFormat.PNG, 100, fos);
+        } finally {
+            fos.close();
+        }
+        Icon result = new Icon();
+        result.file = out;
+        result.packageName = info.packageName;
+        result.width = bitmap.getWidth();
+        result.height = bitmap.getHeight();
+        LogManager.i("FreeTools: icon " + info.packageName + " " + result.width + "x" + result.height);
+        return result;
     }
 
     // ---------------------------------------------------------- theme switch

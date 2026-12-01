@@ -263,7 +263,7 @@
     <string name="home_tool_source_d">كود Java حقيقي من Jadx وهياكل Kotlin وملف PROJECT_TREE.</string>
     <string name="home_badge_offline" formatted="false">أوفلاين 100%</string>
     <string name="home_logo_desc">شعار جذور</string>
-    <string name="home_engine">المحرّك 4.3</string>
+    <string name="home_engine">المحرّك 4.7</string>
     <string name="security_title">تحليل الأمان</string>
     <string name="security_sub" formatted="false">اختبار أمان التطبيقات الساكن — بالكامل على هذا الجهاز.</string>
     <string name="security_run">افحص تطبيقاً</string>
@@ -381,7 +381,7 @@
     <string name="settings_default_key">استخدام مفتاح التوقيع المدمج</string>
     <string name="settings_default_key_d">مفتاح جذور المحلي المرفق مع التطبيق.</string>
     <string name="settings_offline_badge" formatted="false">أوفلاين 100%</string>
-    <string name="settings_engine_version">المحرّك 4.3 · Jadx 1.5.1</string>
+    <string name="settings_engine_version">المحرّك 4.7 · Jadx 1.5.1</string>
     <string name="settings_build">الإصدار</string>
     <string name="settings_copyright">حقوق النشر</string>
     <string name="settings_storage">التخزين</string>
@@ -645,8 +645,8 @@
     <string name="log_premium_tool_opened">تم فتح أداة بريميوم: %1$s</string>
     <string name="log_share">تمت المشاركة: %1$s</string>
     <string name="log_share_failed">فشلت المشاركة</string>
-    <string name="premium_tools_new">جديد في 4.3.0 — 22 أداة دون اتصال</string>
-    <string name="premium_tools_new_desc">ثنتان وعشرون محركًا مستقلًا. كل واحد يعمل بالكامل دون اتصال على جهازك.</string>
+    <string name="premium_tools_new">جديد في 4.3.0 — 25 أداة دون اتصال</string>
+    <string name="premium_tools_new_desc">خمسة وعشرون محركًا مستقلًا. كل واحد يعمل بالكامل دون اتصال على جهازك.</string>
     <string name="tool_input_label">ملف APK المدخل</string>
     <string name="tool_choose_file">اختر APK</string>
     <string name="tool_run">تشغيل الأداة</string>
@@ -708,7 +708,7 @@
 
     <!-- ===== Juzoor 4.5.0 : الأدوات المجانية ===== -->
     <string name="free_tools_title">الأدوات المجانية</string>
-    <string name="free_tools_desc">ست أدوات تعمل دون اتصال ومتاحة لكل المستخدمين دون ترخيص.</string>
+    <string name="free_tools_desc">اثنتا عشرة أداة تعمل دون اتصال ومتاحة لكل المستخدمين دون ترخيص.</string>
     <string name="free_section_title">حزمة الأدوات المجانية (تجريبي)</string>
     <string name="free_section_desc">أدوات تحليل للقراءة فقط لا تغادر الجهاز أبدًا.</string>
     <string name="free_open">فتح</string>
@@ -725,7 +725,7 @@
     <string name="free_apk_title">عارض معلومات APK</string>
     <string name="free_apk_desc">اسم الحزمة والإصدار والأذونات وأيقونة التطبيق.</string>
     <string name="free_apk_none">هذا الملف ليس أرشيف APK صالحًا للقراءة.</string>
-    <string name="free_apk_icon">تم حفظ الأيقونة في %1$s</string>
+    <string name="free_apk_icon">تم حفظ الأيقونة في %1$s (%2$d × %3$d px)</string>
     <string name="free_log_title">بحث سريع في السجل</string>
     <string name="free_log_desc">تصفية السجل المباشر داخل التطبيق بأي كلمة مفتاحية.</string>
     <string name="free_search_hint">ابحث في السجل المباشر…</string>
@@ -809,4 +809,89 @@
     <string name="settings_allow_root_on">بيئة الروت مسموحة</string>
     <string name="settings_allow_root_off">تم إسكات تشخيص الروت</string>
     <string name="log_allow_root">السماح ببيئة الروت: %1$s</string>
+
+    <!-- ===== Juzoor 4.7.0 : الإعدادات والأدوات المجانية والمميزة ومحرر Hex ===== -->
+    <string name="log_cache_skipped">تم الاحتفاظ بالذاكرة المؤقتة لأن عملية تحويل ما زالت تعمل.</string>
+    <string name="settings_code_theme">سمة محرر الكود</string>
+    <string name="settings_code_theme_d">لوحة ألوان Dracula أو Monokai أو Solarized لعارض الكود.</string>
+    <string name="code_theme_dracula">Dracula</string>
+    <string name="code_theme_monokai">Monokai</string>
+    <string name="code_theme_solarized">Solarized</string>
+    <string name="log_code_theme">تم تغيير سمة محرر الكود إلى %1$s</string>
+    <string name="settings_haptics">الاهتزاز عند اللمس</string>
+    <string name="settings_haptics_d">اهتزاز خفيف عند كل نقرة، مع احترام إعداد اللمس في النظام.</string>
+    <string name="log_haptics">الاهتزاز عند اللمس: %1$s</string>
+    <string name="settings_decompiler">مفكك الترجمة الافتراضي</string>
+    <string name="settings_decompiler_d">Jadx 1.5.1 مرفق ويعمل دون اتصال. CFR وProcyon محجوزان؛ وإلى أن تُضاف ملفاتهما يسجّل المحرك التراجع ويستخدم Jadx.</string>
+    <string name="decompiler_jadx">Jadx</string>
+    <string name="decompiler_cfr">CFR</string>
+    <string name="decompiler_procyon">Procyon</string>
+    <string name="log_decompiler">مفكك الترجمة الافتراضي: %1$s</string>
+    <string name="settings_log_format">صيغة تصدير السجل</string>
+    <string name="settings_log_format_d">TXT للقراءة، JSON للبرامج النصية، HTML للمشاركة في المتصفح.</string>
+    <string name="log_export_format">صيغة تصدير السجل: %1$s</string>
+    <string name="settings_cache">الذاكرة المؤقتة</string>
+    <string name="settings_auto_clear">مسح الذاكرة المؤقتة تلقائياً</string>
+    <string name="settings_auto_clear_d">حذف مجلدات التفكيك والدفعات وتقسيم DEX المؤقتة عند إغلاق آخر شاشة. المشاريع المستخرجة والسجلات لا تُمس.</string>
+    <string name="log_auto_clear">مسح الذاكرة المؤقتة تلقائياً: %1$s</string>
+    <string name="settings_clear_cache">مسح الذاكرة الآن</string>
+    <string name="settings_cache_cleared">تم مسح الذاكرة المؤقتة: %1$s</string>
+    <string name="settings_cache_kept">تم الاحتفاظ بالذاكرة المؤقتة لأن عملية تحويل ما زالت تعمل.</string>
+    <string name="settings_editor_scale">حجم خط المحرر</string>
+    <string name="settings_editor_scale_d">تكبير مستقل من 100 إلى 200 بالمئة لمحرر الكود، مع بقاء شريط حجم واجهة التطبيق منفصلاً.</string>
+    <string name="log_editor_scale">حجم خط المحرر = %1$s</string>
+
+    <string name="free_md5_title">مولّد MD5</string>
+    <string name="free_md5_desc">حساب بصمة MD5 فقط للملف محلياً.</string>
+    <string name="free_info_title">لوحة معلومات التطبيق</string>
+    <string name="free_info_desc">اسم الحزمة والإصدار وأدنى/هدف SDK والمعماريات الأصلية.</string>
+    <string name="free_sig_title">مدقق التوقيع الأساسي</string>
+    <string name="free_sig_desc">التحقق فقط من صحة توقيع APK عبر v1 أو v2 أو v3 دون تحليل عميق.</string>
+    <string name="free_manifest_title">عارض نص البيان</string>
+    <string name="free_manifest_desc">عرض AndroidManifest.xml كنص خام دون فك ترميز AXML.</string>
+    <string name="free_exact_title">بحث نصي مطابق</string>
+    <string name="free_exact_desc">إيجاد كلمة أو عبارة مطابقة تماماً — دون تعبيرات نمطية أو مطابقة تقريبية.</string>
+    <string name="free_exact_label">النص المطابق</string>
+    <string name="free_exact_hint">كلمة أو عبارة (دون تعبير نمطي)</string>
+    <string name="free_exact_need">اكتب كلمة أو عبارة مطابقة أولاً.</string>
+    <string name="free_icon_title">مستخرج الأيقونة الأساسي</string>
+    <string name="free_icon_desc">حفظ أيقونة التطبيق عالية الدقة المرفقة داخل APK.</string>
+
+    <string name="tool_sqlite_viewer">عارض ومحرر SQLite</string>
+    <string name="tool_sqlite_viewer_desc">استخراج ملفات .db وعرض الجداول والأعمدة والصفوف مع نسخة قابلة للتعديل.</string>
+    <string name="tool_trackerrm">مزيل متتبعات SDK</string>
+    <string name="tool_trackerrm_desc">كشف SDK الإعلانات والتحليلات وحذف أصولها ومكتباتها وإنشاء تقرير إزالة.</string>
+    <string name="tool_smali2java">Smali إلى Java (أصلي)</string>
+    <string name="tool_smali2java_desc">تحويل Smali إلى Java بمحول AST المدمج دون Jadx.</string>
+
+    <string name="hex_title">محرر Hex المتقدم</string>
+    <string name="hex_sub">قراءة ملفات .so و.dex والملفات الثنائية وبحث الأنماط وتعديل البايتات محلياً بالكامل.</string>
+    <string name="hex_backup_note">تُنشأ نسخة .bak تلقائياً قبل أول تعديل.</string>
+    <string name="hex_input_label">الملف الثنائي</string>
+    <string name="hex_none">لم يتم اختيار ملف.</string>
+    <string name="hex_pick">اختيار .so / .dex / ملف ثنائي</string>
+    <string name="hex_read_title">نافذة القراءة</string>
+    <string name="hex_offset">الإزاحة (hex)</string>
+    <string name="hex_length">الطول (بايت)</string>
+    <string name="hex_dump">قراءة البايتات</string>
+    <string name="hex_search_title">بحث النمط</string>
+    <string name="hex_pattern">نمط hex مثل 7f 45 4c 46</string>
+    <string name="hex_search">بحث</string>
+    <string name="hex_patch_title">تعديل البايتات</string>
+    <string name="hex_patch_offset">إزاحة التعديل (hex)</string>
+    <string name="hex_replacement">بايتات البديل (hex)</string>
+    <string name="hex_patch">تعديل الملف</string>
+    <string name="hex_idle">اختر ملفاً ثم اقرأ أو ابحث أو عدّل.</string>
+    <string name="hex_running">جارٍ التنفيذ…</string>
+    <string name="hex_failed">فشلت عملية Hex: %1$s</string>
+    <string name="hex_invalid_number">أدخل إزاحة وطولاً صحيحين.</string>
+    <string name="hex_invalid_hex">أدخل نمط hex صحيحاً بعدد أرقام زوجي.</string>
+    <string name="hex_hits">%1$d نتيجة لـ %2$s</string>
+    <string name="hex_no_hits">لا يوجد تطابق.</string>
+    <string name="hex_search_log">بحث Hex في %1$s (%2$s) ← %3$d نتيجة</string>
+    <string name="hex_invalid_patch">أدخل إزاحة تعديل وبايتات بديل صحيحة.</string>
+    <string name="hex_patched">تم تعديل %1$d بايت عند 0x%2$s. النسخة الاحتياطية: %3$s</string>
+    <string name="hex_patch_log">تعديل Hex في %1$s عند 0x%2$s (%3$d بايت)</string>
+    <string name="hex_done">تم.</string>
+    <string name="hex_need_file">اختر ملفاً أولاً.</string>
 </resources>

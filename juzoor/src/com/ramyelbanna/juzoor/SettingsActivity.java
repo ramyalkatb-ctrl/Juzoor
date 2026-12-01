@@ -157,6 +157,20 @@ public class SettingsActivity extends BaseActivity {
         info(getString(R.string.settings_allow_root), getString(R.string.settings_allow_root_d));
         header(getString(R.string.source_title));
         info(getString(R.string.settings_source_engine), getString(R.string.settings_source_engine_d));
+        final String[] decompilers = {"jadx", "cfr", "procyon"};
+        choice(getString(R.string.settings_decompiler),
+                new String[]{getString(R.string.decompiler_jadx), getString(R.string.decompiler_cfr),
+                        getString(R.string.decompiler_procyon)},
+                decompilers, Prefs.defaultDecompiler(), new Scb() {
+                    @Override
+                    public void on(String str) {
+                        Prefs.setDefaultDecompiler(str);
+                        Log.i("Settings", "Default decompiler: " + str);
+                        LogManager.i(getString(R.string.log_decompiler, str));
+                        buildUi();
+                    }
+                });
+        info(getString(R.string.settings_decompiler), getString(R.string.settings_decompiler_d));
         toggle(getString(R.string.settings_kotlin), Prefs.kotlinStubs(), new Cb() {
             @Override
             public void on(boolean z) {
@@ -217,6 +231,32 @@ public class SettingsActivity extends BaseActivity {
             }
         });
         fontScaleRow();
+        editorScaleRow();
+
+        // --- Juzoor 4.7.0: code viewer, haptics and editor zoom ---
+        final String[] themeIds = com.ramyelbanna.juzoor.engine.CodeTheme.IDS;
+        String[] themeNames = new String[themeIds.length];
+        for (int i = 0; i < themeIds.length; i++) themeNames[i] = getString(codeThemeRes(themeIds[i]));
+        choice(getString(R.string.settings_code_theme), themeNames, themeIds, Prefs.codeTheme(),
+                new Scb() {
+                    @Override
+                    public void on(String str) {
+                        Prefs.setCodeTheme(str);
+                        Log.i("Settings", "Theme changed to " + str);
+                        LogManager.i(getString(R.string.log_code_theme, themeName(str)));
+                        buildUi();
+                    }
+                });
+        info(getString(R.string.settings_code_theme), getString(R.string.settings_code_theme_d));
+        toggle(getString(R.string.settings_haptics), Prefs.haptics(), new Cb() {
+            @Override
+            public void on(boolean z) {
+                Prefs.setHaptics(z);
+                Log.i("Settings", "Haptic feedback: " + z);
+                LogManager.i(getString(R.string.log_haptics, String.valueOf(z)));
+            }
+        });
+        info(getString(R.string.settings_haptics), getString(R.string.settings_haptics_d));
 
         // --- Juzoor 4.5.0: interface, motion and dynamic colour ---
         header(getString(R.string.settings_interface));
@@ -321,6 +361,44 @@ public class SettingsActivity extends BaseActivity {
             }
         });
         this.body.addView(button, lp);
+        header(getString(R.string.settings_cache));
+        toggle(getString(R.string.settings_auto_clear), Prefs.autoClearCache(), new Cb() {
+            @Override
+            public void on(boolean z) {
+                Prefs.setAutoClearCache(z);
+                Log.i("Settings", "Auto-clear cache: " + z);
+                LogManager.i(getString(R.string.log_auto_clear, String.valueOf(z)));
+            }
+        });
+        info(getString(R.string.settings_auto_clear), getString(R.string.settings_auto_clear_d));
+        TextView clearCache = Ui.button(this, getString(R.string.settings_clear_cache), false);
+        LinearLayout.LayoutParams cclp = Ui.lp(-1, -2);
+        cclp.topMargin = Ui.dp(this, 8.0f);
+        clearCache.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(final View view) {
+                view.setEnabled(false);
+                new Thread(new Runnable() {
+                    @Override
+                    public void run() {
+                        final com.ramyelbanna.juzoor.core.CacheCleaner.Result result =
+                                App.clearTemporaryCache(SettingsActivity.this, "settings");
+                        runOnUiThread(new Runnable() {
+                            @Override
+                            public void run() {
+                                if (isFinishing()) return;
+                                view.setEnabled(true);
+                                toast(getString(result.skipped
+                                        ? R.string.settings_cache_kept
+                                        : R.string.settings_cache_cleared, result.line()));
+                                buildUi();
+                            }
+                        });
+                    }
+                }, "juzoor-cache").start();
+            }
+        });
+        this.body.addView(clearCache, cclp);
         header(getString(R.string.settings_logs));
         toggle(getString(R.string.settings_live_logging), Prefs.liveLogging(), new Cb() {
             @Override
@@ -337,6 +415,19 @@ public class SettingsActivity extends BaseActivity {
             }
         });
         info(getString(R.string.log_path), LogManager.getLogDir() == null ? "-" : LogManager.getLogDir().getAbsolutePath());
+        choice(getString(R.string.settings_log_format),
+                new String[]{"TXT", "JSON", "HTML"},
+                com.ramyelbanna.juzoor.core.LogExport.FORMATS, Prefs.logExportFormat(),
+                new Scb() {
+                    @Override
+                    public void on(String str) {
+                        Prefs.setLogExportFormat(str);
+                        Log.i("Settings", "Log export format: " + str);
+                        LogManager.i(getString(R.string.log_export_format, str));
+                        buildUi();
+                    }
+                });
+        info(getString(R.string.settings_log_format), getString(R.string.settings_log_format_d));
         info(getString(R.string.settings_log_capacity), getString(LogManager.trialCapped()
                 ? R.string.license_capacity_trial : R.string.license_capacity_premium));
         choice(getString(R.string.settings_log_level),
@@ -486,6 +577,65 @@ public class SettingsActivity extends BaseActivity {
     /* JADX INFO: Access modifiers changed from: private */
     public /* synthetic */ void lambda$buildUi$10(View view) {
         open(AboutActivity.class);
+    }
+
+    private static int codeThemeRes(String id) {
+        if (com.ramyelbanna.juzoor.engine.CodeTheme.MONOKAI.equals(id)) return R.string.code_theme_monokai;
+        if (com.ramyelbanna.juzoor.engine.CodeTheme.SOLARIZED.equals(id)) return R.string.code_theme_solarized;
+        return R.string.code_theme_dracula;
+    }
+
+    private String themeName(String id) {
+        return getString(codeThemeRes(id));
+    }
+
+    /** Independent 100% – 200% zoom for the code editor. */
+    private void editorScaleRow() {
+        LinearLayout card = Ui.column(this);
+        card.setBackground(Ui.round(Ui.surface(), Ui.dp(this, 12.0f)));
+        int dp = Ui.dp(this, 13.0f);
+        card.setPadding(dp, dp, dp, dp);
+        LinearLayout row = Ui.row(this);
+        row.addView(Ui.text(this, getString(R.string.settings_editor_scale), 14.0f, Ui.text(), false),
+                Ui.lp(0, -2, 1.0f));
+        final TextView value = Ui.text(this, percent(Prefs.editorFontScale()), 13.0f, Ui.GOLD, true);
+        row.addView(value);
+        card.addView(row);
+        final SeekBar bar = new SeekBar(this);
+        bar.setMax(10);
+        bar.setProgress(editorScaleToStep(Prefs.editorFontScale()));
+        bar.setPadding(0, Ui.dp(this, 6.0f), 0, 0);
+        bar.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
+            @Override
+            public void onProgressChanged(SeekBar seekBar, int step, boolean fromUser) {
+                value.setText(percent(editorStepToScale(step)));
+            }
+
+            @Override
+            public void onStartTrackingTouch(SeekBar seekBar) {
+            }
+
+            @Override
+            public void onStopTrackingTouch(SeekBar seekBar) {
+                float scale = editorStepToScale(seekBar.getProgress());
+                Prefs.setEditorFontScale(scale);
+                Log.i("Settings", "Editor font scale: " + percent(scale));
+                LogManager.i(getString(R.string.log_editor_scale, percent(scale)));
+            }
+        });
+        card.addView(bar, Ui.lp(-1, -2));
+        card.addView(Ui.text(this, getString(R.string.settings_editor_scale_d), 11.0f, Ui.muted(), false));
+        LinearLayout.LayoutParams lp = Ui.lp(-1, -2);
+        lp.topMargin = Ui.dp(this, 8.0f);
+        this.body.addView(card, lp);
+    }
+
+    private static int editorScaleToStep(float scale) {
+        return Math.max(0, Math.min(10, Math.round((scale - 1.0f) * 10.0f)));
+    }
+
+    private static float editorStepToScale(int step) {
+        return 1.0f + Math.max(0, Math.min(10, step)) * 0.1f;
     }
 
     /** 100% – 150% slider, applied to every screen as soon as it is released. */
