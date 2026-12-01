@@ -12,6 +12,18 @@
   root and prints the raw download URL. The root APKs are committed in this
   branch as the immediate fallback.
 
+## Signing
+
+* The release certificate SHA-256 is now read from the actual keystore during
+  the Gradle build and compiled into `BuildConfig.SIGNING_CERT_SHA256`, so a
+  stale or missing `certSha256` in `release.properties` cannot desynchronise
+  the pin.
+* `package.sh` verifies the signed APK against that pin and refuses to publish
+  a mismatch. CI performs the same check before creating the Release.
+* `dist/FINGERPRINT.txt` records the certificate SHA-256/SHA-1 and the hashes
+  of the release APK, debug APK and source ZIP; `dist/SHA256SUMS.txt` is the
+  matching `sha256sum -c` manifest.
+
 ## New Trial tools
 
 * **APK icon changer** — extract the launcher icon, choose a custom image,

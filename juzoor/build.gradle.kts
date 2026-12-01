@@ -1,4 +1,6 @@
 import java.io.FileInputStream
+import java.security.KeyStore
+import java.security.MessageDigest
 import java.util.Properties
 
 plugins {
@@ -14,10 +16,33 @@ val hasReleaseProps = releasePropsFile.exists() && run {
     FileInputStream(releasePropsFile).use { releaseProps.load(it) }
     listOf("storeFile", "storePassword", "keyAlias", "keyPassword").all { releaseProps[it] != null }
 }
-// 5.2.0 - the auto-sign script writes the SHA-256 of the generated
-// certificate beside the keystore password. The value is compiled into
-// BuildConfig so SecurityGuard accepts exactly the key that signed this APK.
-val releaseCertSha256 = (releaseProps["certSha256"] as? String)?.trim().orEmpty()
+// 5.2.0 - derive the signing fingerprint from the keystore itself so it can
+// never drift from the key that actually signs the APK. auto-sign.sh also
+// writes certSha256 to release.properties; that value remains the fallback for
+// read-only or unusual keystores. The result is compiled into BuildConfig so
+// SecurityGuard accepts exactly the certificate that signed this build.
+fun signingCertificateSha256(props: Properties): String {
+    val storePath = (props["storeFile"] as? String)?.trim().orEmpty()
+    val storePassword = (props["storePassword"] as? String)?.trim().orEmpty()
+    val keyAlias = (props["keyAlias"] as? String)?.trim().orEmpty()
+    if (storePath.isEmpty() || storePassword.isEmpty() || keyAlias.isEmpty()) return ""
+    val storeFile = rootProject.file(storePath)
+    if (!storeFile.isFile) return ""
+    return try {
+        val store = KeyStore.getInstance(storeFile, storePassword.toCharArray())
+        val certificate = store.getCertificate(keyAlias) ?: return ""
+        MessageDigest.getInstance("SHA-256")
+            .digest(certificate.encoded)
+            .joinToString("") { byte -> "%02x".format(byte.toInt() and 0xff) }
+    } catch (exception: Exception) {
+        logger.warn("Could not read the signing certificate from $storeFile: ${exception.message}")
+        ""
+    }
+}
+
+val releaseCertSha256 = signingCertificateSha256(releaseProps).ifEmpty {
+    (releaseProps["certSha256"] as? String)?.trim().orEmpty()
+}
 
 android {
     namespace = "com.ramyelbanna.juzoor"

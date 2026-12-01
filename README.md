@@ -95,12 +95,15 @@ Requirements: JDK 17, Android SDK build-tools 35.0.0, platform android-35.
 # 2. Tests + both installable APKs.
 ./gradlew :juzoor:testDebugUnitTest :juzoor:assembleDebug :juzoor:assembleRelease
 
-# 3. Copy the APKs and rebuild the source ZIP in root + dist/.
+# 3. Copy the APKs, rebuild the source ZIP, and write the fingerprint.
 ./juzoor/package.sh
 ```
 
 `./juzoor/build.sh` runs the same automatic signing flow and writes
-`build/apk/Juzoor-v5.2.0.apk`.
+`build/apk/Juzoor-v5.2.0.apk`. `package.sh` reads the signed release APK's
+certificate, checks it against the pin compiled into
+`BuildConfig.SIGNING_CERT_SHA256`, and writes `dist/FINGERPRINT.txt` plus
+`dist/SHA256SUMS.txt`.
 
 GitHub Actions runs on every branch push (and on manual dispatch): it runs the
 tests, creates the signing key when no secret is configured, builds **debug and
@@ -117,6 +120,8 @@ Juzoor-debug.apk                stable one-click copy
 dist/Juzoor-5.2.0-release.apk   same release build inside dist/
 dist/Juzoor-5.2.0-debug.apk     same debug build inside dist/
 dist/Juzoor-5.2.0-source.zip    self-contained Gradle project
+dist/FINGERPRINT.txt            signing certificate + artifact fingerprints
+dist/SHA256SUMS.txt             checksums for the packaged files
 ```
 
 ## Layout
@@ -136,10 +141,12 @@ juzoor/auto-sign.sh             automatic keystore + certificate pin
 ## Security
 
 * No `INTERNET` permission; every engine is offline.
-* Release builds are signed with the auto-generated key and pin its SHA-256
-  inside `BuildConfig`. The committed default key derives from the app's
-  bundled test key so builds stay upgradeable; point `JUZOOR_KEYSTORE` at a
-  private keystore for public distribution.
+* Release builds are signed with the auto-generated key. The build reads the
+  certificate SHA-256 from that keystore, compiles it into `BuildConfig`, and
+  `package.sh` refuses to copy an APK whose signer does not match. The
+  committed default key derives from the app's bundled test key so builds stay
+  upgradeable; point `JUZOOR_KEYSTORE` at a private keystore for public
+  distribution.
 * `BuildConfig.DEBUG` bypasses pinning with
   `Log.w("Security", "Debug build: Security bypassed for testing")`; release
   keeps the full guard.

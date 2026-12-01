@@ -13,13 +13,17 @@ Juzoor-5.2.0-debug.apk          same debug build inside dist/
 Juzoor-release.apk              stable release copy inside dist/
 Juzoor-debug.apk                stable debug copy inside dist/
 Juzoor-5.2.0-source.zip         self-contained Gradle project
+FINGERPRINT.txt                 signing certificate + artifact fingerprints
+SHA256SUMS.txt                  checksums for the APKs and source ZIP
 ```
 
 | File | What it is |
 | --- | --- |
-| `Juzoor-5.2.0-release.apk` | Signed release build, `versionCode 23` / `versionName 5.2.0`, application id `com.ramyelbanna.juzoor`. v2/v3 signing; certificate SHA-256 `10fe3a89d76aa568fdb6ad0e3eb602cfcb03100cfc7875a59b3732a5efcaf76e`, pinned inside the APK. |
+| `Juzoor-5.2.0-release.apk` | Signed release build, `versionCode 23` / `versionName 5.2.0`, application id `com.ramyelbanna.juzoor`. v2/v3 signing; certificate SHA-256 `10fe3a89d76aa568fdb6ad0e3eb602cfcb03100cfc7875a59b3732a5efcaf76e` and SHA-1 `5d475496270c124e95459ce76bbc5605e4e82b41`, pinned inside the APK. |
 | `Juzoor-5.2.0-debug.apk` | Installable debug build, application id `com.ramyelbanna.juzoor.debug`, signed with the Android debug key (v2). |
-| `Juzoor-5.2.0-source.zip` | Self-contained Gradle project: root build files, executable wrapper, `.github/workflows/build.yml`, `auto-sign.sh` and the `juzoor/` module. No APKs and no signing material inside. |
+| `Juzoor-5.2.0-source.zip` | Self-contained Gradle project: root build files, executable wrapper, `.github/workflows/build.yml`, `auto-sign.sh` and the `juzoor/` module. No APKs, no release keystore and no `release.properties` inside; the bundled test key used by `auto-sign.sh` and the on-device tools remains part of the module. |
+| `FINGERPRINT.txt` | The release certificate SHA-256 (the value compiled into `BuildConfig.SIGNING_CERT_SHA256`), its SHA-1, and the SHA-256 of every packaged artifact. |
+| `SHA256SUMS.txt` | Standard `sha256sum -c` manifest for the APKs and source ZIP. |
 
 ```bash
 # install the release build
@@ -35,9 +39,12 @@ cd juzoor-build
 ## Release files and GitHub Releases
 
 `juzoor/auto-sign.sh` generates or reuses `release.jks` (alias `juzoor`,
-default password `juzoor2027`), writes `release.properties`, exports the
-certificate and compiles its SHA-256 into `BuildConfig.SIGNING_CERT_SHA256`.
-`SecurityGuard` accepts exactly that certificate. No manual secret is needed.
+default password `juzoor2027`) and writes `release.properties`.
+`juzoor/build.gradle.kts` reads the certificate straight from that keystore,
+compiles its SHA-256 into `BuildConfig.SIGNING_CERT_SHA256`, and
+`SecurityGuard` accepts exactly that certificate. `package.sh` re-checks the
+signed APK against the same fingerprint before writing the files above, so a
+mismatched build never reaches `dist/`. No manual secret is needed.
 
 The default key derives from the app's bundled local key so successive CI
 builds keep the same identity and stay upgradeable. Set `JUZOOR_KEYSTORE` to a
@@ -77,23 +84,24 @@ SKIP_BUILD=1 ./juzoor/package.sh # repackage the existing build output
 ```
 
 `package.sh` removes older versioned APKs, writes both versioned and stable
-names to the repository root and to `dist/`, then rebuilds
-`Juzoor-5.2.0-source.zip` with executable Unix modes preserved.
+names to the repository root and to `dist/`, rebuilds
+`Juzoor-5.2.0-source.zip` with executable Unix modes preserved, and refreshes
+`FINGERPRINT.txt` plus `SHA256SUMS.txt`.
 
-## Checksums (SHA-256)
+## Checksums and signing fingerprint
 
-```
-cf47371509155a879b3ce9d5967b28e63f8e3892ee3812884012b1d9c4323be5  Juzoor-5.2.0-release.apk
-cf47371509155a879b3ce9d5967b28e63f8e3892ee3812884012b1d9c4323be5  Juzoor-release.apk
-7e7b7de91e575997db3c16b3aeeacc05be666856a912f3194bbcbd3d088f0e16  Juzoor-5.2.0-debug.apk
-7e7b7de91e575997db3c16b3aeeacc05be666856a912f3194bbcbd3d088f0e16  Juzoor-debug.apk
-da8397b291850d38771a97409ecb6a353bb28ca654a4b2622a748e4316aa719b  dist/Juzoor-5.2.0-source.zip
-```
-
-Compare with:
+`FINGERPRINT.txt` records the release certificate SHA-256 that is compiled
+into the APK, its SHA-1, and the SHA-256 of each artifact. `SHA256SUMS.txt` is
+a standard checksum manifest for the files in this directory:
 
 ```bash
-sha256sum Juzoor-5.2.0-release.apk dist/Juzoor-5.2.0-release.apk \
-          Juzoor-5.2.0-debug.apk dist/Juzoor-5.2.0-debug.apk \
-          dist/Juzoor-5.2.0-source.zip
+cd dist
+sha256sum -c SHA256SUMS.txt
+cat FINGERPRINT.txt
+```
+
+The certificate itself can be inspected from the APK with:
+
+```bash
+apksigner verify --print-certs Juzoor-5.2.0-release.apk
 ```

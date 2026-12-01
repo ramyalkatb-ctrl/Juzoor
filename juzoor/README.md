@@ -69,8 +69,10 @@ cd .. && ./gradlew :juzoor:testDebugUnitTest :juzoor:assembleDebug :juzoor:assem
 ```
 
 `build.sh` writes `../build/apk/Juzoor-v5.2.0.apk`. `package.sh` writes both
-versioned and stable names to the repository root and `dist/`, then rebuilds
-`dist/Juzoor-5.2.0-source.zip` with executable Unix modes preserved.
+versioned and stable names to the repository root and `dist/`, rebuilds
+`dist/Juzoor-5.2.0-source.zip` with executable Unix modes preserved, and
+refreshes `dist/FINGERPRINT.txt` plus `dist/SHA256SUMS.txt` after checking the
+signed APK against the certificate pin.
 
 ## Layout
 
@@ -87,9 +89,11 @@ auto-sign.sh                       automatic keystore + certificate pin
 ## Security
 
 * No `INTERNET` permission.
-* Release APKs are signed automatically and pin their own certificate SHA-256.
-  The default key derives from the app's bundled local key; set
-  `JUZOOR_KEYSTORE` to a private keystore for public distribution.
+* Release APKs are signed automatically. The build reads the certificate
+  SHA-256 from the actual keystore, compiles it into
+  `BuildConfig.SIGNING_CERT_SHA256`, and `package.sh` refuses an APK whose
+  signer does not match. The default key derives from the app's bundled local
+  key; set `JUZOOR_KEYSTORE` to a private keystore for public distribution.
 * `SecurityGuard` detects a connected debugger, Frida/Xposed/Riru/Zygisk
   mappings, emulator fingerprints and a wrong certificate. A red/black legal
   warning is shown and the incident is written to the log directory.

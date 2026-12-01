@@ -117,17 +117,39 @@ jobs:
           cp juzoor/build/outputs/apk/release/juzoor-release.apk "Juzoor-${VERSION}-release.apk"
           cp juzoor/build/outputs/apk/release/juzoor-release.apk Juzoor-release.apk
 
-      - name: Verify APK signatures
+      - name: Verify APK signatures and certificate pin
         run: |
           APKSIGNER="$(find "${ANDROID_HOME}/build-tools" -name apksigner -type f 2>/dev/null | sort -V | tail -n1)"
           [ -x "$APKSIGNER" ] || { echo "apksigner was not installed by the Android SDK setup"; exit 1; }
           "$APKSIGNER" verify --print-certs "Juzoor-debug.apk"
           "$APKSIGNER" verify --print-certs "Juzoor-release.apk"
+          PIN="$(sed -n 's/^certSha256=//p' release.properties | head -n1)"
+          ACTUAL="$("$APKSIGNER" verify --print-certs "Juzoor-release.apk" | sed -n 's/^Signer #1 certificate SHA-256 digest: //p' | head -n1)"
+          if [ -z "$PIN" ] || [ "$PIN" != "$ACTUAL" ]; then
+            echo "::error::Release certificate $ACTUAL does not match the compiled pin $PIN"
+            exit 1
+          fi
+          echo "::notice::Signing fingerprint verified: $ACTUAL"
 
-      - name: Write checksums and release notes
+      - name: Write checksums, fingerprint and release notes
         run: |
-          sha256sum "Juzoor-${VERSION}-release.apk" "Juzoor-${VERSION}-debug.apk" > SHA256SUMS.txt
+          APKSIGNER="$(find "${ANDROID_HOME}/build-tools" -name apksigner -type f 2>/dev/null | sort -V | tail -n1)"
+          CERT_SHA256="$(sed -n 's/^certSha256=//p' release.properties | head -n1)"
+          CERT_SHA1="$("$APKSIGNER" verify --print-certs "Juzoor-release.apk" | sed -n 's/^Signer #1 certificate SHA-1 digest: //p' | head -n1)"
+          RELEASE_SHA="$(sha256sum "Juzoor-${VERSION}-release.apk" | awk '{print $1}')"
+          DEBUG_SHA="$(sha256sum "Juzoor-${VERSION}-debug.apk" | awk '{print $1}')"
+          {
+            echo "Juzoor ${VERSION} signing fingerprint"
+            echo
+            echo "Release certificate SHA-256: ${CERT_SHA256}"
+            echo "Release certificate SHA-1:   ${CERT_SHA1}"
+            echo
+            echo "Release APK SHA-256: ${RELEASE_SHA}"
+            echo "Debug APK SHA-256:   ${DEBUG_SHA}"
+          } > FINGERPRINT.txt
+          sha256sum "Juzoor-${VERSION}-release.apk" "Juzoor-${VERSION}-debug.apk" FINGERPRINT.txt > SHA256SUMS.txt
           cat SHA256SUMS.txt
+          cat FINGERPRINT.txt
           {
             echo "## Juzoor ${VERSION} - signed APK downloads"
             echo
@@ -144,6 +166,8 @@ jobs:
             echo
             echo "The versioned files are also kept at the repository root as"
             echo "\`Juzoor-${VERSION}-release.apk\` and \`Juzoor-${VERSION}-debug.apk\`."
+            echo "The signing certificate SHA-256 is \`${CERT_SHA256}\`; it is"
+            echo "compiled into the APK and checked before this release is published."
             echo "The attached \`SHA256SUMS.txt\` lists the checksums of these release"
             echo "assets; a rebuilt copy can differ byte-for-byte."
             echo
@@ -160,6 +184,7 @@ jobs:
             Juzoor-release.apk
             Juzoor-${{ env.VERSION }}-debug.apk
             Juzoor-${{ env.VERSION }}-release.apk
+            FINGERPRINT.txt
             SHA256SUMS.txt
           if-no-files-found: error
 
@@ -178,6 +203,7 @@ jobs:
           files: |
             Juzoor-${{ env.VERSION }}-release.apk
             Juzoor-${{ env.VERSION }}-debug.apk
+            FINGERPRINT.txt
             SHA256SUMS.txt
           fail_on_unmatched_files: true
           make_latest: true
@@ -197,12 +223,14 @@ jobs:
         run: |
           if gh release view "${RELEASE_TAG}" >/dev/null 2>&1; then
             gh release upload "${RELEASE_TAG}" \
-              "Juzoor-${VERSION}-release.apk" "Juzoor-${VERSION}-debug.apk" SHA256SUMS.txt --clobber
+              "Juzoor-${VERSION}-release.apk" "Juzoor-${VERSION}-debug.apk" \
+              FINGERPRINT.txt SHA256SUMS.txt --clobber
             gh release edit "${RELEASE_TAG}" --title "Juzoor ${VERSION}" \
               --notes-file release-notes.md --latest
           else
             gh release create "${RELEASE_TAG}" \
-              "Juzoor-${VERSION}-release.apk" "Juzoor-${VERSION}-debug.apk" SHA256SUMS.txt \
+              "Juzoor-${VERSION}-release.apk" "Juzoor-${VERSION}-debug.apk" \
+              FINGERPRINT.txt SHA256SUMS.txt \
               --target "${GITHUB_SHA}" --title "Juzoor ${VERSION}" \
               --notes-file release-notes.md --latest
           fi
@@ -218,7 +246,8 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add -f "Juzoor-${VERSION}-release.apk" "Juzoor-${VERSION}-debug.apk" \
-                     "Juzoor-release.apk" "Juzoor-debug.apk"
+                     "Juzoor-release.apk" "Juzoor-debug.apk" \
+                     FINGERPRINT.txt SHA256SUMS.txt
           if git diff --cached --quiet; then
             echo "APKs already committed at the repository root"
           else

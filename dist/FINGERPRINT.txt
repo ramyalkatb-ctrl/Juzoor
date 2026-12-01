@@ -1,0 +1,8 @@
+Juzoor 5.2.0 signing fingerprint
+
+Release certificate SHA-256: 10fe3a89d76aa568fdb6ad0e3eb602cfcb03100cfc7875a59b3732a5efcaf76e
+Release certificate SHA-1:   5d475496270c124e95459ce76bbc5605e4e82b41
+
+Release APK SHA-256: da31087ed84f9ea186ac9c862a0aaf2e5221d010d5245559d34a117afdfcdf49
+Debug APK SHA-256:   d9c9729d56f492ecb37d39261583818546be19430310d08bfeb3ce01e6bee470
+Source ZIP SHA-256:  c40a6d05eefca6a528d5e3a88b83b829c5a70c8a43e18f9ea10177cf8c7d1b27
