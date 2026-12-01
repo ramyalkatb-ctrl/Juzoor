@@ -9,6 +9,7 @@ import android.os.Build;
 import android.os.Debug;
 import android.util.Log;
 
+import com.ramyelbanna.juzoor.core.CertificatePin;
 import com.ramyelbanna.juzoor.core.LogManager;
 import com.ramyelbanna.juzoor.core.Prefs;
 
@@ -130,8 +131,14 @@ public final class SecurityGuard {
         if (isEmulator()) return "emulator";
 
         // Signature pinning runs last: it is the most expensive check.
+        // 5.1.0 - release builds compile the SHA-256 of the automatically
+        // generated signing certificate into BuildConfig. When that pin is
+        // present it is authoritative; older builds without a signing
+        // property keep the official release fingerprint below.
+        String expected = CertificatePin.expected(
+                BuildConfig.SIGNING_CERT_SHA256, EXPECTED_CERT_SHA256);
         String actual = certificateSha256(context);
-        if (actual != null && !EXPECTED_CERT_SHA256.equals(actual)) {
+        if (actual != null && !CertificatePin.matches(expected, actual)) {
             Log.e(TAG, "Certificate mismatch: " + actual);
             return "signature";
         }

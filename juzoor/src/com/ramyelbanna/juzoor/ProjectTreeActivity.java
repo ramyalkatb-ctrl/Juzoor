@@ -1,5 +1,6 @@
 package com.ramyelbanna.juzoor;
 
+import android.app.ActivityOptions;
 import android.app.AlertDialog;
 import android.content.ClipData;
 import android.content.ClipboardManager;
@@ -7,6 +8,7 @@ import android.content.Context;
 import android.content.DialogInterface;
 import android.content.Intent;
 import android.graphics.Typeface;
+import android.os.Build;
 import android.os.Bundle;
 import android.text.InputType;
 import android.view.MotionEvent;
@@ -273,11 +275,28 @@ public class ProjectTreeActivity extends BaseActivity {
     }
 
     private void openFile(Node node) {
+        openFile(node, null);
+    }
+
+    /**
+     * 5.1.0 - opening a file uses a shared-element transition from the tree
+     * row to the editor surface.  When no source view exists (for example a
+     * programmatic open) it falls back to the normal activity transition.
+     */
+    private void openFile(Node node, View source) {
         if (node == null || node.dir) return;
         Intent intent = new Intent(this, CodeEditorActivity.class);
         intent.putExtra(CodeEditorActivity.EXTRA_FILE, node.file.getAbsolutePath());
         if (project != null) intent.putExtra(CodeEditorActivity.EXTRA_PROJECT, project.getAbsolutePath());
-        startActivity(intent);
+        if (source != null && Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
+            String name = "juzoor_editor_" + Math.abs(node.file.getAbsolutePath().hashCode());
+            source.setTransitionName(name);
+            intent.putExtra(CodeEditorActivity.EXTRA_TRANSITION, name);
+            ActivityOptions options = ActivityOptions.makeSceneTransitionAnimation(this, source, name);
+            startActivity(intent, options.toBundle());
+        } else {
+            startActivity(intent);
+        }
         LogManager.d("Tree opened: " + node.file.getAbsolutePath());
     }
 
@@ -522,7 +541,8 @@ public class ProjectTreeActivity extends BaseActivity {
             holder.itemView.setOnClickListener(new View.OnClickListener() {
                 @Override
                 public void onClick(View view) {
-                    toggle(n);
+                    if (!n.dir && !n.more) openFile(n, view);
+                    else toggle(n);
                 }
             });
             holder.itemView.setOnLongClickListener(new View.OnLongClickListener() {

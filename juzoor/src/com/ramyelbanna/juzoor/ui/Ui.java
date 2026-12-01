@@ -150,7 +150,8 @@ public final class Ui {
 
     public static LinearLayout card(Context context) {
         LinearLayout column = column(context);
-        column.setBackground(goldStroke(dp(context, 18.0f), dp(context, 1.0f)));
+        float radius = Prefs.roundedCards() ? dp(context, 18.0f) : 0f;
+        column.setBackground(goldStroke(radius, dp(context, 1.0f)));
         int dp = dp(context, 16.0f);
         column.setPadding(dp, dp, dp, dp);
         return column;
@@ -195,6 +196,10 @@ public final class Ui {
         }
         textView.setClickable(true);
         textView.setFocusable(true);
+        // 5.1.0 - every button gets the same Material ripple on top of its
+        // gold gradient without losing the existing background shape.
+        textView.setBackground(new RippleDrawable(ColorStateList.valueOf(0x40D4AF37),
+                textView.getBackground(), null));
         return textView;
     }
 

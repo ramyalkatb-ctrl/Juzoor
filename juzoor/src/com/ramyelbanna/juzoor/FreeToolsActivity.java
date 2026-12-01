@@ -39,7 +39,7 @@ public class FreeToolsActivity extends BaseActivity {
     private static final int REQ_PICK = 4301;
 
     private static final String[] IDS = {"apk", "info", "sig", "manifest", "hash", "md5",
-            "search", "log", "icon", "image", "hex", "theme"};
+            "search", "dexsearch", "assets", "log", "icon", "image", "hex", "theme"};
 
     private final ExecutorService io = Executors.newSingleThreadExecutor();
     private String toolId = "hex";
@@ -141,13 +141,15 @@ public class FreeToolsActivity extends BaseActivity {
         fileCard.addView(choose, clp);
         this.body.addView(fileCard, flp);
 
-        if ("search".equals(toolId)) {
+        if ("search".equals(toolId) || "dexsearch".equals(toolId)) {
+            boolean dex = "dexsearch".equals(toolId);
             LinearLayout queryCard = Ui.card(this);
             LinearLayout.LayoutParams qlp = Ui.lp(-1, -2);
             qlp.topMargin = Ui.dp(this, 10.0f);
-            queryCard.addView(Ui.text(this, getString(R.string.free_exact_label), 11.0f, Ui.GOLD, true));
+            queryCard.addView(Ui.text(this, getString(dex
+                    ? R.string.free_dex_label : R.string.free_exact_label), 11.0f, Ui.GOLD, true));
             queryField = new EditText(this);
-            queryField.setHint(getString(R.string.free_exact_hint));
+            queryField.setHint(getString(dex ? R.string.free_dex_hint : R.string.free_exact_hint));
             queryField.setHintTextColor(Ui.muted());
             queryField.setTextColor(Ui.text());
             queryField.setTextSize(13.0f);
@@ -272,6 +274,10 @@ public class FreeToolsActivity extends BaseActivity {
             toast(getString(R.string.free_exact_need));
             return;
         }
+        if ("dexsearch".equals(id) && query.isEmpty()) {
+            toast(getString(R.string.free_dex_need));
+            return;
+        }
         output.setText(getString(R.string.free_running));
         LogManager.i(getString(R.string.log_file_selected, target.getName(),
                 String.valueOf(target.length())));
@@ -291,8 +297,31 @@ public class FreeToolsActivity extends BaseActivity {
                         text = FreeTools.manifestRaw(target);
                     } else if ("search".equals(id)) {
                         text = FreeTools.exactSearch(target, query);
+                    } else if ("dexsearch".equals(id)) {
+                        FreeTools.DexSearch found = FreeTools.dexStrings(target, query);
+                        text = (found.hits == 0 ? getString(R.string.free_dex_none)
+                                : getString(R.string.free_dex_count, found.hits, found.entries))
+                                + "\n\n" + found.report;
+                    } else if ("assets".equals(id)) {
+                        FreeTools.AssetExtract extracted = FreeTools.extractAssets(FreeToolsActivity.this, target);
+                        if (!extracted.error.isEmpty()) {
+                            text = getString(R.string.free_assets_failed, extracted.error);
+                        } else if (extracted.files == 0) {
+                            text = getString(R.string.free_assets_none);
+                        } else {
+                            text = getString(R.string.free_assets_done, extracted.files,
+                                    com.ramyelbanna.juzoor.engine.ConversionEngine.human(extracted.bytes),
+                                    extracted.directory.getAbsolutePath());
+                        }
                     } else if ("apk".equals(id) || "info".equals(id)) {
                         text = FreeTools.apkInfo(FreeToolsActivity.this, target);
+                        if ("info".equals(id)) {
+                            try {
+                                icon = FreeTools.icon(FreeToolsActivity.this, target);
+                            } catch (Throwable ignored) {
+                                // The dashboard text is still useful without an icon.
+                            }
+                        }
                     } else if ("icon".equals(id)) {
                         icon = FreeTools.icon(FreeToolsActivity.this, target);
                         text = getString(R.string.free_apk_icon, icon.file.getAbsolutePath(),
@@ -380,6 +409,8 @@ public class FreeToolsActivity extends BaseActivity {
         if ("sig".equals(id)) return R.string.free_sig_title;
         if ("manifest".equals(id)) return R.string.free_manifest_title;
         if ("search".equals(id)) return R.string.free_exact_title;
+        if ("dexsearch".equals(id)) return R.string.free_dex_title;
+        if ("assets".equals(id)) return R.string.free_assets_title;
         if ("icon".equals(id)) return R.string.free_icon_title;
         if ("log".equals(id)) return R.string.free_log_title;
         if ("image".equals(id)) return R.string.free_image_title;
@@ -396,6 +427,8 @@ public class FreeToolsActivity extends BaseActivity {
         if ("sig".equals(id)) return R.string.free_sig_desc;
         if ("manifest".equals(id)) return R.string.free_manifest_desc;
         if ("search".equals(id)) return R.string.free_exact_desc;
+        if ("dexsearch".equals(id)) return R.string.free_dex_desc;
+        if ("assets".equals(id)) return R.string.free_assets_desc;
         if ("icon".equals(id)) return R.string.free_icon_desc;
         if ("log".equals(id)) return R.string.free_log_desc;
         if ("image".equals(id)) return R.string.free_image_desc;

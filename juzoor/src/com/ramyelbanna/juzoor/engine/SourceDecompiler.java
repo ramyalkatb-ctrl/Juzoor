@@ -209,12 +209,36 @@ public final class SourceDecompiler {
         long max = Runtime.getRuntime().maxMemory();
         if (max <= 0) return true;
         long estimate = dex.length() * 55L;
-        return estimate > max * 3L / 4L;
+        // 5.1.0 - the user's engine memory profile changes how eagerly a big
+        // DEX is split. Low memory batches earlier; high memory allows a
+        // larger single Jadx run before paying the batching cost.
+        String limit = memoryLimit();
+        long fraction = "low".equals(limit) ? 2L : "high".equals(limit) ? 9L : 3L;
+        long divisor = "low".equals(limit) ? 3L : "high".equals(limit) ? 10L : 4L;
+        return estimate > max * fraction / divisor;
     }
 
     private static int batchTarget() {
         long mb = Runtime.getRuntime().maxMemory() / (1024L * 1024L);
-        return (int) Math.max(64L, Math.min(256L, mb * 2L));
+        int factor = "low".equals(memoryLimit()) ? 1 : "high".equals(memoryLimit()) ? 4 : 2;
+        return (int) Math.max(64L, Math.min(512L, mb * factor));
+    }
+
+    /** Never lets a missing Android preference crash a JVM unit test. */
+    private static String memoryLimit() {
+        try {
+            return com.ramyelbanna.juzoor.core.Prefs.memoryLimit();
+        } catch (Throwable t) {
+            return "medium";
+        }
+    }
+
+    private static int threadCount() {
+        try {
+            return com.ramyelbanna.juzoor.core.Prefs.threadCount();
+        } catch (Throwable t) {
+            return 1;
+        }
     }
 
     private static int[] snapshot(Stats stats) {
@@ -243,7 +267,9 @@ public final class SourceDecompiler {
         JadxArgs args = new JadxArgs();
         args.setInputFile(dex);
         args.setOutDir(javaRoot);
-        args.setThreadsCount(1);
+        // 5.1.0 - Settings can raise this from 1 to 8 worker threads. Jadx
+        // still writes one class at a time through the no-op cache below.
+        args.setThreadsCount(threadCount());
         args.setSkipResources(true);
         args.setSkipFilesSave(true);
         // Jadx normally keeps every generated class in an in-memory code

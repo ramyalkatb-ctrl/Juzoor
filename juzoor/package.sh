@@ -6,7 +6,12 @@ ROOT="$(cd "$(dirname "$0")" && pwd)"
 REPO="$(cd "$ROOT/.." && pwd)"
 DIST="$REPO/dist"
 STAGE="$(mktemp -d "${TMPDIR:-/tmp}/juzoor-source.XXXXXX")"
-VERSION="5.0.0"
+VERSION="5.1.0"
+
+# 5.1.0 - release signing is automatic. auto-sign.sh generates release.jks on
+# the first run and refreshes release.properties on every run, so a moved
+# checkout still points at the right keystore and keeps the same identity.
+"$ROOT/auto-sign.sh"
 
 if [ "${SKIP_BUILD:-0}" != "1" ]; then
   (cd "$REPO" && ./gradlew :juzoor:assembleDebug :juzoor:assembleRelease)
@@ -17,11 +22,10 @@ RELEASE_APK="$ROOT/build/outputs/apk/release/juzoor-release.apk"
 [ -f "$DEBUG_APK" ] || { echo "debug APK not found: $DEBUG_APK" >&2; exit 1; }
 
 mkdir -p "$DIST"
-# 5.0.0 - both installable builds are written to the repository root and to
-# dist/, with a versioned name and a stable one-click name. The debug APK is
-# always produced; the release APK is copied only when a keystore signed it,
-# because an unsigned release is not installable and would fail the app's
-# certificate pinning.
+# 5.1.0 - both installable builds are written to the repository root and to
+# dist/, with a versioned name and a stable one-click name. auto-sign.sh has
+# already created the release key and compiled its fingerprint into the APK,
+# so the release build is installable and accepted by SecurityGuard.
 rm -f "$REPO/Juzoor-$VERSION-debug.apk" "$REPO/Juzoor-$VERSION-release.apk" \
       "$REPO/Juzoor-debug.apk" "$REPO/Juzoor-release.apk" \
       "$DIST/Juzoor-$VERSION-debug.apk" "$DIST/Juzoor-$VERSION-release.apk" \
@@ -30,14 +34,11 @@ cp "$DEBUG_APK" "$REPO/Juzoor-$VERSION-debug.apk"
 cp "$DEBUG_APK" "$REPO/Juzoor-debug.apk"
 cp "$DEBUG_APK" "$DIST/Juzoor-$VERSION-debug.apk"
 cp "$DEBUG_APK" "$DIST/Juzoor-debug.apk"
-if [ -f "$RELEASE_APK" ]; then
-  cp "$RELEASE_APK" "$REPO/Juzoor-$VERSION-release.apk"
-  cp "$RELEASE_APK" "$REPO/Juzoor-release.apk"
-  cp "$RELEASE_APK" "$DIST/Juzoor-$VERSION-release.apk"
-  cp "$RELEASE_APK" "$DIST/Juzoor-release.apk"
-else
-  echo "warning: unsigned release build (no release.properties), only the debug APK is published" >&2
-fi
+[ -f "$RELEASE_APK" ] || { echo "signed release APK not found: $RELEASE_APK" >&2; exit 1; }
+cp "$RELEASE_APK" "$REPO/Juzoor-$VERSION-release.apk"
+cp "$RELEASE_APK" "$REPO/Juzoor-release.apk"
+cp "$RELEASE_APK" "$DIST/Juzoor-$VERSION-release.apk"
+cp "$RELEASE_APK" "$DIST/Juzoor-release.apk"
 
 mkdir -p "$STAGE"
 cp "$REPO/build.gradle.kts" "$REPO/gradle.properties" "$REPO/gradlew" "$STAGE/"
@@ -52,8 +53,9 @@ find "$STAGE" -name '*.iml' -delete
 # Never stage signing material, even if a developer keeps a keystore inside
 # the module directory. This restores the guarantee of the old zip -x flags.
 rm -f "$STAGE/release.keystore" "$STAGE/release.properties" \
-      "$STAGE/juzoor/release.keystore" "$STAGE/juzoor/release.properties"
-if find "$STAGE" \( -name 'release.keystore' -o -name 'release.properties' \) -print -quit | grep -q .; then
+      "$STAGE/release.jks" "$STAGE/juzoor/release.keystore" \
+      "$STAGE/juzoor/release.properties" "$STAGE/juzoor/release.jks"
+if find "$STAGE" \( -name '*.jks' -o -name '*.keystore' -o -name 'release.properties' \) -print -quit | grep -q .; then
   echo "Refusing to package: signing material is still present" >&2
   exit 1
 fi
@@ -87,10 +89,11 @@ EOF
 
 # The wrapper and the helper scripts must stay executable after extraction,
 # otherwise the README's ./gradlew and ./package.sh commands fail.
-chmod +x "$STAGE/gradlew" "$STAGE/juzoor/build.sh" "$STAGE/juzoor/package.sh"
+chmod +x "$STAGE/gradlew" "$STAGE/juzoor/build.sh" "$STAGE/juzoor/package.sh" \
+  "$STAGE/juzoor/auto-sign.sh"
 
-# Never ship the release keystore or its plaintext credentials. The Gradle
-# signing config is optional, so the source archive still builds unsigned.
+# Never ship the release keystore or its plaintext credentials. The source
+# archive generates its own key with juzoor/auto-sign.sh when first built.
 rm -f "$DIST/Juzoor-$VERSION-source.zip"
 if command -v python3 >/dev/null 2>&1; then
   # jar does not record Unix modes; zipfile.write() stores the +x bits.

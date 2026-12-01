@@ -511,7 +511,7 @@ public final class PremiumToolkit {
             if (classes.size() >= 40) break;
         }
         StringBuilder js = new StringBuilder();
-        js.append("// Juzoor 5.0.0 - Frida hook skeleton (offline)\n");
+        js.append("// Juzoor 5.1.0 - Frida hook skeleton (offline)\n");
         js.append("Java.perform(function () {\n");
         for (String name : classes) {
             js.append("  try {\n")
@@ -537,12 +537,14 @@ public final class PremiumToolkit {
             "isDebuggerConnected", "Debug.isDebuggerConnected", "android/os/Debug",
             "waitForDebugger", "ro.debuggable", "ro.secure", "test-keys",
             "superuser", "/system/xbin/su", "/system/bin/su", "busybox",
-            "isRooted", "RootBeer", "frida", "magisk", "Xposed"
+            "isRooted", "RootBeer", "frida", "magisk", "Xposed",
+            "isEmulator", "isRunningOnEmulator", "goldfish", "ranchu", "qemu",
+            "ro.kernel.qemu", "ro.hardware", "Build.FINGERPRINT", "generic/sdk"
     };
 
     static String antiDebug(File apk, File out) throws Exception {
         StringBuilder sb = new StringBuilder();
-        sb.append("ANTI-DEBUG & ROOT BYPASS\n========================\n\n");
+        sb.append("ANTI-DEBUG & EMULATOR BYPASS\n============================\n\n");
         TreeSet<String> strs = allStrings(apk);
         StringBuilder patch = new StringBuilder("# Juzoor 4.3.0 \u2014 NOP patch script\n");
         int hits = 0;
@@ -562,6 +564,8 @@ public final class PremiumToolkit {
         patch.append("\n# generic snippets\n");
         patch.append("method-return-false isDebuggerConnected\n");
         patch.append("method-return-false isRooted\n");
+        patch.append("method-return-false isEmulator\n");
+        patch.append("method-return-false isRunningOnEmulator\n");
         patch.append("remove-call Landroid/os/Debug;->waitForDebugger()I\n");
         write(new File(out, "antidebug-patch.txt"), patch.toString());
         sb.append("Patch script: ").append(new File(out, "antidebug-patch.txt").getAbsolutePath()).append("\n");
@@ -851,16 +855,18 @@ public final class PremiumToolkit {
     }
 
     /* ------------------------------------------------------------------ */
-    /* 12. Auto decoder (Base64 / XOR)                                     */
+    /* 12. Auto string decryptor (Base64 / Hex / XOR)                      */
     /* ------------------------------------------------------------------ */
 
     static String decoder(File apk, File out) throws Exception {
         StringBuilder sb = new StringBuilder();
-        sb.append("AUTO-DECODER (BASE64 / XOR)\n===========================\n\n");
+        sb.append("AUTO-STRING DECRYPTOR (BASE64 / HEX / XOR)\n")
+          .append("===========================================\n\n");
         TreeSet<String> strs = allStrings(apk);
-        int b64 = 0, xor = 0;
+        int b64 = 0, hex = 0, xor = 0;
         StringBuilder txt = new StringBuilder("# decoded candidates\n");
         Pattern p = Pattern.compile("^[A-Za-z0-9+/]{16,}={0,2}$");
+        Pattern hexPattern = Pattern.compile("^(?:[0-9A-Fa-f]{2}){8,}$");
         for (String s : strs) {
             if (b64 >= 40) break;
             if (!p.matcher(s).matches()) continue;
@@ -871,6 +877,26 @@ public final class PremiumToolkit {
                     b64++;
                     sb.append("BASE64  ").append(trim(s)).append("\n     \u2192 ").append(trim(t)).append("\n");
                     txt.append("base64,").append(s).append(',').append(t.replace("\n", " ")).append('\n');
+                }
+            } catch (Throwable ignored) {
+            }
+        }
+        // Hex payloads: decode even-length runs and keep readable text.
+        for (String s : strs) {
+            if (hex >= 40) break;
+            if (!hexPattern.matcher(s).matches()) continue;
+            try {
+                byte[] d = new byte[s.length() / 2];
+                for (int i = 0; i < d.length; i++) {
+                    d[i] = (byte) Integer.parseInt(s.substring(i * 2, i * 2 + 2), 16);
+                }
+                String t = new String(d, "UTF-8");
+                if (isMostlyText(t)) {
+                    hex++;
+                    sb.append("HEX  ").append(trim(s)).append("\n     \u2192 ")
+                      .append(trim(t)).append("\n");
+                    txt.append("hex,").append(s).append(',')
+                       .append(t.replace("\n", " ")).append('\n');
                 }
             } catch (Throwable ignored) {
             }
@@ -892,8 +918,11 @@ public final class PremiumToolkit {
                 }
             }
         }
-        if (b64 == 0 && xor == 0) sb.append("No encoded strings could be decoded with the built-in heuristics.\n");
-        sb.append("\nBase64 hits: ").append(b64).append("   XOR hits: ").append(xor).append("\n");
+        if (b64 == 0 && hex == 0 && xor == 0) {
+            sb.append("No encoded strings could be decoded with the built-in heuristics.\n");
+        }
+        sb.append("\nBase64 hits: ").append(b64).append("   Hex hits: ").append(hex)
+          .append("   XOR hits: ").append(xor).append("\n");
         write(new File(out, "decoded.csv"), txt.toString());
         sb.append("CSV: ").append(new File(out, "decoded.csv").getAbsolutePath()).append("\n");
         return sb.toString();

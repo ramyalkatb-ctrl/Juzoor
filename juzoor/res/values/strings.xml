@@ -263,7 +263,7 @@ Copying, redistributing or modifying this application, or any part of its conten
     <string name="home_tool_source_d">Real Jadx Java sources, Kotlin API mirrors and PROJECT_TREE.</string>
     <string name="home_badge_offline" formatted="false">100% OFFLINE</string>
     <string name="home_logo_desc">Juzoor logo</string>
-    <string name="home_engine">ENGINE 5.0</string>
+    <string name="home_engine">ENGINE 5.1</string>
     <string name="security_title">Security analysis</string>
     <string name="security_sub" formatted="false">Static application security testing — 100% on this device.</string>
     <string name="security_run">Scan an APK</string>
@@ -381,7 +381,7 @@ Copying, redistributing or modifying this application, or any part of its conten
     <string name="settings_default_key">Use built-in signing key</string>
     <string name="settings_default_key_d">Local Juzoor key bundled with the app.</string>
     <string name="settings_offline_badge" formatted="false">100% offline</string>
-    <string name="settings_engine_version">Engine 5.0 · Jadx 1.5.1</string>
+    <string name="settings_engine_version">Engine 5.1 · Jadx 1.5.1</string>
     <string name="settings_build">Build</string>
     <string name="settings_copyright">Copyright</string>
     <string name="settings_storage">Storage</string>
@@ -566,7 +566,7 @@ Copying, redistributing or modifying this application, or any part of its conten
     <string name="license_locked_log">Premium feature blocked on Trial: %1$s</string>
     <string name="license_trial_notice">Trial mode: the live log keeps the last 100 lines. Premium keeps the full history.</string>
     <string name="license_capacity_trial">Trial buffer: 100 lines</string>
-    <string name="license_capacity_premium">Premium buffer: unlimited (4000 lines)</string>
+    <string name="license_capacity_premium">Premium buffer: up to 10,000 lines</string>
 
     <string name="telegram_channel_title">Official Telegram Channel</string>
     <string name="telegram_open">Open Telegram</string>
@@ -606,7 +606,7 @@ Copying, redistributing or modifying this application, or any part of its conten
     <string name="premium_tool_version">Automatic version bumper</string>
     <string name="premium_tool_assets">Game asset extractor</string>
     <string name="premium_tool_detector">Obfuscator and packer detector</string>
-    <string name="premium_tool_manifest">Visual manifest editor</string>
+    <string name="premium_tool_manifest">Dynamic manifest editor</string>
     <string name="premium_tool_frida">Frida script generator</string>
     <string name="premium_tool_sast">Offline SAST PDF report</string>
     <string name="premium_tool_cert">Certificate and signature viewer</string>
@@ -616,7 +616,7 @@ Copying, redistributing or modifying this application, or any part of its conten
     <string name="premium_tool_vault">Project Vault</string>
     <string name="premium_tool_ssl">SSL pinning bypass config</string>
     <string name="premium_tool_tracker">Ad and tracker remover</string>
-    <string name="premium_tool_strings">Advanced string decryptor</string>
+    <string name="premium_tool_strings">Auto-string decryptor (XOR/Base64/Hex)</string>
     <string name="premium_tool_regex">Advanced regex search</string>
     <string name="premium_tool_batch">Batch processing</string>
     <string name="premium_tool_diff">APK diffing</string>
@@ -675,8 +675,8 @@ Copying, redistributing or modifying this application, or any part of its conten
     <string name="tool_deobf_desc">Restore original names from a mapping.txt file.</string>
     <string name="tool_strbatch">Batch string editor</string>
     <string name="tool_strbatch_desc">Export every string resource to CSV for bulk editing.</string>
-    <string name="tool_decoder">Auto-decoder (Base64/XOR)</string>
-    <string name="tool_decoder_desc">Detect and decode Base64 and single-byte XOR payloads.</string>
+    <string name="tool_decoder">Auto-string decryptor (XOR/Base64/Hex)</string>
+    <string name="tool_decoder_desc">Detect and decode Base64, hex and single-byte XOR strings offline.</string>
     <string name="tool_nsc">Network security config editor</string>
     <string name="tool_nsc_desc">Generate a network security config with user CAs and no pinning.</string>
     <string name="tool_loginj">Smali log injector</string>
@@ -708,7 +708,7 @@ Copying, redistributing or modifying this application, or any part of its conten
 
     <!-- ===== Juzoor 4.5.0 : free tools ===== -->
     <string name="free_tools_title">Free tools</string>
-    <string name="free_tools_desc">Twelve offline utilities available on every tier, no license required.</string>
+    <string name="free_tools_desc">Fourteen offline utilities available on every tier, no license required.</string>
     <string name="free_section_title">Free (Trial) toolkit</string>
     <string name="free_section_desc">Read-only analysis helpers that never leave the device.</string>
     <string name="free_open">Open</string>
@@ -826,12 +826,12 @@ Copying, redistributing or modifying this application, or any part of its conten
     <string name="decompiler_jadx">Jadx</string>
     <string name="log_decompiler">Default decompiler: %1$s</string>
     <string name="settings_log_format">Log export format</string>
-    <string name="settings_log_format_d">TXT for reading, JSON for scripts, HTML for sharing in a browser.</string>
+    <string name="settings_log_format_d">TXT for reading, CSV for spreadsheets, JSON for scripts.</string>
     <string name="log_export_format">Log export format: %1$s</string>
     <string name="settings_cache">Cache</string>
-    <string name="settings_auto_clear">Auto-clear cache</string>
+    <string name="settings_auto_clear">Auto-cleanup temp files</string>
     <string name="settings_auto_clear_d">Delete temporary unpacking, batch and DEX-chunk folders when the last screen closes. Recovered projects and logs are never touched.</string>
-    <string name="log_auto_clear">Auto-clear cache: %1$s</string>
+    <string name="log_auto_clear">Auto-cleanup temp files: %1$s</string>
     <string name="settings_clear_cache">Clear cache now</string>
     <string name="settings_cache_cleared">Cache cleared: %1$s</string>
     <string name="settings_cache_kept">Cache kept because a conversion is still running.</string>
@@ -957,4 +957,96 @@ Copying, redistributing or modifying this application, or any part of its conten
     <string name="editor_unsaved">Unsaved changes</string>
     <string name="editor_autosave">auto-save on</string>
     <string name="editor_autosaved">Auto-saved</string>
+
+    <!-- ===== Juzoor 5.1.0 : editor, engine, interface and Logcat control center ===== -->
+    <string name="settings_editor_font_size">Editor font size</string>
+    <string name="settings_editor_font_size_d">Choose 10 sp to 24 sp for the code editor. UI text keeps its own slider.</string>
+    <string name="settings_editor_family">Editor font family</string>
+    <string name="settings_editor_family_d">Monospace is best for Smali and hex; sans and serif are easier for long Java files.</string>
+    <string name="editor_family_mono">Monospace</string>
+    <string name="editor_family_sans">Sans-serif</string>
+    <string name="editor_family_serif">Serif</string>
+    <string name="settings_word_wrap">Word wrap</string>
+    <string name="settings_word_wrap_d">Wrap long code lines to the screen width instead of scrolling sideways.</string>
+    <string name="settings_line_numbers">Show line numbers</string>
+    <string name="settings_line_numbers_d">Draw the synchronized line-number gutter beside the code.</string>
+    <string name="settings_syntax">Syntax highlighting</string>
+    <string name="settings_syntax_d">Colour Smali, Java, Kotlin and XML tokens with the selected palette.</string>
+    <string name="settings_animation_speed">Animation speed</string>
+    <string name="settings_animation_speed_d">Off removes motion, Normal keeps the Material motion, Fast halves every duration.</string>
+    <string name="animation_off">Off</string>
+    <string name="animation_normal">Normal</string>
+    <string name="animation_fast">Fast</string>
+    <string name="settings_card_style">Card style</string>
+    <string name="settings_card_style_d">Rounded Material 3 cards or square corners for a denser layout.</string>
+    <string name="card_rounded">Rounded</string>
+    <string name="card_square">Square</string>
+    <string name="settings_bg_opacity">Background logo opacity</string>
+    <string name="settings_bg_opacity_d">Set the gold emblem from fully transparent to fully visible.</string>
+    <string name="settings_threads">Decompiler threads</string>
+    <string name="settings_threads_d">Use 1 to 8 Jadx worker threads. More threads can finish large DEX files faster.</string>
+    <string name="settings_memory_limit">Memory limit</string>
+    <string name="settings_memory_limit_d">Low batches earlier on small devices; High allows a larger decompiler run.</string>
+    <string name="memory_low">Low</string>
+    <string name="memory_medium">Medium</string>
+    <string name="memory_high">High</string>
+    <string name="settings_log_autoscroll">Auto-scroll logs</string>
+    <string name="settings_log_autoscroll_d">Follow new lines in Logcat and the Live Canvas automatically.</string>
+    <string name="settings_max_log_lines">Maximum log lines</string>
+    <string name="settings_max_log_lines_d">Keep 1,000 or 5,000 lines, or use the Premium ceiling. Trial remains capped at 100 lines.</string>
+    <string name="log_lines_1000">1,000</string>
+    <string name="log_lines_5000">5,000</string>
+    <string name="log_lines_unlimited">Unlimited</string>
+    <string name="log_editor_font_size">Editor font size: %1$d sp</string>
+    <string name="log_editor_family">Editor font family: %1$s</string>
+    <string name="log_word_wrap">Word wrap: %1$s</string>
+    <string name="log_line_numbers">Line numbers: %1$s</string>
+    <string name="log_syntax">Syntax highlighting: %1$s</string>
+    <string name="log_animation_speed">Animation speed: %1$s</string>
+    <string name="log_card_style">Card style: %1$s</string>
+    <string name="log_bg_opacity">Background logo opacity: %1$d%%</string>
+    <string name="log_threads">Decompiler threads: %1$d</string>
+    <string name="log_memory_limit">Memory limit: %1$s</string>
+    <string name="log_autoscroll">Log auto-scroll: %1$s</string>
+    <string name="log_max_lines">Maximum log lines: %1$s</string>
+
+    <!-- ===== Juzoor 5.1.0 : new Trial tools ===== -->
+    <string name="free_dex_title">DEX string searcher</string>
+    <string name="free_dex_desc">Search only the string tables of the DEX files inside an APK — exact text, no regex.</string>
+    <string name="free_dex_label">DEX text</string>
+    <string name="free_dex_hint">Exact DEX string (no regex)</string>
+    <string name="free_dex_need">Type the DEX text to find first.</string>
+    <string name="free_dex_none">No DEX string matched.</string>
+    <string name="free_dex_count">%1$d matching DEX string(s) across %2$d entries.</string>
+    <string name="free_assets_title">Raw asset extractor</string>
+    <string name="free_assets_desc">Copy every file under assets/ without decoding, preserving folders and bytes.</string>
+    <string name="free_assets_done">%1$d asset file(s), %2$s, saved to %3$s</string>
+    <string name="free_assets_failed">Asset extraction failed: %1$s</string>
+    <string name="free_assets_none">This archive has no assets/ folder.</string>
+
+    <!-- ===== Juzoor 5.1.0 : dynamic manifest editor ===== -->
+    <string name="manifest_editor_title">Dynamic manifest editor</string>
+    <string name="manifest_editor_sub">Toggle the three manifest flags that matter most for local analysis, then rebuild and sign a working APK.</string>
+    <string name="manifest_editor_pick">Choose APK</string>
+    <string name="manifest_editor_input">Input</string>
+    <string name="manifest_editor_current">Current decoded values</string>
+    <string name="manifest_editor_debuggable">Enable android:debuggable</string>
+    <string name="manifest_editor_debuggable_d">Set debuggable=true so a local debugger can attach.</string>
+    <string name="manifest_editor_backup">Disable android:allowBackup</string>
+    <string name="manifest_editor_backup_d">Set allowBackup=false to stop ADB and cloud backups.</string>
+    <string name="manifest_editor_cleartext">Allow cleartext traffic</string>
+    <string name="manifest_editor_cleartext_d">Set usesCleartextTraffic=true for local HTTP interception.</string>
+    <string name="manifest_editor_build">Rebuild and sign APK</string>
+    <string name="manifest_editor_running">Patching the binary manifest and signing…</string>
+    <string name="manifest_editor_done">Saved: %1$s · %2$s</string>
+    <string name="manifest_editor_no_flags">No matching flag existed in the binary manifest; the APK was rebuilt unchanged</string>
+    <string name="manifest_editor_failed">Manifest rebuild failed: %1$s</string>
+    <string name="manifest_editor_debuggable_label">debuggable</string>
+    <string name="manifest_editor_backup_label">allowBackup</string>
+    <string name="manifest_editor_cleartext_label">usesCleartextTraffic</string>
+    <string name="manifest_editor_not_set">not set</string>
+    <string name="manifest_editor_need_flag">Choose at least one manifest flag.</string>
+    <string name="manifest_editor_need">Choose an APK first.</string>
+    <string name="manifest_editor_missing">No AndroidManifest.xml in this archive.</string>
+
 </resources>

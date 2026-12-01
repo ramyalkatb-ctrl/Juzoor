@@ -66,7 +66,7 @@ public class LiveCanvasActivity extends BaseActivity implements ConversionServic
     private EventAdapter adapter;
     private final LiveCanvasFeed feed = new LiveCanvasFeed();
     private final ArrayDeque<Pending> pending = new ArrayDeque<Pending>();
-    private boolean autoFollow = true;
+    private boolean autoFollow;
     private boolean finished;
     private boolean destroyed;
     private final Handler ui = new Handler(Looper.getMainLooper());
@@ -95,7 +95,9 @@ public class LiveCanvasActivity extends BaseActivity implements ConversionServic
     protected void onCreate(Bundle bundle) {
         super.onCreate(bundle);
         this.path = getIntent() == null ? null : getIntent().getStringExtra(ConversionService.EXTRA_PATH);
+        this.autoFollow = com.ramyelbanna.juzoor.core.Prefs.logAutoScroll();
         buildUi();
+        updateFollowHint();
         ConversionService.addListener(this);
         feed.addLog(LogManager.INFO, getString(R.string.canvas_waiting));
         submitFeed();

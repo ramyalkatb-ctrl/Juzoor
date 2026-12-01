@@ -1,7 +1,6 @@
 package com.ramyelbanna.juzoor;
 
 import android.content.Intent;
-import android.graphics.Typeface;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
@@ -44,6 +43,8 @@ public class CodeEditorActivity extends BaseActivity {
 
     public static final String EXTRA_FILE = "file";
     public static final String EXTRA_PROJECT = "project";
+    /** Shared-element name supplied by the project tree (5.1.0). */
+    public static final String EXTRA_TRANSITION = "transition";
     private static final int REQ_MAPPING = 91;
 
     private File project;
@@ -60,6 +61,7 @@ public class CodeEditorActivity extends BaseActivity {
     private boolean regex;
     private boolean loading;
     private boolean dirty;
+    private String transitionName;
     private final Handler ui = new Handler(Looper.getMainLooper());
     private final Runnable highlightTask = new Runnable() {
         @Override
@@ -78,6 +80,7 @@ public class CodeEditorActivity extends BaseActivity {
     protected void onCreate(Bundle bundle) {
         super.onCreate(bundle);
         String filePath = getIntent() == null ? null : getIntent().getStringExtra(EXTRA_FILE);
+        transitionName = getIntent() == null ? null : getIntent().getStringExtra(EXTRA_TRANSITION);
         String projectPath = getIntent() == null ? null : getIntent().getStringExtra(EXTRA_PROJECT);
         if (projectPath == null && ConversionService.getLastResult() != null
                 && ConversionService.getLastResult().outputDir != null) {
@@ -145,8 +148,9 @@ public class CodeEditorActivity extends BaseActivity {
         this.editor = new CodeEditText(this);
         this.editor.setTextColor(palette.text);
         this.editor.setHintTextColor(palette.comment);
-        this.editor.setTypeface(Typeface.MONOSPACE);
-        this.editor.setBaseTextSize(12.0f * Prefs.editorFontScale());
+        this.editor.setCodeTypeface(Prefs.editorFontFamily());
+        this.editor.setBaseTextSize(Prefs.editorFontSize());
+        this.editor.setLineNumbersEnabled(Prefs.editorLineNumbers());
         this.editor.setGutterColors(palette.background, palette.comment);
         this.editor.setGravity(Gravity.TOP | Gravity.START);
         this.editor.setInputType(InputType.TYPE_CLASS_TEXT
@@ -154,7 +158,8 @@ public class CodeEditorActivity extends BaseActivity {
                 | InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS
                 | InputType.TYPE_TEXT_VARIATION_VISIBLE_PASSWORD);
         this.editor.setBackgroundColor(palette.background);
-        this.editor.setHorizontallyScrolling(true);
+        this.editor.setHorizontallyScrolling(!Prefs.editorWordWrap());
+        if (transitionName != null) this.editor.setTransitionName(transitionName);
         this.editor.addTextChangedListener(new TextWatcher() {
             @Override
             public void beforeTextChanged(CharSequence s, int start, int count, int after) {
@@ -561,10 +566,12 @@ public class CodeEditorActivity extends BaseActivity {
         if (editor == null) return;
         Editable e = editor.getText();
         if (e == null) return;
-        String text = e.toString();
-        if (text.length() > 400 * 1024) return;
         SyntaxSpan[] old = e.getSpans(0, e.length(), SyntaxSpan.class);
         for (SyntaxSpan span : old) e.removeSpan(span);
+        // 5.1.0 - the Settings toggle can disable highlighting entirely.
+        if (!Prefs.editorSyntax()) return;
+        String text = e.toString();
+        if (text.length() > 400 * 1024) return;
         String lower = text.toLowerCase(java.util.Locale.US);
         String fileName = file == null ? "" : file.getName().toLowerCase(java.util.Locale.US);
         CodeTheme.Palette colors = palette == null

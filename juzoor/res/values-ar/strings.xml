@@ -263,7 +263,7 @@
     <string name="home_tool_source_d">كود Java حقيقي من Jadx وهياكل Kotlin وملف PROJECT_TREE.</string>
     <string name="home_badge_offline" formatted="false">أوفلاين 100%</string>
     <string name="home_logo_desc">شعار جذور</string>
-    <string name="home_engine">المحرّك 5.0</string>
+    <string name="home_engine">المحرّك 5.1</string>
     <string name="security_title">تحليل الأمان</string>
     <string name="security_sub" formatted="false">اختبار أمان التطبيقات الساكن — بالكامل على هذا الجهاز.</string>
     <string name="security_run">افحص تطبيقاً</string>
@@ -381,7 +381,7 @@
     <string name="settings_default_key">استخدام مفتاح التوقيع المدمج</string>
     <string name="settings_default_key_d">مفتاح جذور المحلي المرفق مع التطبيق.</string>
     <string name="settings_offline_badge" formatted="false">أوفلاين 100%</string>
-    <string name="settings_engine_version">المحرّك 5.0 · Jadx 1.5.1</string>
+    <string name="settings_engine_version">المحرك 5.1 · Jadx 1.5.1</string>
     <string name="settings_build">الإصدار</string>
     <string name="settings_copyright">حقوق النشر</string>
     <string name="settings_storage">التخزين</string>
@@ -566,7 +566,7 @@
     <string name="license_locked_log">تم حظر ميزة بريميوم في الوضع التجريبي: %1$s</string>
     <string name="license_trial_notice">الوضع التجريبي: يحتفظ السجل المباشر بآخر 100 سطر. بريميوم يحتفظ بالسجل الكامل.</string>
     <string name="license_capacity_trial">ذاكرة تجريبية: 100 سطر</string>
-    <string name="license_capacity_premium">ذاكرة بريميوم: غير محدودة (4000 سطر)</string>
+    <string name="license_capacity_premium">ذاكرة Premium: حتى 10,000 سطر</string>
 
     <string name="telegram_channel_title">قناة تيليجرام الرسمية</string>
     <string name="telegram_open">فتح تيليجرام</string>
@@ -606,7 +606,7 @@
     <string name="premium_tool_version">رفع الإصدار التلقائي</string>
     <string name="premium_tool_assets">مستخرج أصول الألعاب</string>
     <string name="premium_tool_detector">كاشف التعتيم والحزم</string>
-    <string name="premium_tool_manifest">محرر البيان المرئي</string>
+    <string name="premium_tool_manifest">محرر البيان الديناميكي</string>
     <string name="premium_tool_frida">مولّد سكربت Frida</string>
     <string name="premium_tool_sast">تقرير SAST بصيغة PDF دون اتصال</string>
     <string name="premium_tool_cert">عارض الشهادات والتوقيعات</string>
@@ -616,7 +616,7 @@
     <string name="premium_tool_vault">خزنة المشاريع</string>
     <string name="premium_tool_ssl">إعداد تجاوز SSL pinning</string>
     <string name="premium_tool_tracker">إزالة الإعلانات والمتتبعات</string>
-    <string name="premium_tool_strings">فك تشفير النصوص المتقدم</string>
+    <string name="premium_tool_strings">فاك ترميز النصوص التلقائي (XOR/Base64/Hex)</string>
     <string name="premium_tool_regex">بحث Regex متقدم</string>
     <string name="premium_tool_batch">المعالجة الدفعية</string>
     <string name="premium_tool_diff">مقارنة APK</string>
@@ -675,8 +675,8 @@
     <string name="tool_deobf_desc">استعد الأسماء الأصلية من ملف mapping.txt.</string>
     <string name="tool_strbatch">محرر النصوص الجماعي</string>
     <string name="tool_strbatch_desc">صدّر كل الموارد النصية إلى CSV للتحرير الجماعي.</string>
-    <string name="tool_decoder">فاك الترميز التلقائي (Base64/XOR)</string>
-    <string name="tool_decoder_desc">اكتشف وفك حمولات Base64 وXOR أحادي البايت.</string>
+    <string name="tool_decoder">فاك ترميز النصوص التلقائي (XOR/Base64/Hex)</string>
+    <string name="tool_decoder_desc">اكتشف وفك نصوص Base64 وHex وXOR أحادي البايت دون اتصال.</string>
     <string name="tool_nsc">محرر إعدادات أمان الشبكة</string>
     <string name="tool_nsc_desc">ولّد إعدادات أمان شبكة تشمل شهادات المستخدم دون تثبيت.</string>
     <string name="tool_loginj">حاقن سجلات Smali</string>
@@ -708,7 +708,7 @@
 
     <!-- ===== Juzoor 4.5.0 : الأدوات المجانية ===== -->
     <string name="free_tools_title">الأدوات المجانية</string>
-    <string name="free_tools_desc">اثنتا عشرة أداة تعمل دون اتصال ومتاحة لكل المستخدمين دون ترخيص.</string>
+    <string name="free_tools_desc">أربع عشرة أداة محلية متاحة في كل خطة دون ترخيص.</string>
     <string name="free_section_title">حزمة الأدوات المجانية (تجريبي)</string>
     <string name="free_section_desc">أدوات تحليل للقراءة فقط لا تغادر الجهاز أبدًا.</string>
     <string name="free_open">فتح</string>
@@ -826,12 +826,12 @@
     <string name="decompiler_jadx">Jadx</string>
     <string name="log_decompiler">مفكك الترجمة الافتراضي: %1$s</string>
     <string name="settings_log_format">صيغة تصدير السجل</string>
-    <string name="settings_log_format_d">TXT للقراءة، JSON للبرامج النصية، HTML للمشاركة في المتصفح.</string>
+    <string name="settings_log_format_d">TXT للقراءة، CSV لجداول البيانات، JSON للبرامج النصية.</string>
     <string name="log_export_format">صيغة تصدير السجل: %1$s</string>
     <string name="settings_cache">الذاكرة المؤقتة</string>
-    <string name="settings_auto_clear">مسح الذاكرة المؤقتة تلقائياً</string>
+    <string name="settings_auto_clear">تنظيف الملفات المؤقتة تلقائياً</string>
     <string name="settings_auto_clear_d">حذف مجلدات التفكيك والدفعات وتقسيم DEX المؤقتة عند إغلاق آخر شاشة. المشاريع المستخرجة والسجلات لا تُمس.</string>
-    <string name="log_auto_clear">مسح الذاكرة المؤقتة تلقائياً: %1$s</string>
+    <string name="log_auto_clear">تنظيف الملفات المؤقتة تلقائياً: %1$s</string>
     <string name="settings_clear_cache">مسح الذاكرة الآن</string>
     <string name="settings_cache_cleared">تم مسح الذاكرة المؤقتة: %1$s</string>
     <string name="settings_cache_kept">تم الاحتفاظ بالذاكرة المؤقتة لأن عملية تحويل ما زالت تعمل.</string>
@@ -957,4 +957,96 @@
     <string name="editor_unsaved">تغييرات غير محفوظة</string>
     <string name="editor_autosave">الحفظ التلقائي مفعّل</string>
     <string name="editor_autosaved">تم الحفظ تلقائياً</string>
+
+    <!-- ===== Juzoor 5.1.0 : المحرر والمحرك والواجهة ومركز السجلات ===== -->
+    <string name="settings_editor_font_size">حجم خط المحرر</string>
+    <string name="settings_editor_font_size_d">اختر من 10 إلى 24 sp لمحرر الكود، مع بقاء شريط حجم واجهة التطبيق منفصلاً.</string>
+    <string name="settings_editor_family">نوع خط المحرر</string>
+    <string name="settings_editor_family_d">الخط الأحادي أفضل لـ Smali وHex، والخطوط العادية أسهل لملفات Java الطويلة.</string>
+    <string name="editor_family_mono">أحادي المسافة</string>
+    <string name="editor_family_sans">بدون زوائد</string>
+    <string name="editor_family_serif">بزوائد</string>
+    <string name="settings_word_wrap">التفاف الأسطر</string>
+    <string name="settings_word_wrap_d">لف أسطر الكود الطويلة إلى عرض الشاشة بدل التمرير أفقياً.</string>
+    <string name="settings_line_numbers">إظهار أرقام الأسطر</string>
+    <string name="settings_line_numbers_d">رسم عمود أرقام الأسطر المتزامن بجانب الكود.</string>
+    <string name="settings_syntax">تلوين الصيغة</string>
+    <string name="settings_syntax_d">تلوين رموز Smali وJava وKotlin وXML باللوحة المختارة.</string>
+    <string name="settings_animation_speed">سرعة الحركة</string>
+    <string name="settings_animation_speed_d">إيقاف يلغي الحركة، عادي يحفظ حركة Material، وسريع يقلل كل المدد للنصف.</string>
+    <string name="animation_off">إيقاف</string>
+    <string name="animation_normal">عادي</string>
+    <string name="animation_fast">سريع</string>
+    <string name="settings_card_style">شكل البطاقات</string>
+    <string name="settings_card_style_d">بطاقات Material 3 مستديرة أو زوايا قائمة لتخطيط أكثر كثافة.</string>
+    <string name="card_rounded">مستديرة</string>
+    <string name="card_square">قائمة</string>
+    <string name="settings_bg_opacity">شفافية شعار الخلفية</string>
+    <string name="settings_bg_opacity_d">اضبط شعار الذهب من شفاف تماماً إلى ظاهر بالكامل.</string>
+    <string name="settings_threads">خيوط فك الترجمة</string>
+    <string name="settings_threads_d">استخدم من 1 إلى 8 خيوط لـ Jadx. الخيوط الأكثر قد تنهي ملفات DEX الكبيرة أسرع.</string>
+    <string name="settings_memory_limit">حد الذاكرة</string>
+    <string name="settings_memory_limit_d">منخفض يقسّم أبكر على الأجهزة الصغيرة، ومرتفع يسمح بتفكيك أكبر.</string>
+    <string name="memory_low">منخفض</string>
+    <string name="memory_medium">متوسط</string>
+    <string name="memory_high">مرتفع</string>
+    <string name="settings_log_autoscroll">تمرير السجلات تلقائياً</string>
+    <string name="settings_log_autoscroll_d">متابعة الأسطر الجديدة في Logcat واللوحة المباشرة تلقائياً.</string>
+    <string name="settings_max_log_lines">أقصى عدد للأسطر</string>
+    <string name="settings_max_log_lines_d">احتفظ بـ 1,000 أو 5,000 سطر أو بحد Premium. تبقى خطة Trial محدودة بـ 100 سطر.</string>
+    <string name="log_lines_1000">1,000</string>
+    <string name="log_lines_5000">5,000</string>
+    <string name="log_lines_unlimited">غير محدود</string>
+    <string name="log_editor_font_size">حجم خط المحرر: %1$d sp</string>
+    <string name="log_editor_family">نوع خط المحرر: %1$s</string>
+    <string name="log_word_wrap">التفاف الأسطر: %1$s</string>
+    <string name="log_line_numbers">أرقام الأسطر: %1$s</string>
+    <string name="log_syntax">تلوين الصيغة: %1$s</string>
+    <string name="log_animation_speed">سرعة الحركة: %1$s</string>
+    <string name="log_card_style">شكل البطاقات: %1$s</string>
+    <string name="log_bg_opacity">شفافية شعار الخلفية: %1$d%%</string>
+    <string name="log_threads">خيوط فك الترجمة: %1$d</string>
+    <string name="log_memory_limit">حد الذاكرة: %1$s</string>
+    <string name="log_autoscroll">تمرير السجلات تلقائياً: %1$s</string>
+    <string name="log_max_lines">أقصى عدد للأسطر: %1$s</string>
+
+    <!-- ===== Juzoor 5.1.0 : أدوات Trial الجديدة ===== -->
+    <string name="free_dex_title">باحث نصوص DEX</string>
+    <string name="free_dex_desc">ابحث فقط في جداول نصوص ملفات DEX داخل APK — نص مطابق دون تعبيرات نمطية.</string>
+    <string name="free_dex_label">نص DEX</string>
+    <string name="free_dex_hint">نص DEX مطابق (دون تعبير نمطي)</string>
+    <string name="free_dex_need">اكتب نص DEX المطلوب أولاً.</string>
+    <string name="free_dex_none">لا يوجد نص DEX مطابق.</string>
+    <string name="free_dex_count">%1$d نص DEX مطابق من أصل %2$d مدخلاً.</string>
+    <string name="free_assets_title">مستخرج الأصول الخام</string>
+    <string name="free_assets_desc">نسخ كل ملف تحت assets/ دون فك ترميز مع الحفاظ على المجلدات والبايتات.</string>
+    <string name="free_assets_done">%1$d ملف أصول، %2$s، محفوظة في %3$s</string>
+    <string name="free_assets_failed">فشل استخراج الأصول: %1$s</string>
+    <string name="free_assets_none">لا يحتوي هذا الأرشيف على مجلد assets/.</string>
+
+    <!-- ===== Juzoor 5.1.0 : محرر البيان الديناميكي ===== -->
+    <string name="manifest_editor_title">محرر البيان الديناميكي</string>
+    <string name="manifest_editor_sub">بدّل أهم ثلاثة أعلام في البيان للتحليل المحلي، ثم أعد البناء والتوقيع للحصول على APK يعمل.</string>
+    <string name="manifest_editor_pick">اختيار APK</string>
+    <string name="manifest_editor_input">المدخل</string>
+    <string name="manifest_editor_current">القيم المفككة الحالية</string>
+    <string name="manifest_editor_debuggable">تفعيل android:debuggable</string>
+    <string name="manifest_editor_debuggable_d">تعيين debuggable=true ليتمكن المصحح المحلي من الاتصال.</string>
+    <string name="manifest_editor_backup">تعطيل android:allowBackup</string>
+    <string name="manifest_editor_backup_d">تعيين allowBackup=false لمنع نسخ ADB والسحابة.</string>
+    <string name="manifest_editor_cleartext">السماح بالاتصال غير المشفر</string>
+    <string name="manifest_editor_cleartext_d">تعيين usesCleartextTraffic=true لاعتراض HTTP المحلي.</string>
+    <string name="manifest_editor_build">إعادة البناء وتوقيع APK</string>
+    <string name="manifest_editor_running">جارٍ تعديل البيان الثنائي والتوقيع…</string>
+    <string name="manifest_editor_done">تم الحفظ: %1$s · %2$s</string>
+    <string name="manifest_editor_no_flags">لم يوجد العلم المطلوب في البيان الثنائي؛ أُعيد بناء APK دون تغيير</string>
+    <string name="manifest_editor_failed">فشلت إعادة بناء البيان: %1$s</string>
+    <string name="manifest_editor_debuggable_label">debuggable</string>
+    <string name="manifest_editor_backup_label">allowBackup</string>
+    <string name="manifest_editor_cleartext_label">usesCleartextTraffic</string>
+    <string name="manifest_editor_not_set">غير محدد</string>
+    <string name="manifest_editor_need_flag">اختر علماً واحداً على الأقل من أعلام البيان.</string>
+    <string name="manifest_editor_need">اختر APK أولاً.</string>
+    <string name="manifest_editor_missing">لا يوجد AndroidManifest.xml في هذا الأرشيف.</string>
+
 </resources>

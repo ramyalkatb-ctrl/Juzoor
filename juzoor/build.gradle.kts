@@ -14,6 +14,10 @@ val hasReleaseProps = releasePropsFile.exists() && run {
     FileInputStream(releasePropsFile).use { releaseProps.load(it) }
     listOf("storeFile", "storePassword", "keyAlias", "keyPassword").all { releaseProps[it] != null }
 }
+// 5.1.0 - the auto-sign script writes the SHA-256 of the generated
+// certificate beside the keystore password. The value is compiled into
+// BuildConfig so SecurityGuard accepts exactly the key that signed this APK.
+val releaseCertSha256 = (releaseProps["certSha256"] as? String)?.trim().orEmpty()
 
 android {
     namespace = "com.ramyelbanna.juzoor"
@@ -23,8 +27,10 @@ android {
         applicationId = "com.ramyelbanna.juzoor"
         minSdk = 26
         targetSdk = 34
-        versionCode = 21
-        versionName = "5.0.0"
+        versionCode = 22
+        versionName = "5.1.0"
+        buildConfigField("String", "SIGNING_CERT_SHA256",
+                "\"${releaseCertSha256.replace("\\", "\\\\").replace("\"", "\\\"")}\"")
     }
 
     signingConfigs {

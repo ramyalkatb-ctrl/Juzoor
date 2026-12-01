@@ -1,27 +1,32 @@
 #!/usr/bin/env bash
-# Juzoor 5.0 — release wrapper
+# Juzoor 5.1.0 - release wrapper.
 #
 # The live decompilation screen uses AndroidX RecyclerView, so the app is built
-# through the Gradle module.  This wrapper keeps the historical output path and
-# verifies the resulting signature.
-# Requirements: JDK 17, Android SDK build-tools 35.0.0 + platform android-35.
+# through the Gradle module. auto-sign.sh creates/reuses the release key and
+# writes release.properties before Gradle runs, which means the APK is signed
+# and SecurityGuard accepts that automatically generated certificate.
+# Requirements: JDK 17, Android SDK build-tools + platform android-35.
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")" && pwd)"
 REPO="$(cd "$ROOT/.." && pwd)"
-VERSION="5.0.0"
+VERSION="5.1.0"
 SDK="${ANDROID_SDK_ROOT:-${ANDROID_HOME:-$ROOT/../tools/sdk}}"
 OUT="$ROOT/../build/apk"
 APK="$ROOT/build/outputs/apk/release/juzoor-release.apk"
 FINAL="$OUT/Juzoor-v$VERSION.apk"
-APKSIGNER="$SDK/build-tools/35.0.0/apksigner"
-KS="${KEYSTORE:-$ROOT/../build/juzoor.jks}"
+APKSIGNER=""
+if [ -d "$SDK/build-tools" ]; then
+  APKSIGNER="$(find "$SDK/build-tools" -name apksigner -type f 2>/dev/null | sort -V | tail -n1)"
+fi
 
 if [ -d "$SDK" ]; then
   export ANDROID_SDK_ROOT="$SDK"
   export ANDROID_HOME="$SDK"
 fi
 
+echo "==> release signing key"
+"$ROOT/auto-sign.sh"
 echo "==> gradle release"
 (cd "$REPO" && ./gradlew :juzoor:assembleRelease)
 
@@ -29,26 +34,10 @@ echo "==> gradle release"
 mkdir -p "$OUT"
 cp "$APK" "$FINAL"
 
-if [ -x "$APKSIGNER" ] && "$APKSIGNER" verify "$FINAL" >/dev/null 2>&1; then
-  echo "==> verified signature"
+if [ -n "$APKSIGNER" ] && [ -x "$APKSIGNER" ]; then
+  "$APKSIGNER" verify --print-certs "$FINAL"
 else
-  if [ ! -x "$APKSIGNER" ]; then
-    echo "warning: apksigner not found, unsigned copy left at $FINAL" >&2
-    exit 0
-  fi
-  echo "==> signing with the local Juzoor key"
-  if [ ! -f "$KS" ]; then
-    keytool -genkeypair -keystore "$KS" -alias juzoor -keyalg RSA -keysize 2048 \
-      -validity 10950 -storepass juzoor -keypass juzoor \
-      -dname "CN=Ramy El-Banna, OU=Juzoor, O=Ramy El-Banna, L=Cairo, C=EG"
-  fi
-  UNSIGNED="$OUT/Juzoor-v$VERSION-unsigned.apk"
-  cp "$FINAL" "$UNSIGNED"
-  "$APKSIGNER" sign --ks "$KS" --ks-pass pass:juzoor --key-pass pass:juzoor \
-    --v1-signing-enabled true --v2-signing-enabled true --v3-signing-enabled true \
-    --out "$FINAL" "$UNSIGNED"
-  rm -f "$UNSIGNED"
-  "$APKSIGNER" verify "$FINAL"
+  echo "warning: apksigner not found under $SDK/build-tools" >&2
 fi
 
 echo "==> done: $FINAL"

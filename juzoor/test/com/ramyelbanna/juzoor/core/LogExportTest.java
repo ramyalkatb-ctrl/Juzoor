@@ -30,6 +30,18 @@ public class LogExportTest {
     }
 
     @Test
+    public void csvQuotesCommasQuotesAndNewlines() {
+        String out = LogExport.format(LogExport.CSV, Arrays.asList(
+                new LogExport.Entry(0L, "INFO", "a,b"),
+                new LogExport.Entry(1000L, "ERROR", "say \"hi\"\nnow")));
+        assertTrue(out.startsWith("time,level,message\n"));
+        assertTrue(out.contains(",\"a,b\""));
+        assertTrue(out.contains("\"say \"\"hi\"\"\nnow\""));
+        assertTrue(LogExport.mime(LogExport.CSV).equals("text/csv"));
+        assertTrue(LogExport.extension(LogExport.CSV).equals("csv"));
+    }
+
+    @Test
     public void htmlEscapesMarkup() {
         String out = LogExport.format(LogExport.HTML, Collections.singletonList(
                 new LogExport.Entry(0L, "SUCCESS", "<script>alert('x') & y</script>")));

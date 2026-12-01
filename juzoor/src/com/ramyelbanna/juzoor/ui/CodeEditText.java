@@ -10,8 +10,8 @@ import android.view.ScaleGestureDetector;
 import android.widget.EditText;
 
 /**
- * 5.0.0 code editor surface: a line-number gutter drawn in the same view plus
- * two-finger pinch-to-zoom.
+ * 5.1.0 code editor surface: a toggleable line-number gutter drawn in the
+ * same view, a selectable font family and two-finger pinch-to-zoom.
  *
  * <p>The gutter is part of the editor's left padding, so it scrolls vertically
  * with the code but stays pinned horizontally.  Only the visible line numbers
@@ -25,6 +25,7 @@ public class CodeEditText extends EditText {
     private float baseSp = 12.0f;
     private int gutterWidth;
     private int gutterBackground = 0xFF1E1E26;
+    private boolean lineNumbers = true;
 
     public CodeEditText(Context context) {
         super(context);
@@ -63,6 +64,30 @@ public class CodeEditText extends EditText {
         invalidate();
     }
 
+    /** 5.1.0 - the line-number gutter can be turned off in Settings. */
+    public void setLineNumbersEnabled(boolean enabled) {
+        if (this.lineNumbers == enabled) return;
+        this.lineNumbers = enabled;
+        updateGutter();
+        invalidate();
+    }
+
+    public boolean isLineNumbersEnabled() {
+        return lineNumbers;
+    }
+
+    /** 5.1.0 - monospace, sans-serif or serif editor face. */
+    public void setCodeTypeface(String family) {
+        android.graphics.Typeface face;
+        if ("sans".equals(family)) face = android.graphics.Typeface.SANS_SERIF;
+        else if ("serif".equals(family)) face = android.graphics.Typeface.SERIF;
+        else face = android.graphics.Typeface.MONOSPACE;
+        setTypeface(face);
+        gutterPaint.setTypeface(face);
+        updateGutter();
+        invalidate();
+    }
+
     private void applyTextSize() {
         setTextSize(TypedValue.COMPLEX_UNIT_SP, baseSp * zoom);
         updateGutter();
@@ -73,8 +98,10 @@ public class CodeEditText extends EditText {
     private void updateGutter() {
         int digits = Math.max(3, String.valueOf(Math.max(1, getLineCount())).length());
         gutterPaint.setTextSize(getTextSize() * 0.78f);
-        gutterWidth = (int) (gutterPaint.measureText("8") * digits
-                + 22 * getResources().getDisplayMetrics().density);
+        gutterWidth = lineNumbers
+                ? (int) (gutterPaint.measureText("8") * digits
+                + 22 * getResources().getDisplayMetrics().density)
+                : 0;
         int top = getPaddingTop();
         int right = getPaddingRight();
         int bottom = getPaddingBottom();
@@ -92,6 +119,7 @@ public class CodeEditText extends EditText {
     @Override
     protected void onDraw(Canvas canvas) {
         super.onDraw(canvas);
+        if (!lineNumbers) return;
         // Paint the gutter after the text so a horizontally scrolled long line
         // cannot show through the line numbers, then draw the numbers on top.
         canvas.drawRect(getScrollX(), getScrollY(), getScrollX() + gutterWidth,

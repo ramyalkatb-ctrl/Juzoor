@@ -66,6 +66,8 @@ public class LogcatActivity extends BaseActivity {
         LinearLayout card = Ui.card(this);
         card.addView(Ui.text(this, getString(R.string.log_path), 11.0f, Ui.GOLD, true));
         card.addView(Ui.text(this, LogManager.getLogDir() == null ? "-" : LogManager.getLogDir().getAbsolutePath(), 11.0f, Ui.muted(), false));
+        card.addView(Ui.text(this, getString(R.string.settings_log_capacity) + ": "
+                + LogManager.capacity(), 11.0f, Ui.muted(), false));
         LinearLayout row = Ui.row(this);
         row.setPadding(0, Ui.dp(this, 10.0f), 0, 0);
         row.addView(Ui.chip(this, "INFO " + LogManager.count(LogManager.INFO), Ui.GOLD));
@@ -243,7 +245,7 @@ public class LogcatActivity extends BaseActivity {
             text3.setPadding(0, Ui.dp(this, 24.0f), 0, 0);
             this.holder.addView(text3);
         }
-        if (live) {
+        if (live && Prefs.logAutoScroll()) {
             android.view.ViewParent parent = this.body.getParent();
             if (parent instanceof ScrollView) ((ScrollView) parent).scrollTo(0, 0);
         }

@@ -475,6 +475,133 @@ public final class FreeTools {
         return result;
     }
 
+    // ------------------------------------------------------ DEX string search
+
+    /** Result of an exact search over the DEX string tables only. */
+    public static final class DexSearch {
+        public int entries;
+        public int hits;
+        public String report = "";
+    }
+
+    /**
+     * 5.1.0 - searches only the string tables of {@code classes*.dex}.  The
+     * query is a literal substring, never a regular expression, and the raw
+     * archive bytes are not scanned (that is the Premium exact search).
+     */
+    public static DexSearch dexStrings(File apk, String query) {
+        DexSearch out = new DexSearch();
+        String needle = query == null ? "" : query.trim();
+        StringBuilder sb = new StringBuilder();
+        sb.append("DEX STRING SEARCH\nfile:  ").append(apk.getName()).append('\n');
+        sb.append("query: ").append(needle).append("\n\n");
+        if (needle.isEmpty()) {
+            sb.append("Type a DEX string first.\n");
+            out.report = sb.toString();
+            return out;
+        }
+        try {
+            ZipFile zip = new ZipFile(apk);
+            try {
+                Enumeration<? extends ZipEntry> entries = zip.entries();
+                while (entries.hasMoreElements() && out.hits < 1000) {
+                    ZipEntry entry = entries.nextElement();
+                    if (entry.isDirectory() || !entry.getName().matches("classes[0-9]*\\.dex")) continue;
+                    if (entry.getSize() > 128L * 1024 * 1024) continue;
+                    byte[] data = readStream(zip.getInputStream(entry), 128 * 1024 * 1024);
+                    List<String> strings = DexStrings.readStrings(data);
+                    out.entries += strings.size();
+                    for (String value : strings) {
+                        if (!value.contains(needle)) continue;
+                        out.hits++;
+                        sb.append(entry.getName()).append("  ").append(value).append('\n');
+                        if (out.hits >= 1000) break;
+                    }
+                }
+            } finally {
+                zip.close();
+            }
+        } catch (Throwable t) {
+            sb.append("Could not read DEX strings: ").append(t).append('\n');
+        }
+        if (out.hits == 0) sb.append("No DEX string matched.\n");
+        else sb.append('\n').append(out.hits).append(" match(es) in ")
+                .append(out.entries).append(" DEX string entries.\n");
+        out.report = sb.toString();
+        LogManager.i("FreeTools: DEX string search '" + needle + "' -> "
+                + out.hits + " / " + out.entries);
+        return out;
+    }
+
+    // ---------------------------------------------------- raw asset extraction
+
+    public static final class AssetExtract {
+        public int files;
+        public long bytes;
+        public File directory;
+        public String error = "";
+    }
+
+    /**
+     * 5.1.0 - copies every entry below {@code assets/} byte-for-byte.  Paths
+     * are canonicalised before writing so a crafted {@code ../} entry cannot
+     * escape the destination directory.
+     */
+    public static AssetExtract extractAssets(Context ctx, File apk) {
+        File base = ctx.getExternalFilesDir(null);
+        if (base == null) base = ctx.getFilesDir();
+        return extractAssets(apk, new File(base, "free/assets-" + System.currentTimeMillis()));
+    }
+
+    /** Pure extraction entry point used by the unit test and the Activity. */
+    static AssetExtract extractAssets(File apk, File dir) {
+        AssetExtract result = new AssetExtract();
+        result.directory = dir;
+        try {
+            ZipFile zip = new ZipFile(apk);
+            try {
+                String root = dir.getCanonicalPath() + File.separator;
+                Enumeration<? extends ZipEntry> entries = zip.entries();
+                while (entries.hasMoreElements()) {
+                    ZipEntry entry = entries.nextElement();
+                    String name = entry.getName();
+                    if (!name.startsWith("assets/") || name.equals("assets/")) continue;
+                    File target = new File(dir, name.substring("assets/".length()));
+                    String path = target.getCanonicalPath();
+                    if (!path.startsWith(root)) continue;
+                    if (entry.isDirectory()) {
+                        target.mkdirs();
+                        continue;
+                    }
+                    File parent = target.getParentFile();
+                    if (parent != null && !parent.exists()) parent.mkdirs();
+                    InputStream in = zip.getInputStream(entry);
+                    FileOutputStream fos = new FileOutputStream(target);
+                    byte[] buf = new byte[65536];
+                    int n;
+                    try {
+                        while ((n = in.read(buf)) > 0) {
+                            fos.write(buf, 0, n);
+                            result.bytes += n;
+                        }
+                    } finally {
+                        fos.close();
+                        in.close();
+                    }
+                    result.files++;
+                }
+            } finally {
+                zip.close();
+            }
+        } catch (Throwable t) {
+            result.error = String.valueOf(t);
+            LogManager.e("FreeTools: raw asset extraction failed: " + t);
+        }
+        LogManager.i("FreeTools: raw assets " + result.files + " file(s), "
+                + result.bytes + " byte(s) -> " + dir.getAbsolutePath());
+        return result;
+    }
+
     // ---------------------------------------------------------- theme switch
 
     public static String toggleTheme(Context ctx) {

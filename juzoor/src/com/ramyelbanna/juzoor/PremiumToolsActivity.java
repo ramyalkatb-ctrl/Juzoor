@@ -75,8 +75,8 @@ public class PremiumToolsActivity extends BaseActivity {
         tool(R.string.premium_tool_version, ProjectEditorActivity.class, null);
         tool(R.string.premium_tool_assets, AssetsViewerActivity.class, null);
         tool(R.string.premium_tool_detector, SecurityActivity.class, null);
-        tool(R.string.premium_tool_manifest, ProjectEditorActivity.class, null);
-        tool(R.string.premium_tool_frida, SecurityActivity.class, null);
+        tool(R.string.premium_tool_manifest, ManifestEditorActivity.class, null);
+        toolById(R.string.premium_tool_frida, "frida");
         tool(R.string.premium_tool_sast, SecurityActivity.class, null);
         tool(R.string.premium_tool_cert, RepackageActivity.class, null);
         tool(R.string.premium_tool_dex, ResultActivity.class, null);
@@ -85,7 +85,7 @@ public class PremiumToolsActivity extends BaseActivity {
         tool(R.string.premium_tool_vault, ProjectTreeActivity.class, null);
         tool(R.string.premium_tool_ssl, SecurityActivity.class, null);
         tool(R.string.premium_tool_tracker, SecurityActivity.class, null);
-        tool(R.string.premium_tool_strings, ResultActivity.class, null);
+        toolById(R.string.premium_tool_strings, "decoder");
         tool(R.string.premium_tool_regex, GlobalSearchActivity.class, null);
         tool(R.string.premium_tool_batch, BatchActivity.class, null);
         tool(R.string.premium_tool_diff, ApkDiffActivity.class, null);
@@ -171,6 +171,38 @@ public class PremiumToolsActivity extends BaseActivity {
                     public void run() {
                         Intent intent = new Intent(PremiumToolsActivity.this, target);
                         if (filter != null) intent.putExtra("filter", filter);
+                        startActivity(intent);
+                        LogManager.i(getString(R.string.log_premium_tool_opened, name));
+                    }
+                });
+            }
+        });
+        this.body.addView(card, lp);
+    }
+
+    /** Opens one specific {@link ToolActivity} engine. */
+    private void toolById(final int nameRes, final String id) {
+        final String name = getString(nameRes);
+        LinearLayout card = Ui.card(this);
+        LinearLayout.LayoutParams lp = Ui.lp(-1, -2);
+        lp.topMargin = Ui.dp(this, 8.0f);
+        LinearLayout row = Ui.row(this);
+        row.addView(Ui.text(this, name, 15.0f, Ui.text(), true), Ui.lp(0, -2, 1.0f));
+        boolean premium = LicenseManager.isPremium(this);
+        row.addView(Ui.chip(this, premium ? getString(R.string.premium_open_badge)
+                        : "\ud83d\udd12 " + getString(R.string.premium_locked_badge),
+                premium ? Ui.SUCCESS : Ui.WARNING));
+        card.addView(row);
+        card.setClickable(true);
+        Ui.ripple(card, 0);
+        card.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View view) {
+                LicenseGate.require(PremiumToolsActivity.this, name, new Runnable() {
+                    @Override
+                    public void run() {
+                        Intent intent = new Intent(PremiumToolsActivity.this, ToolActivity.class);
+                        intent.putExtra(ToolActivity.EXTRA_TOOL, id);
                         startActivity(intent);
                         LogManager.i(getString(R.string.log_premium_tool_opened, name));
                     }

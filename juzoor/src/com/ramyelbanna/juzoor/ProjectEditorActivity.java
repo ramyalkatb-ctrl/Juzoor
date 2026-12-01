@@ -96,8 +96,10 @@ public class ProjectEditorActivity extends BaseActivity {
         this.editor = new EditText(this);
         this.editor.setTextColor(palette.text);
         this.editor.setHintTextColor(palette.comment);
-        this.editor.setTypeface(Typeface.MONOSPACE);
-        this.editor.setTextSize(11.0f * Prefs.editorFontScale());
+        this.editor.setTypeface("sans".equals(Prefs.editorFontFamily())
+                ? Typeface.SANS_SERIF : "serif".equals(Prefs.editorFontFamily())
+                ? Typeface.SERIF : Typeface.MONOSPACE);
+        this.editor.setTextSize(Prefs.editorFontSize());
         this.editor.setGravity(Gravity.TOP | Gravity.START);
         this.editor.setMinLines(18);
         this.editor.setInputType(InputType.TYPE_CLASS_TEXT

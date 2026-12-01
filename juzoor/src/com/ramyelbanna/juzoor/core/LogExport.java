@@ -6,16 +6,18 @@ import java.util.List;
 import java.util.Locale;
 
 /**
- * Juzoor 5.0.0 - renders the in-memory log as plain text, JSON or a standalone
- * HTML document.  The class has no Android dependency, so the escaping rules
+ * Juzoor 5.1.0 - renders the in-memory log as plain text, CSV, JSON or a
+ * standalone HTML document.  The class has no Android dependency, so the escaping rules
  * are covered by normal JVM unit tests.
  */
 public final class LogExport {
 
     public static final String TXT = "txt";
+    public static final String CSV = "csv";
     public static final String JSON = "json";
     public static final String HTML = "html";
-    public static final String[] FORMATS = {TXT, JSON, HTML};
+    /** Formats offered by Settings; HTML stays readable for old archives. */
+    public static final String[] FORMATS = {TXT, CSV, JSON};
 
     /** Plain snapshot of one log line. */
     public static final class Entry {
@@ -34,6 +36,7 @@ public final class LogExport {
     }
 
     public static String id(String value) {
+        if (CSV.equals(value)) return CSV;
         if (JSON.equals(value)) return JSON;
         if (HTML.equals(value)) return HTML;
         return TXT;
@@ -45,6 +48,7 @@ public final class LogExport {
 
     public static String mime(String value) {
         String id = id(value);
+        if (CSV.equals(id)) return "text/csv";
         if (JSON.equals(id)) return "application/json";
         if (HTML.equals(id)) return "text/html";
         return "text/plain";
@@ -52,6 +56,7 @@ public final class LogExport {
 
     public static String format(String value, List<Entry> entries) {
         String id = id(value);
+        if (CSV.equals(id)) return csv(entries);
         if (JSON.equals(id)) return json(entries);
         if (HTML.equals(id)) return html(entries);
         return text(entries);
@@ -64,6 +69,19 @@ public final class LogExport {
             for (Entry entry : entries) {
                 out.append('[').append(ts.format(new Date(entry.time))).append("] [")
                         .append(pad(entry.level)).append("] ").append(entry.message).append('\n');
+            }
+        }
+        return out.toString();
+    }
+
+    private static String csv(List<Entry> entries) {
+        StringBuilder out = new StringBuilder("time,level,message\n");
+        SimpleDateFormat ts = new SimpleDateFormat("yyyy-MM-dd HH:mm:ss", Locale.US);
+        if (entries != null) {
+            for (Entry entry : entries) {
+                out.append(csvEscape(ts.format(new Date(entry.time)))).append(',')
+                        .append(csvEscape(entry.level)).append(',')
+                        .append(csvEscape(entry.message)).append('\n');
             }
         }
         return out.toString();
@@ -113,6 +131,14 @@ public final class LogExport {
         StringBuilder sb = new StringBuilder(level);
         while (sb.length() < 7) sb.append(' ');
         return sb.toString();
+    }
+
+    static String csvEscape(String s) {
+        if (s == null) return "";
+        boolean quote = s.indexOf(',') >= 0 || s.indexOf('"') >= 0
+                || s.indexOf('\n') >= 0 || s.indexOf('\r') >= 0;
+        String value = s.replace("\"", "\"\"");
+        return quote ? "\"" + value + "\"" : value;
     }
 
     static String jsonEscape(String s) {

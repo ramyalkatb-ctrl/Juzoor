@@ -98,6 +98,14 @@ public abstract class BaseActivity extends Activity {
         }
         if (showBackground() && Prefs.bgLogo()) {
             window.setBackgroundDrawableResource(R.drawable.bg_juzoor);
+            // 5.1.0 - the settings slider controls how strongly the emblem
+            // shows through; the decor drawable is mutated so the window
+            // background texture keeps its original colours.
+            android.graphics.drawable.Drawable emblemDrawable =
+                    window.getDecorView().getBackground();
+            if (emblemDrawable != null) {
+                emblemDrawable.mutate().setAlpha(Math.round(255f * Prefs.bgLogoOpacity() / 100f));
+            }
         }
     }
 

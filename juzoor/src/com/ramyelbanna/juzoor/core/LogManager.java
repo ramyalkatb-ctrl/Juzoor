@@ -18,7 +18,7 @@ public final class LogManager {
     public static final String ERROR = "ERROR";
     public static final String INFO = "INFO";
     /** Premium keeps a deep history; Trial is strictly capped. */
-    private static final int MAX = 4000;
+    static final int MAX = 10000;
     /** Trial buffer: exactly 100 lines, per the 4.3.0 specification. */
     public static final int TRIAL_MAX = 100;
     public static final String SUCCESS = "SUCCESS";
@@ -101,7 +101,13 @@ public final class LogManager {
                 }
             }
             if (liveEnabled()) {
-                Log.println(str.equals(ERROR) ? Log.ERROR : str.equals(WARN) ? Log.WARN : Log.INFO, "Juzoor", str + " " + str2);
+                // A logging failure must never take down an engine. This also
+                // keeps the JVM unit tests independent of Android's Log stub.
+                try {
+                    Log.println(str.equals(ERROR) ? Log.ERROR : str.equals(WARN) ? Log.WARN : Log.INFO,
+                            "Juzoor", str + " " + str2);
+                } catch (Throwable ignored) {
+                }
             }
             if (autoSave) {
                 persist(entry);
@@ -118,13 +124,20 @@ public final class LogManager {
      */
     public static int capacity() {
         try {
-            if (appContext != null) {
-                return LicenseManager.isPremium(appContext) ? MAX : TRIAL_MAX;
-            }
-            return Prefs.licensePremium() ? MAX : TRIAL_MAX;
+            boolean premium = appContext != null
+                    ? LicenseManager.isPremium(appContext) : Prefs.licensePremium();
+            return capacityFor(premium, Prefs.maxLogLines());
         } catch (Throwable t) {
             return TRIAL_MAX;
         }
+    }
+
+    /** Pure capacity rule shared with the unit test. */
+    static int capacityFor(boolean premium, int configured) {
+        if (!premium) return TRIAL_MAX;
+        // 0 means "no extra cap": the license ceiling still applies so a
+        // pathological log storm cannot grow the heap without bound.
+        return configured <= 0 ? MAX : Math.min(MAX, configured);
     }
 
     /** True when the current tier is Trial (used by the live canvas header). */

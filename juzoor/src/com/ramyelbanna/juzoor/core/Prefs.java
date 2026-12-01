@@ -9,7 +9,7 @@ import java.io.File;
 /** Typed access to every user preference. */
 public final class Prefs {
     /** Product version shown by every screen and every generated report. */
-    public static final String VERSION = "5.0.0";
+    public static final String VERSION = "5.1.0";
     private static final String FILE = "juzoor";
     private static SharedPreferences sp;
 
@@ -265,16 +265,16 @@ public final class Prefs {
         sp.edit().putString("decompiler", "jadx").apply();
     }
 
-    /** Export format for the Logcat screen: txt, json or html. */
+    /** Export format for the Logcat screen: txt, csv, json or html. */
     public static String logExportFormat() {
         String v = sp.getString("log_export_format", "txt");
-        if ("json".equals(v) || "html".equals(v)) return v;
+        if ("json".equals(v) || "html".equals(v) || "csv".equals(v)) return v;
         return "txt";
     }
 
     public static void setLogExportFormat(String id) {
         if (id == null) id = "txt";
-        if (!"json".equals(id) && !"html".equals(id)) id = "txt";
+        if (!"json".equals(id) && !"html".equals(id) && !"csv".equals(id)) id = "txt";
         sp.edit().putString("log_export_format", id).apply();
     }
 
@@ -294,5 +294,123 @@ public final class Prefs {
         if (v < 1.0f) v = 1.0f;
         if (v > 2.0f) v = 2.0f;
         sp.edit().putFloat("editor_font_scale", v).apply();
+    }
+
+    /* --- Juzoor 5.1.0: editor, engine, interface and Logcat control center --- */
+
+    /** Editor base size in sp, clamped to the 10-24 sp range from the spec. */
+    public static int editorFontSize() {
+        int v = sp.getInt("editor_font_size", 12);
+        if (v < 10) return 10;
+        if (v > 24) return 24;
+        return v;
+    }
+
+    public static void setEditorFontSize(int size) {
+        if (size < 10) size = 10;
+        if (size > 24) size = 24;
+        sp.edit().putInt("editor_font_size", size).apply();
+    }
+
+    /** monospace, sans or serif. */
+    public static String editorFontFamily() {
+        String v = sp.getString("editor_font_family", "monospace");
+        if ("sans".equals(v) || "serif".equals(v)) return v;
+        return "monospace";
+    }
+
+    public static void setEditorFontFamily(String id) {
+        if (!"sans".equals(id) && !"serif".equals(id)) id = "monospace";
+        sp.edit().putString("editor_font_family", id).apply();
+    }
+
+    public static boolean editorWordWrap() { return b("editor_word_wrap", false); }
+    public static void setEditorWordWrap(boolean z) { set("editor_word_wrap", z); }
+
+    public static boolean editorLineNumbers() { return b("editor_line_numbers", true); }
+    public static void setEditorLineNumbers(boolean z) { set("editor_line_numbers", z); }
+
+    public static boolean editorSyntax() { return b("editor_syntax", true); }
+    public static void setEditorSyntax(boolean z) { set("editor_syntax", z); }
+
+    /** Worker threads passed to Jadx, clamped to 1-8. */
+    public static int threadCount() {
+        int v = sp.getInt("thread_count", 2);
+        if (v < 1) return 1;
+        if (v > 8) return 8;
+        return v;
+    }
+
+    public static void setThreadCount(int n) {
+        if (n < 1) n = 1;
+        if (n > 8) n = 8;
+        sp.edit().putInt("thread_count", n).apply();
+    }
+
+    /** low, medium or high memory budget for the decompiler. */
+    public static String memoryLimit() {
+        String v = sp.getString("memory_limit", "medium");
+        if ("low".equals(v) || "high".equals(v)) return v;
+        return "medium";
+    }
+
+    public static void setMemoryLimit(String id) {
+        if (!"low".equals(id) && !"high".equals(id)) id = "medium";
+        sp.edit().putString("memory_limit", id).apply();
+    }
+
+    /** off, normal or fast; legacy "animations=false" maps to off. */
+    public static String animationSpeed() {
+        String v = sp.getString("animation_speed", null);
+        if ("off".equals(v) || "fast".equals(v)) return v;
+        if ("normal".equals(v)) return "normal";
+        return b("ui_animations", true) ? "normal" : "off";
+    }
+
+    public static void setAnimationSpeed(String id) {
+        if (!"off".equals(id) && !"fast".equals(id)) id = "normal";
+        sp.edit().putString("animation_speed", id)
+                .putBoolean("ui_animations", !"off".equals(id)).apply();
+    }
+
+    /** rounded or square card corners. */
+    public static String cardStyle() {
+        return "square".equals(sp.getString("card_style", "rounded")) ? "square" : "rounded";
+    }
+
+    public static void setCardStyle(String id) {
+        sp.edit().putString("card_style", "square".equals(id) ? "square" : "rounded").apply();
+    }
+
+    public static boolean roundedCards() { return !"square".equals(cardStyle()); }
+
+    /** 0-100 percent opacity of the gold emblem background. */
+    public static int bgLogoOpacity() {
+        int v = sp.getInt("bg_logo_opacity", 35);
+        if (v < 0) return 0;
+        if (v > 100) return 100;
+        return v;
+    }
+
+    public static void setBgLogoOpacity(int percent) {
+        if (percent < 0) percent = 0;
+        if (percent > 100) percent = 100;
+        sp.edit().putInt("bg_logo_opacity", percent).apply();
+    }
+
+    public static boolean logAutoScroll() { return b("log_auto_scroll", true); }
+    public static void setLogAutoScroll(boolean z) { set("log_auto_scroll", z); }
+
+    /** 0 means the tier default, otherwise the maximum rows kept in memory. */
+    public static int maxLogLines() {
+        int v = sp.getInt("max_log_lines", 0);
+        if (v <= 0) return 0;
+        if (v < 1000) return 1000;
+        if (v > 5000) return 5000;
+        return v;
+    }
+
+    public static void setMaxLogLines(int n) {
+        sp.edit().putInt("max_log_lines", n <= 0 ? 0 : (n < 1000 ? 1000 : Math.min(5000, n))).apply();
     }
 }
