@@ -13,6 +13,18 @@ app explains that it must first be turned into an APK set with `bundletool`,
 because an AAB carries a protobuf manifest/resource table that cannot be
 expanded to a buildable APK on-device.
 
+## Prebuilt outputs
+
+The ready-to-install artifacts are committed under `dist/` at the top of the
+repository (not inside the `juzoor/` module, and not hidden by `.gitignore`):
+
+```
+dist/Juzoor-4.6.0-debug.apk     installable debug build (versionCode 17)
+dist/Juzoor-4.6.0-source.zip    self-contained Gradle project
+```
+
+`dist/README.md` lists the checksums and the command that regenerates both.
+
 ## What is new in 4.6
 
 * **Forensic 100% strings** — every DEX string table, every ELF/PE/Mach-O
@@ -126,12 +138,13 @@ The release wrapper writes `build/apk/Juzoor-v4.6.0.apk`. The Gradle
 release writes `juzoor/build/outputs/apk/release/juzoor-release.apk`. The live
 list uses AndroidX RecyclerView, so the release is built through Gradle.
 
-`juzoor/package.sh` copies the Gradle APK to `juzoor/dist/` and creates a clean
-source ZIP.
+`juzoor/package.sh` writes the built APKs and a clean source ZIP to the
+repository-level `dist/` folder.
 
 ## Layout
 
 ```
+dist/                              prebuilt debug APK + source ZIP (tracked)
 src/com/ramyelbanna/juzoor/        activities, service, queue, guard, editor
 src/com/ramyelbanna/juzoor/engine/ Jadx, DEX, AXML, ARSC, ELF, SAST, project writer
 src/com/ramyelbanna/juzoor/core/   preferences, logging, signing key

@@ -1,29 +1,39 @@
 #!/usr/bin/env bash
-# Build the signed Juzoor release APK and a clean, self-contained source ZIP.
+# Build the Juzoor APKs and a clean, self-contained source ZIP into <repo>/dist.
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")" && pwd)"
 REPO="$(cd "$ROOT/.." && pwd)"
-DIST="$ROOT/dist"
+DIST="$REPO/dist"
 STAGE="$(mktemp -d "${TMPDIR:-/tmp}/juzoor-source.XXXXXX")"
 VERSION="4.6.0"
 
 if [ "${SKIP_BUILD:-0}" != "1" ]; then
-  (cd "$REPO" && ./gradlew :juzoor:assembleRelease)
+  (cd "$REPO" && ./gradlew :juzoor:assembleDebug :juzoor:assembleRelease)
 fi
 
-APK="$ROOT/build/outputs/apk/release/juzoor-release.apk"
-[ -f "$APK" ] || { echo "release APK not found: $APK" >&2; exit 1; }
+DEBUG_APK="$ROOT/build/outputs/apk/debug/juzoor-debug.apk"
+RELEASE_APK="$ROOT/build/outputs/apk/release/juzoor-release.apk"
+[ -f "$DEBUG_APK" ] || { echo "debug APK not found: $DEBUG_APK" >&2; exit 1; }
 
 mkdir -p "$DIST"
-cp "$APK" "$DIST/Juzoor-$VERSION.apk"
+cp "$DEBUG_APK" "$DIST/Juzoor-$VERSION-debug.apk"
+# The release APK is only named juzoor-release.apk when release.properties
+# supplies a keystore; otherwise Gradle emits juzoor-release-unsigned.apk,
+# which is not installable and is therefore left out of dist/.
+if [ -f "$RELEASE_APK" ]; then
+  cp "$RELEASE_APK" "$DIST/Juzoor-$VERSION-release.apk"
+else
+  echo "warning: unsigned release build (no release.properties), dist gets the debug APK only" >&2
+fi
 
 mkdir -p "$STAGE"
 cp "$REPO/build.gradle.kts" "$REPO/gradle.properties" "$REPO/gradlew" "$STAGE/"
 cp "$ROOT/README.md" "$STAGE/README.md"
 cp -a "$REPO/gradle" "$STAGE/gradle"
 cp -a "$ROOT" "$STAGE/juzoor"
-rm -rf "$STAGE/juzoor/build" "$STAGE/juzoor/dist" "$STAGE/juzoor/.gradle" "$STAGE/juzoor/.idea"
+rm -rf "$STAGE/juzoor/build" "$STAGE/juzoor/dist" "$STAGE/dist" \
+      "$STAGE/juzoor/.gradle" "$STAGE/juzoor/.idea"
 find "$STAGE" -name '*.iml' -delete
 # Never stage signing material, even if a developer keeps a keystore inside
 # the module directory. This restores the guarantee of the old zip -x flags.
@@ -89,5 +99,8 @@ else
 fi
 
 rm -rf "$STAGE"
-echo "APK:  $DIST/Juzoor-$VERSION.apk"
+echo "APK:  $DIST/Juzoor-$VERSION-debug.apk"
+if [ -f "$DIST/Juzoor-$VERSION-release.apk" ]; then
+  echo "REL:  $DIST/Juzoor-$VERSION-release.apk"
+fi
 echo "ZIP:  $DIST/Juzoor-$VERSION-source.zip"

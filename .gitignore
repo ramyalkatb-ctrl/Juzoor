@@ -8,5 +8,5 @@ local.properties
 release.properties
 *.jks
 *.keystore
-juzoor/dist/
-juzoor/build/
+
+# `dist/` is intentionally tracked: it holds the built APK and the source ZIP.

@@ -122,7 +122,9 @@ The release wrapper writes `../build/apk/Juzoor-v4.6.0.apk`. The Gradle release
 writes `build/outputs/apk/release/juzoor-release.apk`. The live list uses
 AndroidX RecyclerView, so the release is built through Gradle.
 
-`package.sh` copies the Gradle APK to `dist/` and creates a clean source ZIP.
+`package.sh` writes the APKs and the source ZIP to the `dist/` folder at the
+repository root, next to this module: `dist/Juzoor-4.6.0-debug.apk` and
+`dist/Juzoor-4.6.0-source.zip`.
 
 ## Layout
 
