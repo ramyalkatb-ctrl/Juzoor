@@ -15,7 +15,9 @@ import java.nio.charset.Charset;
 import java.util.ArrayList;
 import java.util.Enumeration;
 import java.util.HashSet;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Locale;
 import java.util.Set;
 import java.util.zip.CRC32;
@@ -55,6 +57,8 @@ public final class Repackager {
         public final List<String[]> stringPatches = new ArrayList<>();
         public File injectFile;
         public String injectPath;
+        /** Whole-entry replacements keyed by archive path (5.2.0). */
+        public final Map<String, byte[]> replacements = new LinkedHashMap<>();
         public File keystore;
         public String storePass = "juzoor";
         public String keyPass = "juzoor";
@@ -68,6 +72,7 @@ public final class Repackager {
         public long bytes;
         public int dexStringsPatched;
         public int manifestFlagsPatched;
+        public int filesPatched;
         public int filesWritten;
         public boolean injected;
         public String signature = "unsigned";
@@ -76,7 +81,8 @@ public final class Repackager {
 
         public String summary() {
             return filesWritten + " files · " + dexStringsPatched + " strings · "
-                    + manifestFlagsPatched + " manifest flags · " + signature;
+                    + manifestFlagsPatched + " manifest flags · " + filesPatched
+                    + " entries replaced · " + signature;
         }
     }
 
@@ -96,12 +102,14 @@ public final class Repackager {
                     new BufferedOutputStream(new FileOutputStream(tmp), 1 << 16));
             ZipOutputStream out = new ZipOutputStream(counter);
             out.setLevel(6);
+            Set<String> seen = new HashSet<>();
             try {
                 Enumeration<? extends ZipEntry> en = zip.entries();
                 while (en.hasMoreElements()) {
                     if (log != null && log.isCancelled()) throw new ZipUtil.CancelledException();
                     ZipEntry e = en.nextElement();
                     String name = e.getName();
+                    seen.add(name);
                     if (isSignatureFile(name)) continue;
 
                     byte[] data;
@@ -128,6 +136,12 @@ public final class Repackager {
                         r.injected = true;
                         line(r, "replaced " + name + " with injected file");
                     }
+                    byte[] replacement = o.replacements.get(name);
+                    if (replacement != null) {
+                        data = replacement;
+                        r.filesPatched++;
+                        line(r, "replaced " + name + " (" + replacement.length + " bytes)");
+                    }
                     writeEntry(out, counter, e, name, data, stored);
                     r.filesWritten++;
                 }
@@ -140,6 +154,20 @@ public final class Repackager {
                     r.filesWritten++;
                     r.injected = true;
                     line(r, "injected " + o.injectPath);
+                }
+
+                // 5.2.0 - entries that were not already in the archive (a new
+                // asset, a new native library or a freshly built resources.arsc)
+                // are appended after the original entries.
+                for (Map.Entry<String, byte[]> add : o.replacements.entrySet()) {
+                    if (o.injectPath != null && o.injectPath.equals(add.getKey())) continue;
+                    if (seen.contains(add.getKey())) continue;
+                    ZipEntry e = new ZipEntry(add.getKey());
+                    e.setTime(System.currentTimeMillis());
+                    writeEntry(out, counter, e, add.getKey(), add.getValue(), true);
+                    r.filesWritten++;
+                    r.filesPatched++;
+                    line(r, "added " + add.getKey() + " (" + add.getValue().length + " bytes)");
                 }
             } finally {
                 out.close();

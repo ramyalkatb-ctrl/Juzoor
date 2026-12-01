@@ -13,9 +13,11 @@ public final class CodeTheme {
     public static final String DRACULA = "dracula";
     public static final String MONOKAI = "monokai";
     public static final String SOLARIZED = "solarized";
+    /** 5.2.0 deep-navy palette requested by the theme chooser. */
+    public static final String MIDNIGHT = "midnight";
 
     /** Stable ids persisted by {@code Prefs.codeTheme()}. */
-    public static final String[] IDS = {DRACULA, MONOKAI, SOLARIZED};
+    public static final String[] IDS = {DRACULA, MONOKAI, SOLARIZED, MIDNIGHT};
 
     public static final class Palette {
         public final int background;
@@ -49,6 +51,10 @@ public final class CodeTheme {
             0xFF002B36, 0xFF839496, 0xFF859900, 0xFF2AA198,
             0xFF586E75, 0xFFD33682, 0xFF268BD2);
 
+    private static final Palette MIDNIGHT_PALETTE = new Palette(
+            0xFF0B1026, 0xFFE6EDF7, 0xFF7AA2F7, 0xFF9ECE6A,
+            0xFF565F89, 0xFFBB9AF7, 0xFF7DCFFF);
+
     private CodeTheme() {
     }
 
@@ -56,6 +62,7 @@ public final class CodeTheme {
     public static String id(String value) {
         if (MONOKAI.equals(value)) return MONOKAI;
         if (SOLARIZED.equals(value)) return SOLARIZED;
+        if (MIDNIGHT.equals(value)) return MIDNIGHT;
         return DRACULA;
     }
 
@@ -63,6 +70,7 @@ public final class CodeTheme {
         String id = id(value);
         if (MONOKAI.equals(id)) return MONOKAI_PALETTE;
         if (SOLARIZED.equals(id)) return SOLARIZED_PALETTE;
+        if (MIDNIGHT.equals(id)) return MIDNIGHT_PALETTE;
         return DRACULA_PALETTE;
     }
 }

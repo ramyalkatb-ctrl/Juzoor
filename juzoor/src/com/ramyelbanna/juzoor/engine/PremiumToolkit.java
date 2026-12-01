@@ -54,11 +54,20 @@ public final class PremiumToolkit {
             "cfg", "secrets", "cve", "deobf", "strbatch", "decoder",
             "nsc", "loginj", "permrm", "zipalign", "dex2jar", "trycatch",
             "layoutrm", "transmgr", "certgen", "bypass", "sqlite", "trackerrm",
-            "smali2java"
+            "smali2java", "strob", "addasset", "xposedgen", "nspatch", "respack"
     };
 
     /** Runs one tool and returns the human-readable report. */
     public static String run(Context ctx, String id, File apk) {
+        return run(ctx, id, apk, null, null, null, null);
+    }
+
+    /**
+     * 5.2.0 - overload for the tools that need one extra input: an asset
+     * target path, a native patch offset/bytes, or a payload/replacement ZIP.
+     */
+    public static String run(Context ctx, String id, File apk, String arg1,
+                             String arg2, String arg3, File payload) {
         File out = outDir(ctx);
         try {
             String report;
@@ -87,6 +96,12 @@ public final class PremiumToolkit {
             else if ("sqlite".equals(id)) report = sqlite(apk, out);
             else if ("trackerrm".equals(id)) report = trackerRemover(apk, out);
             else if ("smali2java".equals(id)) report = smaliToJava(apk, out);
+            else if ("strob".equals(id)) report = PremiumV520.obfuscateStrings(apk, out);
+            else if ("addasset".equals(id)) report = PremiumV520.injectAsset(ctx, apk, payload, arg1, out);
+            else if ("xposedgen".equals(id)) report = PremiumV520.xposedModule(apk, out, arg1);
+            else if ("nspatch".equals(id)) report = PremiumV520.patchNative(ctx, apk,
+                    arg1, parseOffset(arg2), arg3, out);
+            else if ("respack".equals(id)) report = PremiumV520.packResources(ctx, apk, payload, out);
             else report = "Unknown tool: " + id;
             File f = new File(out, id + "-report.txt");
             write(f, report);
@@ -95,6 +110,18 @@ public final class PremiumToolkit {
         } catch (Throwable t) {
             LogManager.e("Premium tool [" + id + "] failed: " + t);
             return "Tool failed: " + t;
+        }
+    }
+
+    /** Accepts decimal or 0x-prefixed offsets for the native patcher. */
+    private static long parseOffset(String value) throws IOException {
+        if (value == null || value.trim().isEmpty()) return 0L;
+        String text = value.trim().toLowerCase(Locale.US);
+        try {
+            return text.startsWith("0x") ? Long.parseLong(text.substring(2), 16)
+                    : Long.parseLong(text);
+        } catch (NumberFormatException e) {
+            throw new IOException("Invalid offset: " + value);
         }
     }
 
@@ -511,7 +538,7 @@ public final class PremiumToolkit {
             if (classes.size() >= 40) break;
         }
         StringBuilder js = new StringBuilder();
-        js.append("// Juzoor 5.1.0 - Frida hook skeleton (offline)\n");
+        js.append("// Juzoor 5.2.0 - Frida hook skeleton (offline)\n");
         js.append("Java.perform(function () {\n");
         for (String name : classes) {
             js.append("  try {\n")

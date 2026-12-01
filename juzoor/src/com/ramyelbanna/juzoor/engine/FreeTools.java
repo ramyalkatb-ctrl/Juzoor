@@ -602,6 +602,217 @@ public final class FreeTools {
         return result;
     }
 
+    // ------------------------------------------------------ permissions viewer
+
+    public static final class Permission {
+        public String name = "";
+        public String label = "";
+        public String protection = "normal";
+        public boolean dangerous;
+    }
+
+    public static final class Permissions {
+        public final List<Permission> entries = new ArrayList<>();
+        public int declaredInManifest;
+        public int dangerous;
+        public String report = "";
+    }
+
+    /**
+     * 5.2.0 - permissions viewer.  The archive is read through the platform
+     * package parser, so the list reflects the compiled manifest (including
+     * permissions merged from libraries) without running any app code.
+     */
+    public static Permissions permissions(Context ctx, File apk) {
+        Permissions out = new Permissions();
+        PackageManager pm = ctx.getPackageManager();
+        PackageInfo info = pm.getPackageArchiveInfo(apk.getAbsolutePath(),
+                PackageManager.GET_PERMISSIONS);
+        StringBuilder sb = new StringBuilder();
+        sb.append("PERMISSIONS\nfile: ").append(apk.getName()).append("\n\n");
+        if (info == null) {
+            sb.append("This file is not a readable APK archive.\n");
+            out.report = sb.toString();
+            return out;
+        }
+        String[] requested = info.requestedPermissions == null ? new String[0]
+                : info.requestedPermissions;
+        out.declaredInManifest = requested.length;
+        sb.append("package: ").append(info.packageName).append('\n');
+        sb.append("declared: ").append(requested.length).append("\n\n");
+        for (String name : requested) {
+            Permission permission = new Permission();
+            permission.name = name == null ? "" : name;
+            permission.label = permission.name;
+            try {
+                android.content.pm.PermissionInfo pi = pm.getPermissionInfo(permission.name, 0);
+                permission.label = String.valueOf(pi.loadLabel(pm));
+                permission.dangerous = (pi.protectionLevel
+                        & android.content.pm.PermissionInfo.PROTECTION_DANGEROUS) != 0;
+                permission.protection = protectionName(pi.protectionLevel);
+            } catch (Throwable ignored) {
+                permission.protection = "unknown";
+            }
+            if (permission.dangerous) out.dangerous++;
+            out.entries.add(permission);
+            sb.append(permission.dangerous ? "[DANGEROUS] " : "[normal]    ")
+                    .append(permission.name);
+            if (!permission.label.equals(permission.name)) {
+                sb.append("  (").append(permission.label).append(')');
+            }
+            sb.append('\n');
+        }
+        if (requested.length == 0) sb.append("No permissions requested.\n");
+        out.report = sb.toString();
+        LogManager.i("FreeTools: permissions " + info.packageName + " -> "
+                + requested.length + " declared, " + out.dangerous + " dangerous");
+        return out;
+    }
+
+    private static String protectionName(int level) {
+        int base = level & 0x0f;
+        if ((level & android.content.pm.PermissionInfo.PROTECTION_DANGEROUS) != 0) return "dangerous";
+        if ((level & android.content.pm.PermissionInfo.PROTECTION_SIGNATURE) != 0) return "signature";
+        if (base == android.content.pm.PermissionInfo.PROTECTION_NORMAL) return "normal";
+        return "special";
+    }
+
+    // --------------------------------------------------- native library viewer
+
+    public static final class NativeLib {
+        public String path = "";
+        public String abi = "";
+        public long bytes;
+        public int bits;
+        public String machine = "unknown";
+        public boolean elf;
+    }
+
+    /** 5.2.0 - lists every lib/<abi>/*.so with its ELF machine and bitness. */
+    public static List<NativeLib> nativeLibraries(File apk) {
+        List<NativeLib> out = new ArrayList<>();
+        try {
+            ZipFile zip = new ZipFile(apk);
+            try {
+                Enumeration<? extends ZipEntry> entries = zip.entries();
+                while (entries.hasMoreElements()) {
+                    ZipEntry entry = entries.nextElement();
+                    String name = entry.getName();
+                    if (entry.isDirectory() || !name.startsWith("lib/")
+                            || !name.endsWith(".so")) continue;
+                    String[] parts = name.split("/");
+                    NativeLib lib = new NativeLib();
+                    lib.path = name;
+                    lib.abi = parts.length > 1 ? parts[1] : "?";
+                    lib.bytes = entry.getSize() >= 0 ? entry.getSize() : 0;
+                    byte[] head = readStream(zip.getInputStream(entry), 20);
+                    lib.elf = head.length >= 20 && (head[0] & 0xFF) == 0x7F
+                            && head[1] == 'E' && head[2] == 'L' && head[3] == 'F';
+                    if (lib.elf) {
+                        lib.bits = head[4] == 2 ? 64 : 32;
+                        int lo = head[18] & 0xFF;
+                        int hi = head[19] & 0xFF;
+                        int machine = head[5] == 2 ? (lo << 8) | hi : lo | (hi << 8);
+                        lib.machine = elfMachine(machine);
+                    }
+                    out.add(lib);
+                }
+            } finally {
+                zip.close();
+            }
+        } catch (Throwable t) {
+            LogManager.w("FreeTools: native library scan failed: " + t);
+        }
+        LogManager.i("FreeTools: native libraries " + out.size() + " in " + apk.getName());
+        return out;
+    }
+
+    private static String elfMachine(int machine) {
+        switch (machine) {
+            case 0x03: return "x86";
+            case 0x08: return "MIPS";
+            case 0x28: return "ARM";
+            case 0x2A: return "SuperH";
+            case 0x3E: return "x86-64";
+            case 0xB7: return "AArch64";
+            case 0xF3: return "RISC-V";
+            default: return "0x" + Integer.toHexString(machine);
+        }
+    }
+
+    // --------------------------------------------------- APK size breakdown
+
+    public static final class SizeBreakdown {
+        public long dex;
+        public long resources;
+        public long assets;
+        public long nativeLibs;
+        public long meta;
+        public long other;
+        public long total;
+        public int entries;
+        public String report = "";
+
+        public long[] values() {
+            return new long[]{dex, resources, assets, nativeLibs, meta, other};
+        }
+    }
+
+    /**
+     * 5.2.0 - uncompressed size per archive category.  The values are the
+     * real payload sizes, not the compressed APK bytes, so the pie chart
+     * explains what the app will unpack to and why a dex/resource-heavy build
+     * takes more memory.
+     */
+    public static SizeBreakdown sizeBreakdown(File apk) {
+        SizeBreakdown out = new SizeBreakdown();
+        try {
+            ZipFile zip = new ZipFile(apk);
+            try {
+                Enumeration<? extends ZipEntry> entries = zip.entries();
+                while (entries.hasMoreElements()) {
+                    ZipEntry entry = entries.nextElement();
+                    if (entry.isDirectory()) continue;
+                    String name = entry.getName();
+                    long size = entry.getSize();
+                    if (size < 0) size = Math.max(0, entry.getCompressedSize());
+                    if (name.matches("classes[0-9]*\\.dex")) out.dex += size;
+                    else if (name.equals("resources.arsc") || name.startsWith("res/")) out.resources += size;
+                    else if (name.startsWith("assets/")) out.assets += size;
+                    else if (name.startsWith("lib/")) out.nativeLibs += size;
+                    else if (name.startsWith("META-INF/") || name.equals("AndroidManifest.xml")) out.meta += size;
+                    else out.other += size;
+                    out.total += size;
+                    out.entries++;
+                }
+            } finally {
+                zip.close();
+            }
+        } catch (Throwable t) {
+            LogManager.w("FreeTools: size breakdown failed: " + t);
+        }
+        StringBuilder sb = new StringBuilder();
+        sb.append("APK SIZE BREAKDOWN\nfile:  ").append(apk.getName()).append('\n');
+        sb.append("apk:   ").append(apk.length()).append(" bytes compressed\n");
+        sb.append("total: ").append(out.total).append(" bytes uncompressed\n\n");
+        appendSize(sb, "DEX", out.dex, out.total);
+        appendSize(sb, "Resources", out.resources, out.total);
+        appendSize(sb, "Assets", out.assets, out.total);
+        appendSize(sb, "Native libs", out.nativeLibs, out.total);
+        appendSize(sb, "META-INF", out.meta, out.total);
+        appendSize(sb, "Other", out.other, out.total);
+        out.report = sb.toString();
+        LogManager.i("FreeTools: size breakdown " + out.entries + " entries, "
+                + out.total + " bytes");
+        return out;
+    }
+
+    private static void appendSize(StringBuilder sb, String label, long value, long total) {
+        int percent = total <= 0 ? 0 : (int) Math.round(value * 100.0 / total);
+        sb.append(String.format(Locale.US, "%-12s %10d bytes  %3d%%", label, value, percent))
+                .append('\n');
+    }
+
     // ---------------------------------------------------------- theme switch
 
     public static String toggleTheme(Context ctx) {

@@ -12,6 +12,7 @@ public class CodeThemeTest {
     public void unknownValuesFallBackToDracula() {
         assertEquals(CodeTheme.DRACULA, CodeTheme.id(null));
         assertEquals(CodeTheme.DRACULA, CodeTheme.id("unknown"));
+        assertEquals(CodeTheme.MIDNIGHT, CodeTheme.id("midnight"));
         assertEquals(CodeTheme.palette(CodeTheme.DRACULA).text,
                 CodeTheme.palette("unknown").text);
     }
@@ -29,5 +30,7 @@ public class CodeThemeTest {
                 CodeTheme.palette(CodeTheme.MONOKAI).background);
         assertNotEquals(CodeTheme.palette(CodeTheme.MONOKAI).background,
                 CodeTheme.palette(CodeTheme.SOLARIZED).background);
+        assertNotEquals(CodeTheme.palette(CodeTheme.SOLARIZED).background,
+                CodeTheme.palette(CodeTheme.MIDNIGHT).background);
     }
 }

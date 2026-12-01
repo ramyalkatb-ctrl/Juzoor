@@ -1,0 +1,55 @@
+# Juzoor 5.2.0 (versionCode 23)
+
+## GitHub Releases and root fallback
+
+* `.github/workflows/build.yml` has `permissions: contents: write` and
+  publishes the fixed tag `v5.2.0` with `softprops/action-gh-release`.
+* Both `Juzoor-5.2.0-release.apk` and `Juzoor-5.2.0-debug.apk` are attached,
+  the release is marked latest, and a workflow-dispatch run can publish it
+  again without changing the tag.
+* If the Release API fails, a follow-up step commits the APKs to the repository
+  root and prints the raw download URL. The root APKs are committed in this
+  branch as the immediate fallback.
+
+## New Trial tools
+
+* **APK icon changer** — extract the launcher icon, choose a custom image,
+  replace every density variant (including adaptive-icon bitmap layers),
+  rebuild and sign locally.
+* **Permissions viewer** — every requested permission with its protection
+  level and dangerous flag.
+* **Native library viewer** — `.so` path, ABI, ELF machine, bitness and size.
+* **APK size breakdown** — uncompressed DEX, resources, assets, native
+  libraries, metadata and other bytes, rendered as a donut chart.
+
+## New Premium tools
+
+* **Smali string obfuscator** — encrypts `const-string` literals with a
+  single-byte XOR and injects `Lcom/juzoor/obf/StringVault;`. It rewrites the
+  destination register in place, so `.registers` methods keep their parameter
+  layout. Output is a rebuildable Smali project ZIP.
+* **Asset injector** — add or replace a file under `assets/`, validate the
+  path, rebuild and sign.
+* **Xposed module generator** — buildable LSPosed/Xposed project that hooks
+  constructors of target classes discovered in the DEX string pool.
+* **Native library patcher** — replace bytes in a named `.so` at a decimal or
+  hex offset, rebuild and sign.
+* **Resource packer** — pack modified `res/` files and a validated
+  `resources.arsc` from a replacement ZIP into a signed APK.
+
+## Settings and UI
+
+* Code-theme chooser adds **Midnight Blue** to Dracula, Monokai and Solarized.
+* Existing export-path, auto-cleanup-temp and haptic-feedback settings remain.
+* Every new label is localized in English and Arabic; both resource files have
+  full key parity.
+
+## Verification
+
+* 88 unit tests passed, including replacement-entry signing, native ELF
+  parsing, size categories, Smali transform/assembly checks and EN/AR
+  resource key/placeholder parity.
+* `assembleDebug` and `assembleRelease` succeeded.
+* Release certificate SHA-256 matches `BuildConfig.SIGNING_CERT_SHA256`;
+  v2/v3 signatures verify.
+* The source ZIP is extracted and rebuilt before release.

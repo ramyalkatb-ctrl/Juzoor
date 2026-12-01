@@ -1,4 +1,4 @@
-# جذور — Juzoor 5.1
+# جذور — Juzoor 5.2
 
 **أصل البذور — أوفلاين 100%. بلا إنترنت. الروت مسموح.**
 **Origin of the Seeds — 100% offline. Root allowed.**
@@ -7,34 +7,30 @@
 
 The installable APKs are at the top of the repository:
 
-* [`Juzoor-5.1.0-release.apk`](../Juzoor-5.1.0-release.apk) — signed release, versionCode 22
-* [`Juzoor-5.1.0-debug.apk`](../Juzoor-5.1.0-debug.apk) — debug build
+* [`Juzoor-5.2.0-release.apk`](../Juzoor-5.2.0-release.apk) — signed release, versionCode 23
+* [`Juzoor-5.2.0-debug.apk`](../Juzoor-5.2.0-debug.apk) — debug build
 * [`Juzoor-release.apk`](../Juzoor-release.apk) / [`Juzoor-debug.apk`](../Juzoor-debug.apk) — stable names
-* [`dist/Juzoor-5.1.0-source.zip`](../dist/Juzoor-5.1.0-source.zip) — self-contained source
+* [`dist/Juzoor-5.2.0-source.zip`](../dist/Juzoor-5.2.0-source.zip) — self-contained source
 
 GitHub Actions publishes a Release on every push:
 https://github.com/ramyalkatb-ctrl/Juzoor/releases/latest
 
-## What is new in 5.1
+## What is new in 5.2
 
-* **Automatic signing** — `auto-sign.sh` creates/reuses `release.jks`, writes
-  `release.properties` and compiles the certificate SHA-256 into the APK.
-  `SecurityGuard` accepts exactly that certificate; any other release
-  signature, Frida/Xposed or a live debugger is still blocked.
-* **Editor control center** — 10–24 sp font size, Monospace/Sans/Serif, word
-  wrap, line numbers, syntax highlighting and the three code palettes.
-* **Engine control center** — 1–8 Jadx threads, Low/Medium/High memory profile
-  and automatic temp cleanup.
-* **Interface control center** — Off/Normal/Fast motion, Rounded/Square cards
-  and 0–100% background logo opacity.
-* **Logcat control center** — auto-scroll, 1,000/5,000/Unlimited buffer and
-  TXT/CSV/JSON export.
-* **New Trial tools** — DEX string searcher and raw `assets/` extractor.
-* **New Premium tools** — dynamic manifest editor (real AXML patch + re-sign)
-  and an auto-string decryptor covering Base64, Hex and XOR.
-* **UX** — shared-element tree → editor transition, button ripples, 10,000-line
-  Premium log ceiling, full English/Arabic parity.
-* **Version** — V5.1.0 (versionCode 22).
+* **Release pipeline** — `.github/workflows/build.yml` uses
+  `permissions: contents: write`, publishes the stable `v5.2.0` tag with
+  `softprops/action-gh-release`, attaches both APKs and commits them to the
+  repository root if the Release API fails.
+* **New Trial tools** — APK icon changer, permissions viewer, native-library
+  viewer and an uncompressed-size donut chart.
+* **New Premium tools** — Smali string obfuscator (encrypts literals and injects
+  a Smali decoder), asset injector, Xposed module generator, native `.so`
+  hex patcher and resource packer. Every APK writer re-signs locally.
+* **Settings** — the code-theme chooser adds **Midnight Blue** to Dracula,
+  Monokai and Solarized. Export path, temp cleanup and haptics remain.
+* **Retained** — automatic signing, editor/engine/UI/Logcat control centers,
+  DEX string search, raw asset extraction and the 5.0 flow.
+* **Version** — V5.2.0 (versionCode 23).
 
 ## Engine
 
@@ -72,9 +68,9 @@ cd .. && ./gradlew :juzoor:testDebugUnitTest :juzoor:assembleDebug :juzoor:assem
 ./package.sh
 ```
 
-`build.sh` writes `../build/apk/Juzoor-v5.1.0.apk`. `package.sh` writes both
+`build.sh` writes `../build/apk/Juzoor-v5.2.0.apk`. `package.sh` writes both
 versioned and stable names to the repository root and `dist/`, then rebuilds
-`dist/Juzoor-5.1.0-source.zip` with executable Unix modes preserved.
+`dist/Juzoor-5.2.0-source.zip` with executable Unix modes preserved.
 
 ## Layout
 

@@ -6,9 +6,9 @@ ROOT="$(cd "$(dirname "$0")" && pwd)"
 REPO="$(cd "$ROOT/.." && pwd)"
 DIST="$REPO/dist"
 STAGE="$(mktemp -d "${TMPDIR:-/tmp}/juzoor-source.XXXXXX")"
-VERSION="5.1.0"
+VERSION="5.2.0"
 
-# 5.1.0 - release signing is automatic. auto-sign.sh generates release.jks on
+# 5.2.0 - release signing is automatic. auto-sign.sh generates release.jks on
 # the first run and refreshes release.properties on every run, so a moved
 # checkout still points at the right keystore and keeps the same identity.
 "$ROOT/auto-sign.sh"
@@ -22,10 +22,15 @@ RELEASE_APK="$ROOT/build/outputs/apk/release/juzoor-release.apk"
 [ -f "$DEBUG_APK" ] || { echo "debug APK not found: $DEBUG_APK" >&2; exit 1; }
 
 mkdir -p "$DIST"
-# 5.1.0 - both installable builds are written to the repository root and to
+# 5.2.0 - both installable builds are written to the repository root and to
 # dist/, with a versioned name and a stable one-click name. auto-sign.sh has
 # already created the release key and compiled its fingerprint into the APK,
 # so the release build is installable and accepted by SecurityGuard.
+# Remove older versioned APKs so the root always shows exactly one version.
+find "$REPO" -maxdepth 1 -type f -name 'Juzoor-[0-9]*.apk' \
+  ! -name "Juzoor-$VERSION-*.apk" -delete
+find "$DIST" -maxdepth 1 -type f -name 'Juzoor-[0-9]*.apk' \
+  ! -name "Juzoor-$VERSION-*.apk" -delete
 rm -f "$REPO/Juzoor-$VERSION-debug.apk" "$REPO/Juzoor-$VERSION-release.apk" \
       "$REPO/Juzoor-debug.apk" "$REPO/Juzoor-release.apk" \
       "$DIST/Juzoor-$VERSION-debug.apk" "$DIST/Juzoor-$VERSION-release.apk" \
@@ -94,7 +99,7 @@ chmod +x "$STAGE/gradlew" "$STAGE/juzoor/build.sh" "$STAGE/juzoor/package.sh" \
 
 # Never ship the release keystore or its plaintext credentials. The source
 # archive generates its own key with juzoor/auto-sign.sh when first built.
-rm -f "$DIST/Juzoor-$VERSION-source.zip"
+rm -f "$DIST"/Juzoor-*-source.zip
 if command -v python3 >/dev/null 2>&1; then
   # jar does not record Unix modes; zipfile.write() stores the +x bits.
   python3 - "$DIST/Juzoor-$VERSION-source.zip" "$STAGE" <<'PY'

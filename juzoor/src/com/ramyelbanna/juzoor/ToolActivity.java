@@ -2,7 +2,9 @@ package com.ramyelbanna.juzoor;
 
 import android.content.Intent;
 import android.os.Bundle;
+import android.text.InputType;
 import android.view.View;
+import android.widget.EditText;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 
@@ -27,12 +29,18 @@ public class ToolActivity extends BaseActivity {
     public static final String EXTRA_TOOL = "tool";
     public static final String EXTRA_PATH = "path";
     private static final int REQ_PICK = 4201;
+    private static final int REQ_PAYLOAD = 4202;
 
     private String toolId = "sigcheck";
     private File input;
     private TextView pathLabel;
     private TextView output;
     private TextView runButton;
+    private EditText argField1;
+    private EditText argField2;
+    private EditText argField3;
+    private File payload;
+    private TextView payloadLabel;
 
     @Override
     protected void onCreate(Bundle bundle) {
@@ -85,6 +93,8 @@ public class ToolActivity extends BaseActivity {
         });
         fileCard.addView(choose, clp);
         this.body.addView(fileCard, flp);
+
+        extraInputs();
 
         runButton = Ui.button(this, getString(R.string.tool_run), true);
         LinearLayout.LayoutParams rlp = Ui.lp(-1, -2);
@@ -147,6 +157,82 @@ public class ToolActivity extends BaseActivity {
         return R.string.pro_lang_java;
     }
 
+    /**
+     * 5.2.0 - the three tools that need more than one path get a small,
+     * focused form instead of a dead button: asset target/payload, native
+     * offset/bytes, and the resource replacement ZIP.
+     */
+    private void extraInputs() {
+        if (!"addasset".equals(toolId) && !"nspatch".equals(toolId)
+                && !"respack".equals(toolId) && !"xposedgen".equals(toolId)) return;
+        LinearLayout card = Ui.card(this);
+        LinearLayout.LayoutParams lp = Ui.lp(-1, -2);
+        lp.topMargin = Ui.dp(this, 10.0f);
+        if ("addasset".equals(toolId)) {
+            card.addView(Ui.text(this, getString(R.string.tool_asset_target), 11.0f, Ui.GOLD, true));
+            argField1 = field(getString(R.string.tool_asset_target_hint));
+            card.addView(argField1, Ui.lp(-1, -2));
+            card.addView(Ui.text(this, getString(R.string.tool_asset_payload), 11.0f, Ui.GOLD, true));
+            payloadLabel = Ui.text(this, getString(R.string.tool_no_payload), 11.0f, Ui.muted(), false);
+            card.addView(payloadLabel);
+            card.addView(payloadButton(), topMargin(10));
+        } else if ("xposedgen".equals(toolId)) {
+            card.addView(Ui.text(this, getString(R.string.tool_xposed_class), 11.0f, Ui.GOLD, true));
+            argField1 = field(getString(R.string.tool_xposed_class_hint));
+            card.addView(argField1, Ui.lp(-1, -2));
+            card.addView(Ui.text(this, getString(R.string.tool_xposed_class_note), 11.0f,
+                    Ui.muted(), false));
+        } else if ("nspatch".equals(toolId)) {
+            card.addView(Ui.text(this, getString(R.string.tool_native_path), 11.0f, Ui.GOLD, true));
+            argField1 = field(getString(R.string.tool_native_path_hint));
+            card.addView(argField1, Ui.lp(-1, -2));
+            card.addView(Ui.text(this, getString(R.string.tool_native_offset), 11.0f, Ui.GOLD, true));
+            argField2 = field(getString(R.string.tool_native_offset_hint));
+            card.addView(argField2, Ui.lp(-1, -2));
+            card.addView(Ui.text(this, getString(R.string.tool_native_hex), 11.0f, Ui.GOLD, true));
+            argField3 = field(getString(R.string.tool_native_hex_hint));
+            card.addView(argField3, Ui.lp(-1, -2));
+        } else {
+            card.addView(Ui.text(this, getString(R.string.tool_resource_zip), 11.0f, Ui.GOLD, true));
+            card.addView(Ui.text(this, getString(R.string.tool_resource_zip_hint), 11.0f, Ui.muted(), false));
+            payloadLabel = Ui.text(this, getString(R.string.tool_no_payload), 11.0f, Ui.muted(), false);
+            card.addView(payloadLabel);
+            card.addView(payloadButton(), topMargin(10));
+        }
+        this.body.addView(card, lp);
+    }
+
+    private EditText field(String hint) {
+        EditText edit = new EditText(this);
+        edit.setHint(hint);
+        edit.setHintTextColor(Ui.muted());
+        edit.setTextColor(Ui.text());
+        edit.setTextSize(12.0f);
+        edit.setSingleLine(true);
+        edit.setInputType(InputType.TYPE_CLASS_TEXT);
+        return edit;
+    }
+
+    private LinearLayout.LayoutParams topMargin(int dp) {
+        LinearLayout.LayoutParams lp = Ui.lp(-1, -2);
+        lp.topMargin = Ui.dp(this, dp);
+        return lp;
+    }
+
+    private TextView payloadButton() {
+        TextView pick = Ui.button(this, getString(R.string.tool_choose_payload), false);
+        pick.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View view) {
+                Intent intent = new Intent(ToolActivity.this, FileBrowserActivity.class);
+                intent.putExtra("pick", true);
+                intent.putExtra("filter", "all");
+                startActivityForResult(intent, REQ_PAYLOAD);
+            }
+        });
+        return pick;
+    }
+
     private void runTool() {
         final String name = getString(titleRes(toolId));
         LicenseGate.require(this, name, new Runnable() {
@@ -156,15 +242,31 @@ public class ToolActivity extends BaseActivity {
                     toast(getString(R.string.err_no_file));
                     return;
                 }
+                if (("addasset".equals(toolId) || "respack".equals(toolId))
+                        && (payload == null || !payload.isFile())) {
+                    toast(getString(R.string.tool_need_payload));
+                    return;
+                }
+                final String arg1 = argField1 == null ? null : argField1.getText().toString().trim();
+                final String arg2 = argField2 == null ? null : argField2.getText().toString().trim();
+                final String arg3 = argField3 == null ? null : argField3.getText().toString().trim();
+                if ("nspatch".equals(toolId)
+                        && (arg1 == null || arg1.isEmpty() || arg2 == null || arg2.isEmpty()
+                        || arg3 == null || arg3.isEmpty())) {
+                    toast(getString(R.string.tool_need_patch));
+                    return;
+                }
                 output.setText(getString(R.string.tool_running));
                 LogManager.i(getString(R.string.log_premium_tool_opened, name));
                 final File target = input;
+                final File payloadFile = payload;
                 new Thread(new Runnable() {
                     @Override
                     public void run() {
                         final String report = isPro(toolId)
                                 ? ProToolkit.run(ToolActivity.this, toolId, target)
-                                : PremiumToolkit.run(ToolActivity.this, toolId, target);
+                                : PremiumToolkit.run(ToolActivity.this, toolId, target,
+                                arg1, arg2, arg3, payloadFile);
                         runOnUiThread(new Runnable() {
                             @Override
                             public void run() {
@@ -189,6 +291,14 @@ public class ToolActivity extends BaseActivity {
                 pathLabel.setText(input.getAbsolutePath());
                 LogManager.i(getString(R.string.log_file_selected, input.getName(),
                         String.valueOf(input.length())));
+            }
+        } else if (requestCode == REQ_PAYLOAD && resultCode == RESULT_OK && data != null) {
+            String p = data.getStringExtra(ConversionService.EXTRA_PATH);
+            if (p != null) {
+                payload = new File(p);
+                if (payloadLabel != null) payloadLabel.setText(payload.getAbsolutePath());
+                LogManager.i(getString(R.string.log_file_selected, payload.getName(),
+                        String.valueOf(payload.length())));
             }
         }
     }
@@ -238,6 +348,11 @@ public class ToolActivity extends BaseActivity {
         if ("sqlite".equals(id)) return R.string.tool_sqlite_viewer;
         if ("trackerrm".equals(id)) return R.string.tool_trackerrm;
         if ("smali2java".equals(id)) return R.string.tool_smali2java;
+        if ("strob".equals(id)) return R.string.tool_strob;
+        if ("addasset".equals(id)) return R.string.tool_addasset;
+        if ("xposedgen".equals(id)) return R.string.tool_xposedgen;
+        if ("nspatch".equals(id)) return R.string.tool_nspatch;
+        if ("respack".equals(id)) return R.string.tool_respack;
         return R.string.premium_tools_title;
     }
 
@@ -277,6 +392,11 @@ public class ToolActivity extends BaseActivity {
         if ("sqlite".equals(id)) return R.string.tool_sqlite_viewer_desc;
         if ("trackerrm".equals(id)) return R.string.tool_trackerrm_desc;
         if ("smali2java".equals(id)) return R.string.tool_smali2java_desc;
+        if ("strob".equals(id)) return R.string.tool_strob_desc;
+        if ("addasset".equals(id)) return R.string.tool_addasset_desc;
+        if ("xposedgen".equals(id)) return R.string.tool_xposedgen_desc;
+        if ("nspatch".equals(id)) return R.string.tool_nspatch_desc;
+        if ("respack".equals(id)) return R.string.tool_respack_desc;
         return R.string.premium_tools_desc;
     }
 }

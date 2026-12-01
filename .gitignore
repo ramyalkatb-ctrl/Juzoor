@@ -10,7 +10,7 @@ release.properties
 *.keystore
 
 # --- Prebuilt deliverables are tracked on purpose ---
-# 5.1.0 keeps the installable APKs at the repository root and in dist/, so
+# 5.2.0 keeps the installable APKs at the repository root and in dist/, so
 # the user never has to dig through build/outputs or .gitignore rules.
 !*.apk
 !dist/

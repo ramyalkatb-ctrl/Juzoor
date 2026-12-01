@@ -51,6 +51,6 @@ public class ManifestFixerTest {
 
     @Test
     public void versionIsConsistent() {
-        assertEquals("5.1.0", ConversionResult.GENERATOR_VERSION);
+        assertEquals("5.2.0", ConversionResult.GENERATOR_VERSION);
     }
 }

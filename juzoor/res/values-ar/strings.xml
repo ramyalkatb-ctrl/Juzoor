@@ -645,8 +645,8 @@
     <string name="log_premium_tool_opened">تم فتح أداة بريميوم: %1$s</string>
     <string name="log_share">تمت المشاركة: %1$s</string>
     <string name="log_share_failed">فشلت المشاركة</string>
-    <string name="premium_tools_new">جديد في 4.3.0 — 25 أداة دون اتصال</string>
-    <string name="premium_tools_new_desc">خمسة وعشرون محركًا مستقلًا. كل واحد يعمل بالكامل دون اتصال على جهازك.</string>
+    <string name="premium_tools_new">جديد في 5.2.0 — 30 أداة دون اتصال</string>
+    <string name="premium_tools_new_desc">ثلاثون محركًا مستقلًا. كل واحد يعمل بالكامل دون اتصال على جهازك.</string>
     <string name="tool_input_label">ملف APK المدخل</string>
     <string name="tool_choose_file">اختر APK</string>
     <string name="tool_run">تشغيل الأداة</string>
@@ -813,7 +813,7 @@
     <!-- ===== Juzoor 4.7.0 : الإعدادات والأدوات المجانية والمميزة ومحرر Hex ===== -->
     <string name="log_cache_skipped">تم الاحتفاظ بالذاكرة المؤقتة لأن عملية تحويل ما زالت تعمل.</string>
     <string name="settings_code_theme">سمة محرر الكود</string>
-    <string name="settings_code_theme_d">لوحة ألوان Dracula أو Monokai أو Solarized لعارض الكود.</string>
+    <string name="settings_code_theme_d">اختر Dracula أو Monokai أو Solarized أو Midnight Blue لعارض الكود.</string>
     <string name="code_theme_dracula">Dracula</string>
     <string name="code_theme_monokai">Monokai</string>
     <string name="code_theme_solarized">Solarized</string>
@@ -1048,5 +1048,62 @@
     <string name="manifest_editor_need_flag">اختر علماً واحداً على الأقل من أعلام البيان.</string>
     <string name="manifest_editor_need">اختر APK أولاً.</string>
     <string name="manifest_editor_missing">لا يوجد AndroidManifest.xml في هذا الأرشيف.</string>
+
+    <string name="free_perms_title">عارض الأذونات</string>
+    <string name="free_perms_desc">قائمة واضحة بكل الأذونات التي يطلبها التطبيق، مصنفة حسب مستوى الحماية.</string>
+    <string name="free_perms_summary">تم إعلان %1$d إذنًا · %2$d خطير</string>
+    <string name="free_native_title">عارض المكتبات الأصلية</string>
+    <string name="free_native_desc">اعرض كل ملف .so مع معمارية ABI ونوع ELF و32/64 بت.</string>
+    <string name="free_native_summary">%1$d مكتبة أصلية · %2$s غير مضغوطة</string>
+    <string name="free_native_line">%1$s · %2$s · %3$d بت · %4$s · %5$s</string>
+    <string name="free_size_title">توزيع حجم APK</string>
+    <string name="free_size_desc">رسم دائري لحجم DEX والموارد والأصول والمكتبات الأصلية والبيانات الوصفية.</string>
+    <string name="free_size_summary">الإجمالي غير المضغوط: %1$s عبر %2$d مدخلًا</string>
+    <string name="free_size_dex">DEX</string>
+    <string name="free_size_res">الموارد</string>
+    <string name="free_size_assets">الأصول</string>
+    <string name="free_size_libs">المكتبات الأصلية</string>
+    <string name="free_size_meta">META-INF</string>
+    <string name="free_size_other">أخرى</string>
+    <string name="free_icon_change_title">مغيّر أيقونة APK</string>
+    <string name="free_icon_change_desc">استبدل أيقونة التطبيق بصورة مخصصة ثم أعد التغليف والتوقيع محليًا.</string>
+    <string name="free_icon_change_image">الصورة المخصصة</string>
+    <string name="free_icon_change_no_image">لم يتم اختيار صورة</string>
+    <string name="free_icon_change_pick">اختر صورة</string>
+    <string name="free_icon_change_note">تُقص الصورة من المنتصف وتُحجّم إلى 512 بكسل وتُكتب في كل كثافات الأيقونة.</string>
+    <string name="free_icon_change_need_image">اختر صورة مخصصة أولاً.</string>
+    <string name="free_icon_change_done">تم الحفظ: %1$s · استُبدل %2$d ملف أيقونة · %3$s</string>
+    <string name="free_icon_change_failed">فشل تغيير الأيقونة: %1$s</string>
+    <string name="tool_strob">مشفّر نصوص Smali</string>
+    <string name="tool_strob_desc">شفّر ثوابت const-string واحقن صنف Smali مستقلًا لفك التشفير.</string>
+    <string name="tool_addasset">حاقن الأصول</string>
+    <string name="tool_addasset_desc">أضف أو استبدل ملفًا داخل assets/ ثم أعد بناء APK موقّع.</string>
+    <string name="tool_asset_target">المسار الهدف داخل APK</string>
+    <string name="tool_asset_payload">ملف الحمولة</string>
+    <string name="tool_xposedgen">مولّد وحدة Xposed</string>
+    <string name="tool_xposedgen_desc">ولّد وحدة Xposed/LSPosed قابلة للبناء تعترض أصناف التطبيق الهدف.</string>
+    <string name="tool_nspatch">معدّل المكتبات الأصلية</string>
+    <string name="tool_nspatch_desc">عدّل بايتات ملف .so عند إزاحة محددة ثم أعد بناء APK موقّع.</string>
+    <string name="tool_native_path">مسار المكتبة</string>
+    <string name="tool_native_offset">الإزاحة (عشري أو 0x سداسي)</string>
+    <string name="tool_native_hex">البايتات البديلة (سداسي)</string>
+    <string name="tool_respack">حازم الموارد</string>
+    <string name="tool_respack_desc">احزم ملفات res/ المعدلة وملف resources.arsc المتحقق منه داخل APK موقّع.</string>
+    <string name="tool_resource_zip">ملف ZIP البديل</string>
+    <string name="tool_resource_zip_hint">ملف ZIP يحتوي على res/... أو resources.arsc أو AndroidManifest.xml.</string>
+    <string name="tool_choose_payload">اختر الحمولة</string>
+    <string name="tool_no_payload">لم يتم اختيار حمولة</string>
+    <string name="tool_need_payload">اختر ملف حمولة أولاً.</string>
+    <string name="tool_need_patch">أدخل مسار المكتبة والإزاحة والبايتات البديلة.</string>
+    <string name="code_theme_midnight">Midnight Blue</string>
+
+    <string name="tool_asset_target_hint">assets/custom/config.json</string>
+    <string name="tool_native_path_hint">lib/arm64-v8a/libtarget.so</string>
+    <string name="tool_native_offset_hint">0x1000</string>
+    <string name="tool_native_hex_hint">00 00 80 D2</string>
+
+    <string name="tool_xposed_class">الصنف الهدف</string>
+    <string name="tool_xposed_class_hint">com.example.TargetClass</string>
+    <string name="tool_xposed_class_note">اتركه فارغًا لاعتراض ما يصل إلى اثني عشر صنفًا مكتشفًا في جدول نصوص DEX.</string>
 
 </resources>

@@ -678,6 +678,7 @@ public class SettingsActivity extends BaseActivity {
     private static int codeThemeRes(String id) {
         if (com.ramyelbanna.juzoor.engine.CodeTheme.MONOKAI.equals(id)) return R.string.code_theme_monokai;
         if (com.ramyelbanna.juzoor.engine.CodeTheme.SOLARIZED.equals(id)) return R.string.code_theme_solarized;
+        if (com.ramyelbanna.juzoor.engine.CodeTheme.MIDNIGHT.equals(id)) return R.string.code_theme_midnight;
         return R.string.code_theme_dracula;
     }
 

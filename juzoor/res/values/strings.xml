@@ -645,8 +645,8 @@ Copying, redistributing or modifying this application, or any part of its conten
     <string name="log_premium_tool_opened">Premium tool opened: %1$s</string>
     <string name="log_share">Shared: %1$s</string>
     <string name="log_share_failed">Share failed</string>
-    <string name="premium_tools_new">New in 4.3.0 — 25 offline tools</string>
-    <string name="premium_tools_new_desc">Twenty-five standalone engines. Each one runs fully offline on your device.</string>
+    <string name="premium_tools_new">New in 5.2.0 — 30 offline tools</string>
+    <string name="premium_tools_new_desc">Thirty standalone engines. Each one runs fully offline on your device.</string>
     <string name="tool_input_label">Input APK</string>
     <string name="tool_choose_file">Choose APK</string>
     <string name="tool_run">Run tool</string>
@@ -813,7 +813,7 @@ Copying, redistributing or modifying this application, or any part of its conten
     <!-- ===== Juzoor 4.7.0 : settings, free tools, premium tools, hex editor ===== -->
     <string name="log_cache_skipped">Cache kept because a conversion is still running.</string>
     <string name="settings_code_theme">Code editor theme</string>
-    <string name="settings_code_theme_d">Dracula, Monokai or Solarized palette for the code viewer.</string>
+    <string name="settings_code_theme_d">Dracula, Monokai, Solarized or Midnight Blue palette for the code viewer.</string>
     <string name="code_theme_dracula">Dracula</string>
     <string name="code_theme_monokai">Monokai</string>
     <string name="code_theme_solarized">Solarized</string>
@@ -1048,5 +1048,62 @@ Copying, redistributing or modifying this application, or any part of its conten
     <string name="manifest_editor_need_flag">Choose at least one manifest flag.</string>
     <string name="manifest_editor_need">Choose an APK first.</string>
     <string name="manifest_editor_missing">No AndroidManifest.xml in this archive.</string>
+
+    <string name="free_perms_title">Permissions viewer</string>
+    <string name="free_perms_desc">A clean list of every permission requested by the APK, grouped by protection level.</string>
+    <string name="free_perms_summary">%1$d permission(s) declared · %2$d dangerous</string>
+    <string name="free_native_title">Native library viewer</string>
+    <string name="free_native_desc">List every .so file with its ABI, ELF machine and 32/64-bit type.</string>
+    <string name="free_native_summary">%1$d native library(ies) · %2$s uncompressed</string>
+    <string name="free_native_line">%1$s · %2$s · %3$d-bit · %4$s · %5$s</string>
+    <string name="free_size_title">APK size breakdown</string>
+    <string name="free_size_desc">A donut chart of DEX, resources, assets, native libraries and metadata.</string>
+    <string name="free_size_summary">Uncompressed total: %1$s across %2$d entries</string>
+    <string name="free_size_dex">DEX</string>
+    <string name="free_size_res">Resources</string>
+    <string name="free_size_assets">Assets</string>
+    <string name="free_size_libs">Native libs</string>
+    <string name="free_size_meta">META-INF</string>
+    <string name="free_size_other">Other</string>
+    <string name="free_icon_change_title">APK icon changer</string>
+    <string name="free_icon_change_desc">Replace the launcher icon with a custom image, repack and sign locally.</string>
+    <string name="free_icon_change_image">Custom image</string>
+    <string name="free_icon_change_no_image">No image selected</string>
+    <string name="free_icon_change_pick">Choose image</string>
+    <string name="free_icon_change_note">The image is centre-cropped, scaled to 512 px and written to every launcher density.</string>
+    <string name="free_icon_change_need_image">Choose a custom image first.</string>
+    <string name="free_icon_change_done">Saved: %1$s · %2$d icon file(s) replaced · %3$s</string>
+    <string name="free_icon_change_failed">Icon change failed: %1$s</string>
+    <string name="tool_strob">Smali string obfuscator</string>
+    <string name="tool_strob_desc">Encrypt const-string literals and inject a self-contained Smali decoder class.</string>
+    <string name="tool_addasset">Asset injector</string>
+    <string name="tool_addasset_desc">Add or replace a payload file under assets/ and rebuild a signed APK.</string>
+    <string name="tool_asset_target">Target path inside the APK</string>
+    <string name="tool_asset_payload">Payload file</string>
+    <string name="tool_xposedgen">Xposed module generator</string>
+    <string name="tool_xposedgen_desc">Generate a buildable Xposed/LSPosed module that hooks the target classes.</string>
+    <string name="tool_nspatch">Native library patcher</string>
+    <string name="tool_nspatch_desc">Hex-patch a named .so at an exact offset and rebuild a signed APK.</string>
+    <string name="tool_native_path">Library path</string>
+    <string name="tool_native_offset">Offset (decimal or 0x hex)</string>
+    <string name="tool_native_hex">Replacement bytes (hex)</string>
+    <string name="tool_respack">Resource packer</string>
+    <string name="tool_respack_desc">Pack modified res/ files and a validated resources.arsc into a signed APK.</string>
+    <string name="tool_resource_zip">Replacement ZIP</string>
+    <string name="tool_resource_zip_hint">A ZIP that contains res/... files, resources.arsc or AndroidManifest.xml.</string>
+    <string name="tool_choose_payload">Choose payload</string>
+    <string name="tool_no_payload">No payload selected</string>
+    <string name="tool_need_payload">Choose a payload file first.</string>
+    <string name="tool_need_patch">Enter the library path, offset and replacement bytes.</string>
+    <string name="code_theme_midnight">Midnight Blue</string>
+
+    <string name="tool_asset_target_hint">assets/custom/config.json</string>
+    <string name="tool_native_path_hint">lib/arm64-v8a/libtarget.so</string>
+    <string name="tool_native_offset_hint">0x1000</string>
+    <string name="tool_native_hex_hint">00 00 80 D2</string>
+
+    <string name="tool_xposed_class">Target class</string>
+    <string name="tool_xposed_class_hint">com.example.TargetClass</string>
+    <string name="tool_xposed_class_note">Leave empty to hook up to twelve classes discovered in the DEX string pool.</string>
 
 </resources>

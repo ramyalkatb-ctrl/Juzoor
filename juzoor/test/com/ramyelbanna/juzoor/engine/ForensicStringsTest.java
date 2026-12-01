@@ -36,7 +36,7 @@ public class ForensicStringsTest {
                 StandardCharsets.UTF_8);
         assertTrue(dump.contains("assets/one.bin"));
         assertTrue(dump.contains("assets/two.bin"));
-        assertTrue(dump.contains("100% extracted") || dump.contains("Juzoor 5.1.0"));
+        assertTrue(dump.contains("100% extracted") || dump.contains("Juzoor 5.2.0"));
         assertTrue("covered file must be skipped", !dump.contains("should-not-be-scanned"));
     }
 

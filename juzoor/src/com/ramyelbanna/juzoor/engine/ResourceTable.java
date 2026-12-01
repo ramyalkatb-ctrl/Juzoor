@@ -146,6 +146,28 @@ public final class ResourceTable {
         return filePaths.get(sourcePath);
     }
 
+    /**
+     * Every archive path that resolves the same resource key, across all
+     * density/locale configurations. This is what the launcher icon replacer
+     * needs so a custom image reaches mdpi through xxxhdpi in one pass.
+     */
+    public List<String> sourcePathsForId(int id) {
+        List<String> out = new ArrayList<>();
+        ResEntry target = byId.get(Long.valueOf(id & 4294967295L));
+        if (target == null) return out;
+        for (ResEntry e : entries) {
+            if (e.complex || e.dataType != 3) continue;
+            if (e.pkgId != target.pkgId || e.typeId != target.typeId) continue;
+            if (!target.key.equals(e.key)) continue;
+            try {
+                String value = stringValue(e.data);
+                if (value != null && value.startsWith("res/") && !out.contains(value)) out.add(value);
+            } catch (Throwable ignored) {
+            }
+        }
+        return out;
+    }
+
     private void parsePackage(int i, int i2, int i3) {
         int i4;
         int i32 = i32(i + 8);
@@ -280,7 +302,7 @@ public final class ResourceTable {
                 new FileOutputStream(file, false), StandardCharsets.UTF_8), 1 << 16);
         int count = 0;
         try {
-            writer.write("# Juzoor 5.1.0 resources.arsc string pools\n");
+            writer.write("# Juzoor 5.2.0 resources.arsc string pools\n");
             writer.write("# global pool: " + this.globalPool.size() + " entries (duplicates kept)\n");
             writer.write("# ---------------------------------------------------------------\n");
             for (int i = 0; i < this.globalPool.size(); i++) {

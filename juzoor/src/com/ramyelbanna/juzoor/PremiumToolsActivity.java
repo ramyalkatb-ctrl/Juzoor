@@ -21,9 +21,10 @@ import com.ramyelbanna.juzoor.ui.Ui;
  * dedicated screen open it; the remaining engines are reached through the
  * conversion pipeline, so the row explains where to find them.</p>
  *
- * <p>Section 2 lists the twenty-two self-contained offline engines hosted by
- * {@link ToolActivity} and implemented in {@link PremiumToolkit}.  All of them
- * are hard-locked while the app runs in Trial mode.</p>
+ * <p>Section 2 lists every self-contained offline engine hosted by
+ * {@link ToolActivity} and implemented in {@link PremiumToolkit}; 5.2.0 adds
+ * the Smali string obfuscator, asset injector, Xposed module generator, native
+ * library patcher and resource packer.  All are hard-locked in Trial mode.</p>
  */
 public class PremiumToolsActivity extends BaseActivity {
 

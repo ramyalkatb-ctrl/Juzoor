@@ -15,7 +15,7 @@ import java.util.List;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipOutputStream;
 
-/** 5.1.0 regression tests for the new Trial DEX search and raw asset extractor. */
+/** Regression tests for the Trial DEX/asset tools and the 5.2.0 size/native views. */
 public class FreeToolsTest {
 
     @Test
@@ -70,6 +70,65 @@ public class FreeToolsTest {
         assertEquals(5, result.bytes);
         assertTrue(new File(dir, "res/raw/config.bin").isFile());
         assertFalse(new File(dir.getParentFile(), "escape.txt").exists());
+    }
+
+    @Test
+    public void nativeLibrariesReadAbiAndElfMachine() throws Exception {
+        File apk = tempFile(".apk");
+        ZipOutputStream zip = new ZipOutputStream(new FileOutputStream(apk));
+        zip.putNextEntry(new ZipEntry("lib/arm64-v8a/libdemo.so"));
+        byte[] elf = new byte[64];
+        elf[0] = 0x7F;
+        elf[1] = 'E';
+        elf[2] = 'L';
+        elf[3] = 'F';
+        elf[4] = 2;
+        elf[18] = (byte) 0xB7;
+        zip.write(elf);
+        zip.closeEntry();
+        zip.putNextEntry(new ZipEntry("assets/not-a-lib.txt"));
+        zip.write("x".getBytes(StandardCharsets.UTF_8));
+        zip.closeEntry();
+        zip.close();
+
+        List<FreeTools.NativeLib> libs = FreeTools.nativeLibraries(apk);
+        assertEquals(1, libs.size());
+        assertEquals("lib/arm64-v8a/libdemo.so", libs.get(0).path);
+        assertEquals("arm64-v8a", libs.get(0).abi);
+        assertEquals(64, libs.get(0).bits);
+        assertEquals("AArch64", libs.get(0).machine);
+        assertTrue(libs.get(0).elf);
+    }
+
+    @Test
+    public void sizeBreakdownClassifiesEveryArchiveCategory() throws Exception {
+        File apk = tempFile(".apk");
+        ZipOutputStream zip = new ZipOutputStream(new FileOutputStream(apk));
+        writeEntry(zip, "classes.dex", 100);
+        writeEntry(zip, "resources.arsc", 20);
+        writeEntry(zip, "res/layout/main.xml", 30);
+        writeEntry(zip, "assets/data.bin", 40);
+        writeEntry(zip, "lib/arm64-v8a/libx.so", 50);
+        writeEntry(zip, "META-INF/MANIFEST.MF", 10);
+        writeEntry(zip, "unknown.bin", 5);
+        zip.close();
+
+        FreeTools.SizeBreakdown sizes = FreeTools.sizeBreakdown(apk);
+        assertEquals(100, sizes.dex);
+        assertEquals(50, sizes.resources);
+        assertEquals(40, sizes.assets);
+        assertEquals(50, sizes.nativeLibs);
+        assertEquals(10, sizes.meta);
+        assertEquals(5, sizes.other);
+        assertEquals(255, sizes.total);
+        assertEquals(7, sizes.entries);
+        assertTrue(sizes.report.contains("DEX"));
+    }
+
+    private static void writeEntry(ZipOutputStream zip, String name, int bytes) throws Exception {
+        zip.putNextEntry(new ZipEntry(name));
+        zip.write(new byte[bytes]);
+        zip.closeEntry();
     }
 
     private static byte[] resource(String name) throws Exception {
