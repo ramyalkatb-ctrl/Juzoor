@@ -1,0 +1,354 @@
+package com.ramyelbanna.juzoor;
+
+import android.content.Intent;
+import android.graphics.BitmapFactory;
+import android.os.Bundle;
+import android.text.Editable;
+import android.text.InputType;
+import android.text.TextWatcher;
+import android.view.View;
+import android.widget.EditText;
+import android.widget.ImageView;
+import android.widget.LinearLayout;
+import android.widget.TextView;
+
+import com.ramyelbanna.juzoor.core.LogManager;
+import com.ramyelbanna.juzoor.core.Prefs;
+import com.ramyelbanna.juzoor.engine.FreeTools;
+import com.ramyelbanna.juzoor.ui.Anim;
+import com.ramyelbanna.juzoor.ui.BottomNav;
+import com.ramyelbanna.juzoor.ui.Theme;
+import com.ramyelbanna.juzoor.ui.Ui;
+
+import java.io.File;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+
+/**
+ * Juzoor 4.5.0 — the six Trial utilities.
+ *
+ * <p>Everything here is read-only and license-free: a hex viewer capped at
+ * 1 MB, a hash calculator, an APK inspector, a live log search, an image
+ * preview and the theme switcher.  Long jobs run on a single background
+ * executor so the UI thread never blocks, and every action is mirrored to the
+ * in-app log with a localized message.</p>
+ */
+public class FreeToolsActivity extends BaseActivity {
+
+    public static final String EXTRA_TOOL = "free_tool";
+    private static final int REQ_PICK = 4301;
+
+    private static final String[] IDS = {"hex", "hash", "apk", "log", "image", "theme"};
+
+    private final ExecutorService io = Executors.newSingleThreadExecutor();
+    private String toolId = "hex";
+    private File input;
+    private TextView pathLabel;
+    private TextView output;
+    private LinearLayout preview;
+
+    @Override
+    protected void onCreate(Bundle bundle) {
+        super.onCreate(bundle);
+        String id = getIntent() == null ? null : getIntent().getStringExtra(EXTRA_TOOL);
+        if (id != null) toolId = id;
+        input = new File(getPackageCodePath());
+        buildUi();
+    }
+
+    @Override
+    protected boolean bottomNav() {
+        return true;
+    }
+
+    @Override
+    protected int navSection() {
+        return BottomNav.TOOLS;
+    }
+
+    @Override
+    protected boolean showBackground() {
+        return true;
+    }
+
+    private void buildUi() {
+        this.body.removeAllViews();
+        topBar(getString(titleRes(toolId)), true);
+
+        LinearLayout head = Ui.card(this);
+        head.addView(Ui.text(this, getString(descRes(toolId)), 13.0f, Ui.muted(), false));
+        head.addView(Ui.text(this, getString(R.string.free_section_desc), 11.0f, Ui.GOLD, true));
+        this.body.addView(head, Ui.lp(-1, -2));
+
+        // Tool selector — every free tool is one tap away.
+        LinearLayout chips = Ui.row(this);
+        for (final String id : IDS) {
+            TextView chip = Ui.chip(this, getString(titleRes(id)),
+                    id.equals(toolId) ? Ui.GOLD : Ui.muted());
+            chip.setPadding(Ui.dp(this, 12.0f), Ui.dp(this, 6.0f),
+                    Ui.dp(this, 12.0f), Ui.dp(this, 6.0f));
+            LinearLayout.LayoutParams lp = Ui.lp(-2, -2);
+            lp.setMarginEnd(Ui.dp(this, 6.0f));
+            chip.setOnClickListener(new View.OnClickListener() {
+                @Override
+                public void onClick(View view) {
+                    toolId = id;
+                    LogManager.i(getString(R.string.log_nav_open, getString(titleRes(id))));
+                    buildUi();
+                }
+            });
+            chips.addView(chip, lp);
+        }
+        android.widget.HorizontalScrollView hs = new android.widget.HorizontalScrollView(this);
+        hs.setHorizontalScrollBarEnabled(false);
+        hs.addView(chips);
+        LinearLayout.LayoutParams hlp = Ui.lp(-1, -2);
+        hlp.topMargin = Ui.dp(this, 12.0f);
+        this.body.addView(hs, hlp);
+
+        if ("theme".equals(toolId)) {
+            themeCard();
+            return;
+        }
+        if ("log".equals(toolId)) {
+            searchCard();
+            return;
+        }
+
+        LinearLayout fileCard = Ui.card(this);
+        LinearLayout.LayoutParams flp = Ui.lp(-1, -2);
+        flp.topMargin = Ui.dp(this, 12.0f);
+        fileCard.addView(Ui.text(this, getString(R.string.tool_input_label), 11.0f, Ui.GOLD, true));
+        pathLabel = Ui.text(this, input.getAbsolutePath(), 11.0f, Ui.muted(), false);
+        LinearLayout.LayoutParams plp = Ui.lp(-1, -2);
+        plp.topMargin = Ui.dp(this, 4.0f);
+        fileCard.addView(pathLabel, plp);
+        TextView choose = Ui.button(this, getString(R.string.free_pick), false);
+        LinearLayout.LayoutParams clp = Ui.lp(-1, -2);
+        clp.topMargin = Ui.dp(this, 10.0f);
+        choose.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View view) {
+                Intent intent = new Intent(FreeToolsActivity.this, FileBrowserActivity.class);
+                intent.putExtra("pick", true);
+                intent.putExtra("filter", "all");
+                startActivityForResult(intent, REQ_PICK);
+            }
+        });
+        fileCard.addView(choose, clp);
+        this.body.addView(fileCard, flp);
+
+        TextView run = Ui.button(this, getString(R.string.free_run), true);
+        LinearLayout.LayoutParams rlp = Ui.lp(-1, -2);
+        rlp.topMargin = Ui.dp(this, 14.0f);
+        run.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View view) {
+                runTool();
+            }
+        });
+        this.body.addView(run, rlp);
+
+        preview = Ui.column(this);
+        LinearLayout.LayoutParams prlp = Ui.lp(-1, -2);
+        prlp.topMargin = Ui.dp(this, 12.0f);
+        this.body.addView(preview, prlp);
+
+        LinearLayout outCard = Ui.card(this);
+        LinearLayout.LayoutParams olp = Ui.lp(-1, -2);
+        olp.topMargin = Ui.dp(this, 12.0f);
+        output = Ui.text(this, getString(R.string.free_idle), 10.5f, Ui.muted(), false);
+        output.setTextIsSelectable(true);
+        outCard.addView(output);
+        this.body.addView(outCard, olp);
+        Anim.enter(outCard, 3);
+    }
+
+    /** Live log search with an input field and an incremental result list. */
+    private void searchCard() {
+        LinearLayout card = Ui.card(this);
+        LinearLayout.LayoutParams lp = Ui.lp(-1, -2);
+        lp.topMargin = Ui.dp(this, 12.0f);
+        final EditText field = new EditText(this);
+        field.setHint(getString(R.string.free_search_hint));
+        field.setInputType(InputType.TYPE_CLASS_TEXT);
+        field.setTextSize(13.0f);
+        field.setTextColor(Ui.text());
+        field.setHintTextColor(Ui.muted());
+        card.addView(field, Ui.lp(-1, -2));
+        output = Ui.text(this, getString(R.string.free_search_none), 10.5f, Ui.muted(), false);
+        output.setTextIsSelectable(true);
+        LinearLayout.LayoutParams olp = Ui.lp(-1, -2);
+        olp.topMargin = Ui.dp(this, 10.0f);
+        card.addView(output, olp);
+        this.body.addView(card, lp);
+
+        field.addTextChangedListener(new TextWatcher() {
+            @Override
+            public void beforeTextChanged(CharSequence s, int a, int b, int c) {
+            }
+
+            @Override
+            public void onTextChanged(CharSequence s, int a, int b, int c) {
+            }
+
+            @Override
+            public void afterTextChanged(Editable e) {
+                String q = e == null ? "" : e.toString().trim();
+                if (q.isEmpty()) {
+                    output.setText(getString(R.string.free_search_none));
+                    return;
+                }
+                String report = FreeTools.searchLogs(q);
+                output.setText(report);
+                LogManager.i(getString(R.string.free_search_count, countLines(report)));
+            }
+        });
+        Anim.enter(card, 2);
+    }
+
+    /** Dark / light switcher, applied immediately. */
+    private void themeCard() {
+        LinearLayout card = Ui.card(this);
+        LinearLayout.LayoutParams lp = Ui.lp(-1, -2);
+        lp.topMargin = Ui.dp(this, 12.0f);
+        card.addView(Ui.text(this, getString(R.string.free_theme_title), 15.0f, Ui.text(), true));
+        card.addView(Ui.text(this, getString(R.string.free_theme_desc), 12.0f, Ui.muted(), false));
+        LinearLayout row = Ui.row(this);
+        row.setPadding(0, Ui.dp(this, 12.0f), 0, 0);
+        TextView dark = Ui.chip(this, getString(R.string.theme_dark),
+                Prefs.dark() ? Ui.GOLD : Ui.muted());
+        TextView light = Ui.chip(this, getString(R.string.theme_light),
+                Prefs.dark() ? Ui.muted() : Ui.GOLD);
+        LinearLayout.LayoutParams clp = Ui.lp(-2, -2);
+        clp.setMarginEnd(Ui.dp(this, 8.0f));
+        row.addView(dark, clp);
+        row.addView(light);
+        card.addView(row);
+        this.body.addView(card, lp);
+
+        View.OnClickListener flip = new View.OnClickListener() {
+            @Override
+            public void onClick(View view) {
+                String msg = FreeTools.toggleTheme(FreeToolsActivity.this);
+                toast(msg);
+                LogManager.i(msg);
+                recreate();
+            }
+        };
+        dark.setOnClickListener(flip);
+        light.setOnClickListener(flip);
+        Anim.enter(card, 2);
+    }
+
+    private void runTool() {
+        if (input == null || !input.exists()) {
+            toast(getString(R.string.err_no_file));
+            return;
+        }
+        final File target = input;
+        final String id = toolId;
+        output.setText(getString(R.string.free_running));
+        LogManager.i(getString(R.string.log_file_selected, target.getName(),
+                String.valueOf(target.length())));
+        io.execute(new Runnable() {
+            @Override
+            public void run() {
+                String text;
+                try {
+                    if ("hash".equals(id)) {
+                        text = FreeTools.hashes(target);
+                    } else if ("apk".equals(id)) {
+                        text = FreeTools.apkInfo(FreeToolsActivity.this, target);
+                    } else if ("image".equals(id)) {
+                        text = FreeTools.imageInfo(target);
+                    } else {
+                        text = FreeTools.hex(target);
+                    }
+                } catch (Throwable t) {
+                    text = "Tool failed: " + t;
+                }
+                final String report = text;
+                runOnUiThread(new Runnable() {
+                    @Override
+                    public void run() {
+                        if (isFinishing()) return;
+                        output.setText(report);
+                        if ("image".equals(id)) showPreview(target);
+                        toast(getString(R.string.tool_done));
+                    }
+                });
+            }
+        });
+    }
+
+    private void showPreview(File file) {
+        if (preview == null) return;
+        preview.removeAllViews();
+        try {
+            BitmapFactory.Options probe = new BitmapFactory.Options();
+            probe.inJustDecodeBounds = true;
+            BitmapFactory.decodeFile(file.getAbsolutePath(), probe);
+            if (probe.outWidth <= 0) return;
+            BitmapFactory.Options opts = new BitmapFactory.Options();
+            int scale = 1;
+            while (probe.outWidth / (scale * 2) > 720) scale *= 2;
+            opts.inSampleSize = scale;
+            ImageView view = new ImageView(this);
+            view.setImageBitmap(BitmapFactory.decodeFile(file.getAbsolutePath(), opts));
+            view.setAdjustViewBounds(true);
+            view.setBackground(Ui.round(Theme.surface(1), Ui.dp(this, Theme.R_M)));
+            preview.addView(view, Ui.lp(-1, -2));
+            Anim.enter(view, 1);
+        } catch (Throwable t) {
+            LogManager.w("Preview failed: " + t);
+        }
+    }
+
+    private static int countLines(String s) {
+        if (s == null || s.isEmpty()) return 0;
+        int n = 1;
+        for (int i = 0; i < s.length(); i++) if (s.charAt(i) == '\n') n++;
+        return n;
+    }
+
+    @Override
+    protected void onActivityResult(int requestCode, int resultCode, Intent data) {
+        super.onActivityResult(requestCode, resultCode, data);
+        if (requestCode == REQ_PICK && resultCode == RESULT_OK && data != null) {
+            String p = data.getStringExtra(ConversionService.EXTRA_PATH);
+            if (p != null) {
+                input = new File(p);
+                if (pathLabel != null) pathLabel.setText(input.getAbsolutePath());
+                LogManager.i(getString(R.string.log_file_selected, input.getName(),
+                        String.valueOf(input.length())));
+            }
+        }
+    }
+
+    @Override
+    protected void onDestroy() {
+        io.shutdownNow();
+        super.onDestroy();
+    }
+
+    /** Maps a free tool id to its localized title. */
+    public static int titleRes(String id) {
+        if ("hash".equals(id)) return R.string.free_hash_title;
+        if ("apk".equals(id)) return R.string.free_apk_title;
+        if ("log".equals(id)) return R.string.free_log_title;
+        if ("image".equals(id)) return R.string.free_image_title;
+        if ("theme".equals(id)) return R.string.free_theme_title;
+        return R.string.free_hex_title;
+    }
+
+    /** Maps a free tool id to its localized description. */
+    public static int descRes(String id) {
+        if ("hash".equals(id)) return R.string.free_hash_desc;
+        if ("apk".equals(id)) return R.string.free_apk_desc;
+        if ("log".equals(id)) return R.string.free_log_desc;
+        if ("image".equals(id)) return R.string.free_image_desc;
+        if ("theme".equals(id)) return R.string.free_theme_desc;
+        return R.string.free_hex_desc;
+    }
+}

@@ -1,0 +1,12 @@
+# Android / Gradle build output
+.gradle/
+build/
+*/build/
+local.properties
+
+# Signing material is never committed
+release.properties
+*.jks
+*.keystore
+juzoor/dist/
+juzoor/build/
