@@ -20,6 +20,13 @@ import com.android.tools.smali.dexlib2.iface.DexFile;
 import com.android.tools.smali.dexlib2.iface.Method;
 import com.android.tools.smali.dexlib2.iface.MethodImplementation;
 import com.android.tools.smali.dexlib2.iface.MethodParameter;
+import com.android.tools.smali.dexlib2.iface.instruction.Instruction;
+import com.android.tools.smali.dexlib2.iface.instruction.NarrowLiteralInstruction;
+import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction;
+import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction;
+import com.android.tools.smali.dexlib2.iface.instruction.ThreeRegisterInstruction;
+import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction;
+import com.android.tools.smali.dexlib2.iface.instruction.WideLiteralInstruction;
 import com.android.tools.smali.dexlib2.dexbacked.DexBackedDexFile;
 import com.android.tools.smali.dexlib2.DexFileFactory;
 import com.android.tools.smali.dexlib2.immutable.ImmutableClassDef;
@@ -28,6 +35,7 @@ import com.android.tools.smali.dexlib2.immutable.ImmutableMethodParameter;
 import com.android.tools.smali.dexlib2.immutable.reference.ImmutableStringReference;
 import com.android.tools.smali.dexlib2.writer.pool.DexPool;
 import com.ramyelbanna.juzoor.core.KeystoreUtil;
+import com.ramyelbanna.juzoor.core.Prefs;
 
 import java.io.ByteArrayOutputStream;
 import java.io.File;
@@ -67,7 +75,8 @@ import java.util.zip.ZipFile;
  */
 public final class ModdingToolkit {
 
-    public static final String[] IDS = {"iap", "bool", "ads", "spoof", "template"};
+    public static final String[] IDS = {"iap", "bool", "ads", "spoof", "template",
+            "signature", "lvl", "anticheat", "emulator", "version", "debug", "secure", "cloner"};
     public static final String[] TEMPLATES = {"god", "ammo", "coins", "health", "damage"};
 
     private static final String[] BILLING_PREFIXES = {
@@ -100,6 +109,38 @@ public final class ModdingToolkit {
             "getAndroidId", "getDeviceId", "getImei", "getMeid", "getMacAddress",
             "getSerial", "getAdvertisingId", "getSubscriberId", "getSimSerialNumber"
     };
+
+    private static final String[] SIGNATURE_METHODS = {
+            "checkSignature", "checkSignatures", "verifySignature", "verifySignatures",
+            "isSignatureValid", "validateSignature", "isSignedCorrectly", "checkApkSignature"
+    };
+    private static final String[] LVL_METHODS = {
+            "allow", "checkLicense", "isLicensed", "isLicenseValid", "verifyLicense",
+            "checkLicensePermission", "isLicensingValid", "validateLicense"
+    };
+    private static final String[] NEGATIVE_CHECK_METHODS = {
+            "isRooted", "isDeviceRooted", "isEmulator", "isEmulatorDevice", "isDebuggerConnected",
+            "isTampered", "isHooked", "isXposedInstalled", "isDebug", "isDebuggable"
+    };
+    private static final String[] POSITIVE_CHECK_METHODS = {
+            "isSafetyNetPassed", "isIntegrityValid", "isVerified", "attest", "isSecure",
+            "passesSafetyNet", "isGenuine", "isOriginal"
+    };
+    private static final String[] EMULATOR_METHODS = {
+            "isEmulator", "isEmulatorDevice", "detectEmulator", "isRunningOnEmulator",
+            "isRunningOnEmulatorDevice", "isEmu"
+    };
+    private static final String[] VERSION_METHODS = {
+            "getVersionCode", "getLongVersionCode", "getAppVersionCode"
+    };
+    private static final String[] UPDATE_BOOLEAN_METHODS = {
+            "isUpdateRequired", "isUpdateAvailable", "isForceUpdate", "needsUpdate",
+            "isUpdateNeeded", "mustUpdate"
+    };
+    private static final String[] DEBUG_METHODS = {
+            "isDebug", "isDebugBuild", "isDebuggable", "isDebugMode", "isDebugEnabled",
+            "isDeveloperMode"
+    };
     private static final Pattern KEYWORD = Pattern.compile(
             "(?i)(coin|gem|gold|cash|diamond|credit|token|money|balance|buck)");
     private static final Pattern PREF_INT = Pattern.compile(
@@ -119,12 +160,30 @@ public final class ModdingToolkit {
         File dir = outDir(ctx, out);
         try {
             if (apk == null || !apk.isFile()) throw new IOException("APK not found");
-            if ("iap".equals(id)) return iapBypass(ctx, apk, dir);
-            if ("bool".equals(id)) return booleanPatcher(ctx, apk, dir);
-            if ("ads".equals(id)) return adNuke(ctx, apk, dir);
-            if ("spoof".equals(id)) return deviceSpoofer(ctx, apk, dir);
-            if ("template".equals(id)) return templates(ctx, apk, arg, template, dir);
-            throw new IOException("Unknown modding engine: " + id);
+            PatchSafety.Backup backup = null;
+            if (ctx != null && Prefs.patchAutoBackup()) {
+                backup = PatchSafety.createBackup(apk, PatchSafety.backupDir(ctx), id);
+                Log.i("ModdingToolkit", "Safety backup: " + backup.file.getAbsolutePath());
+            }
+            String report;
+            if ("iap".equals(id)) report = iapBypass(ctx, apk, dir);
+            else if ("bool".equals(id)) report = booleanPatcher(ctx, apk, dir);
+            else if ("ads".equals(id)) report = adNuke(ctx, apk, dir);
+            else if ("spoof".equals(id)) report = deviceSpoofer(ctx, apk, dir);
+            else if ("template".equals(id)) report = templates(ctx, apk, arg, template, dir);
+            else if ("signature".equals(id)) report = ruleEngine(ctx, apk, dir, "SIGNATURE KILLER", signatureRule());
+            else if ("lvl".equals(id)) report = ruleEngine(ctx, apk, dir, "LICENSE (LVL) BYPASS", lvlRule());
+            else if ("anticheat".equals(id)) report = ruleEngine(ctx, apk, dir, "OFFLINE ANTI-CHEAT / SAFETYNET NOP", anticheatRule());
+            else if ("emulator".equals(id)) report = ruleEngine(ctx, apk, dir, "EMULATOR BYPASS", emulatorRule());
+            else if ("version".equals(id)) report = ruleEngine(ctx, apk, dir, "FORCE UPDATE BYPASS", versionRule());
+            else if ("debug".equals(id)) report = debugPatcher(ctx, apk, dir);
+            else if ("secure".equals(id)) report = ruleEngine(ctx, apk, dir, "SCREENSHOT (FLAG_SECURE) BYPASS", secureRule());
+            else if ("clone".equals(id) || "cloner".equals(id)) report = PremiumToolkit.cloner(apk, dir);
+            else throw new IOException("Unknown modding engine: " + id);
+            String dryRun = ("clone".equals(id) || "cloner".equals(id))
+                    ? "not needed (manifest-only patch)" : "passed before signing";
+            return (backup == null ? "" : "Safety backup: " + backup.file.getAbsolutePath() + "\n"
+                    + "Dry run:   " + dryRun + "\n\n") + report;
         } catch (Throwable t) {
             Log.e("ModdingToolkit", "[" + id + "] failed", t);
             return "Modding engine failed: " + t;
@@ -137,23 +196,7 @@ public final class ModdingToolkit {
 
     static String iapBypass(Context ctx, File apk, File out) throws Exception {
         Transform t = new Transform(ctx, out);
-        t.scan(apk, new ClassRule() {
-            @Override
-            public boolean applies(String type) {
-                return startsWithAny(type, BILLING_PREFIXES);
-            }
-
-            @Override
-            public Replacement match(ClassDef cls, Method method) {
-                if (method.getImplementation() == null) return null;
-                if (!contains(BILLING_METHODS, method.getName())) return null;
-                Replacement r = earlyReturn(method);
-                if (r != null) {
-                    r.label = sdkName(cls.getType()) + " · " + method.getName();
-                }
-                return r;
-            }
-        });
+        t.scan(apk, iapRule());
         File output = t.methodsPatched == 0 ? null : t.output;
         StringBuilder sb = new StringBuilder();
         sb.append("DEEP IAP BYPASS SCANNER\n========================\n\n");
@@ -184,24 +227,7 @@ public final class ModdingToolkit {
 
     static String booleanPatcher(Context ctx, File apk, File out) throws Exception {
         Transform t = new Transform(ctx, out);
-        t.scan(apk, new ClassRule() {
-            @Override
-            public boolean applies(String type) {
-                return !type.startsWith("Landroid/") && !type.startsWith("Ljava/")
-                        && !type.startsWith("Lkotlin/") && !type.startsWith("Lkotlinx/")
-                        && !type.startsWith("Lcom/google/gson/");
-            }
-
-            @Override
-            public Replacement match(ClassDef cls, Method method) {
-                if (!"Z".equals(method.getReturnType())) return null;
-                if (method.getImplementation() == null) return null;
-                if (!contains(PREMIUM_METHODS, method.getName())) return null;
-                Replacement r = Replacement.value(true);
-                r.label = cls.getType() + "->" + method.getName();
-                return r;
-            }
-        });
+        t.scan(apk, booleanRule());
         File output = t.methodsPatched == 0 ? null : t.output;
         StringBuilder sb = new StringBuilder();
         sb.append("PREMIUM / PRO BOOLEAN AUTO-PATCHER\n==================================\n\n");
@@ -230,22 +256,7 @@ public final class ModdingToolkit {
 
     static String adNuke(Context ctx, File apk, File out) throws Exception {
         Transform t = new Transform(ctx, out);
-        t.scan(apk, new ClassRule() {
-            @Override
-            public boolean applies(String type) {
-                return startsWithAny(type, AD_PREFIXES);
-            }
-
-            @Override
-            public Replacement match(ClassDef cls, Method method) {
-                if (method.getImplementation() == null) return null;
-                if (!contains(AD_METHODS, method.getName())) return null;
-                if (!"V".equals(method.getReturnType())) return null;
-                Replacement r = Replacement.voidReturn();
-                r.label = sdkName(cls.getType()) + " · " + method.getName();
-                return r;
-            }
-        });
+        t.scan(apk, adRule());
         File output = t.methodsPatched == 0 ? null : t.output;
         StringBuilder sb = new StringBuilder();
         sb.append("AD & ANALYTICS NUKE\n===================\n\n");
@@ -273,8 +284,98 @@ public final class ModdingToolkit {
 
     static String deviceSpoofer(Context ctx, File apk, File out) throws Exception {
         Transform t = new Transform(ctx, out);
+        t.scan(apk, spoofRule());
+        File output = t.methodsPatched == 0 ? null : t.output;
+        StringBuilder sb = new StringBuilder();
+        sb.append("DEVICE & ANTI-BAN SPOOFER\n=========================\n\n");
+        sb.append("Input:          ").append(apk.getName()).append('\n');
+        sb.append("Classes read:   ").append(t.classesRead).append('\n');
+        sb.append("Getters patched:").append(' ').append(t.methodsPatched).append('\n');
+        sb.append("Classes changed:").append(' ').append(t.classesChanged).append('\n');
+        sb.append("Output:         ").append(output == null ? "none (input unchanged)" : output.getAbsolutePath()).append('\n');
+        sb.append("Signing:        ").append(t.signature).append("\n\n");
+        if (t.methodsPatched == 0) {
+            sb.append("No app-level Android ID, IMEI, serial or MAC getter was found.\n");
+        } else {
+            sb.append("New values:\n");
+            for (String label : t.labels) sb.append("  · ").append(label).append('\n');
+            sb.append("\nOnly methods defined inside the APK are rewritten. System services,\n");
+            sb.append("native SDKs and hardware values are not changed.\n");
+        }
+        Log.i("ModdingToolkit", "Device spoofer: " + t.methodsPatched + " getter(s)"
+                + (output == null ? "" : ", " + output.getName()));
+        return sb.toString();
+    }
+
+    /* ------------------------------------------------------------------ */
+    /* 5. Free one-click patch rules                                      */
+    /* ------------------------------------------------------------------ */
+
+    /** Google/Unity/Amazon purchase callbacks. */
+    static ClassRule iapRule() {
+        return new ClassRule() {
+            @Override
+            public boolean applies(String type) {
+                return startsWithAny(type, BILLING_PREFIXES);
+            }
+
+            @Override
+            public Replacement match(ClassDef cls, Method method) {
+                if (method.getImplementation() == null) return null;
+                if (!contains(BILLING_METHODS, method.getName())) return null;
+                Replacement r = earlyReturn(method);
+                if (r != null) r.label = sdkName(cls.getType()) + " · " + method.getName();
+                return r;
+            }
+        };
+    }
+
+    /** isPremium / isPro / isVip style boolean getters. */
+    static ClassRule booleanRule() {
+        return new ClassRule() {
+            @Override
+            public boolean applies(String type) {
+                return !type.startsWith("Landroid/") && !type.startsWith("Ljava/")
+                        && !type.startsWith("Lkotlin/") && !type.startsWith("Lkotlinx/")
+                        && !type.startsWith("Lcom/google/gson/");
+            }
+
+            @Override
+            public Replacement match(ClassDef cls, Method method) {
+                if (!"Z".equals(method.getReturnType())) return null;
+                if (method.getImplementation() == null) return null;
+                if (!contains(PREMIUM_METHODS, method.getName())) return null;
+                Replacement r = Replacement.value(true);
+                r.label = cls.getType() + "->" + method.getName();
+                return r;
+            }
+        };
+    }
+
+    /** AdMob / Facebook / Unity Ads / analytics load and track methods. */
+    static ClassRule adRule() {
+        return new ClassRule() {
+            @Override
+            public boolean applies(String type) {
+                return startsWithAny(type, AD_PREFIXES);
+            }
+
+            @Override
+            public Replacement match(ClassDef cls, Method method) {
+                if (method.getImplementation() == null) return null;
+                if (!contains(AD_METHODS, method.getName())) return null;
+                if (!"V".equals(method.getReturnType())) return null;
+                Replacement r = Replacement.voidReturn();
+                r.label = sdkName(cls.getType()) + " · " + method.getName();
+                return r;
+            }
+        };
+    }
+
+    /** App-level device identifiers. */
+    static ClassRule spoofRule() {
         final Map<String, String> generated = new LinkedHashMap<>();
-        t.scan(apk, new ClassRule() {
+        return new ClassRule() {
             @Override
             public boolean applies(String type) {
                 return !type.startsWith("Landroid/") && !type.startsWith("Ljava/")
@@ -295,26 +396,221 @@ public final class ModdingToolkit {
                 r.label = cls.getType() + "->" + method.getName() + " = " + value;
                 return r;
             }
-        });
+        };
+    }
+
+    /** Signature verification helpers. */
+    static ClassRule signatureRule() {
+        return new ClassRule() {
+            @Override
+            public boolean applies(String type) {
+                return appClass(type);
+            }
+
+            @Override
+            public Replacement match(ClassDef cls, Method method) {
+                if (!"Z".equals(method.getReturnType()) || method.getImplementation() == null) {
+                    return null;
+                }
+                if (!contains(SIGNATURE_METHODS, method.getName())) return null;
+                Replacement r = Replacement.value(true);
+                r.label = cls.getType() + "->" + method.getName();
+                return r;
+            }
+        };
+    }
+
+    /** Licensing Verification Library (LVL) allow()/checkLicense(). */
+    static ClassRule lvlRule() {
+        return new ClassRule() {
+            @Override
+            public boolean applies(String type) {
+                return appClass(type);
+            }
+
+            @Override
+            public Replacement match(ClassDef cls, Method method) {
+                if (!"Z".equals(method.getReturnType()) || method.getImplementation() == null) {
+                    return null;
+                }
+                if (!contains(LVL_METHODS, method.getName())) return null;
+                Replacement r = Replacement.value(true);
+                r.label = cls.getType() + "->" + method.getName();
+                return r;
+            }
+        };
+    }
+
+    /** Local SafetyNet / integrity / root / debugger checks. */
+    static ClassRule anticheatRule() {
+        return new ClassRule() {
+            @Override
+            public boolean applies(String type) {
+                if (!appClass(type)) return false;
+                String lower = type.toLowerCase(Locale.US);
+                return lower.contains("safetynet") || lower.contains("integrity")
+                        || lower.contains("attestation") || lower.contains("anticheat")
+                        || lower.contains("rootbeer") || lower.contains("securitycheck");
+            }
+
+            @Override
+            public Replacement match(ClassDef cls, Method method) {
+                if (!"Z".equals(method.getReturnType()) || method.getImplementation() == null) {
+                    return null;
+                }
+                boolean negative = contains(NEGATIVE_CHECK_METHODS, method.getName());
+                boolean positive = contains(POSITIVE_CHECK_METHODS, method.getName());
+                if (!negative && !positive) return null;
+                Replacement r = Replacement.value(!negative);
+                r.label = cls.getType() + "->" + method.getName() + " = " + (negative ? "false" : "true");
+                return r;
+            }
+        };
+    }
+
+    /** isEmulator() and similar local emulator detectors. */
+    static ClassRule emulatorRule() {
+        return new ClassRule() {
+            @Override
+            public boolean applies(String type) {
+                return appClass(type);
+            }
+
+            @Override
+            public Replacement match(ClassDef cls, Method method) {
+                if (!"Z".equals(method.getReturnType()) || method.getImplementation() == null) {
+                    return null;
+                }
+                if (!contains(EMULATOR_METHODS, method.getName())) return null;
+                Replacement r = Replacement.value(false);
+                r.label = cls.getType() + "->" + method.getName() + " = false";
+                return r;
+            }
+        };
+    }
+
+    /** Force-update version checks. */
+    static ClassRule versionRule() {
+        return new ClassRule() {
+            @Override
+            public boolean applies(String type) {
+                return appClass(type);
+            }
+
+            @Override
+            public Replacement match(ClassDef cls, Method method) {
+                if (method.getImplementation() == null) return null;
+                String ret = method.getReturnType();
+                if ("I".equals(ret) && contains(VERSION_METHODS, method.getName())) {
+                    Replacement r = Replacement.value(999999999L);
+                    r.label = cls.getType() + "->" + method.getName() + " = 999999999";
+                    return r;
+                }
+                if ("Z".equals(ret) && contains(UPDATE_BOOLEAN_METHODS, method.getName())) {
+                    Replacement r = Replacement.value(false);
+                    r.label = cls.getType() + "->" + method.getName() + " = false";
+                    return r;
+                }
+                return null;
+            }
+        };
+    }
+
+    /** Debug flags and hidden debug menus. */
+    static ClassRule debugRule() {
+        return new ClassRule() {
+            @Override
+            public boolean applies(String type) {
+                return appClass(type);
+            }
+
+            @Override
+            public Replacement match(ClassDef cls, Method method) {
+                if (!"Z".equals(method.getReturnType()) || method.getImplementation() == null) {
+                    return null;
+                }
+                if (!contains(DEBUG_METHODS, method.getName())) return null;
+                Replacement r = Replacement.value(true);
+                r.label = cls.getType() + "->" + method.getName() + " = true";
+                return r;
+            }
+        };
+    }
+
+    /** App-level FLAG_SECURE wrappers such as window.addFlags(). */
+    static ClassRule secureRule() {
+        return new ClassRule() {
+            @Override
+            public boolean applies(String type) {
+                return appClass(type);
+            }
+
+            @Override
+            public Replacement match(ClassDef cls, Method method) {
+                if (!"V".equals(method.getReturnType()) || method.getImplementation() == null) {
+                    return null;
+                }
+                if (!("setFlags".equals(method.getName())
+                        || "addFlags".equals(method.getName()))) return null;
+                if (method.getParameters().size() != 1
+                        || !"I".equals(method.getParameters().get(0).getType())) return null;
+                Replacement r = Replacement.voidReturn();
+                r.label = cls.getType() + "->" + method.getName() + "(I)V";
+                return r;
+            }
+        };
+    }
+
+    /** Runs a rule and writes a common report. */
+    static String ruleEngine(Context ctx, File apk, File out, String title, ClassRule rule)
+            throws Exception {
+        Transform t = new Transform(ctx, out);
+        t.scan(apk, rule);
         File output = t.methodsPatched == 0 ? null : t.output;
         StringBuilder sb = new StringBuilder();
-        sb.append("DEVICE & ANTI-BAN SPOOFER\n=========================\n\n");
+        sb.append(title).append("\n").append(repeat('=', title.length())).append("\n\n");
         sb.append("Input:          ").append(apk.getName()).append('\n');
         sb.append("Classes read:   ").append(t.classesRead).append('\n');
-        sb.append("Getters patched:").append(' ').append(t.methodsPatched).append('\n');
+        sb.append("Methods patched:").append(' ').append(t.methodsPatched).append('\n');
         sb.append("Classes changed:").append(' ').append(t.classesChanged).append('\n');
-        sb.append("Output:         ").append(output == null ? "none (input unchanged)" : output.getAbsolutePath()).append('\n');
+        sb.append("Output:         ").append(output == null
+                ? "none (input unchanged)" : output.getAbsolutePath()).append('\n');
         sb.append("Signing:        ").append(t.signature).append("\n\n");
         if (t.methodsPatched == 0) {
-            sb.append("No app-level Android ID, IMEI, serial or MAC getter was found.\n");
+            sb.append("No matching method was found. The APK was not changed.\n");
         } else {
-            sb.append("New values:\n");
+            sb.append("Matched methods:\n");
             for (String label : t.labels) sb.append("  · ").append(label).append('\n');
-            sb.append("\nOnly methods defined inside the APK are rewritten. System services,\n");
-            sb.append("native SDKs and hardware values are not changed.\n");
+            sb.append("\nOnly methods defined inside the APK were rewritten. Server-side\n");
+            sb.append("checks, native code and hardware values are not modified.\n");
         }
-        Log.i("ModdingToolkit", "Device spoofer: " + t.methodsPatched + " getter(s)"
+        Log.i("ModdingToolkit", title + ": " + t.methodsPatched + " method(s)"
                 + (output == null ? "" : ", " + output.getName()));
+        return sb.toString();
+    }
+
+    /** The debug engine also flips android:debuggable in the binary manifest. */
+    static String debugPatcher(Context ctx, File apk, File out) throws Exception {
+        Transform t = new Transform(ctx, out);
+        t.patchDebuggable = true;
+        t.forceRepackage = true;
+        t.scan(apk, debugRule());
+        StringBuilder sb = new StringBuilder();
+        sb.append("DEBUG MENU ENABLER\n===================\n\n");
+        sb.append("Input:          ").append(apk.getName()).append('\n');
+        sb.append("Debug getters:  ").append(t.methodsPatched).append('\n');
+        sb.append("Manifest:       android:debuggable=true (when present)\n");
+        sb.append("Output:         ").append(t.output == null
+                ? "none (input unchanged)" : t.output.getAbsolutePath()).append('\n');
+        sb.append("Signing:        ").append(t.signature).append("\n\n");
+        if (t.methodsPatched == 0) {
+            sb.append("No isDebug style getter was found; only the manifest flag was checked.\n");
+        } else {
+            for (String label : t.labels) sb.append("  · ").append(label).append('\n');
+        }
+        sb.append("\nDebugging exposes data to anyone holding the APK. Use it on builds\n");
+        sb.append("you own, and keep the original backup.\n");
+        Log.i("ModdingToolkit", "Debug patcher: " + t.methodsPatched + " getter(s)");
         return sb.toString();
     }
 
@@ -432,6 +728,12 @@ public final class ModdingToolkit {
         }
         if (byEntry.isEmpty()) return "No currency value was changed.";
 
+        PatchSafety.Backup backup = null;
+        if (ctx != null && Prefs.patchAutoBackup()) {
+            backup = PatchSafety.createBackup(apk, PatchSafety.backupDir(ctx), "currency");
+            Log.i("ModdingToolkit", "Safety backup: " + backup.file.getAbsolutePath());
+        }
+
         ZipFile zip = new ZipFile(apk);
         try {
             for (Map.Entry<String, List<CurrencyHit>> group : byEntry.entrySet()) {
@@ -471,6 +773,9 @@ public final class ModdingToolkit {
         if (!result.success) throw new IOException(result.error);
         StringBuilder sb = new StringBuilder();
         sb.append("GAME CURRENCY INJECTOR\n======================\n\n");
+        if (backup != null) {
+            sb.append("Backup:    ").append(backup.file.getAbsolutePath()).append('\n');
+        }
         sb.append("Input:     ").append(apk.getName()).append('\n');
         sb.append("Values:    ").append(changed).append('\n');
         sb.append("Files:     ").append(changedEntries.size()).append('\n');
@@ -535,6 +840,11 @@ public final class ModdingToolkit {
         String targetMethod = "";
         Map<String, byte[]> lastReplacements = new LinkedHashMap<>();
         final Set<String> labels = new TreeSet<>();
+        /** 5.7.0 - preview mode never writes or signs anything. */
+        boolean collectOnly;
+        boolean patchDebuggable;
+        boolean forceRepackage;
+        final List<String> previewLines = new ArrayList<>();
 
         Transform(Context context, File work) {
             this.context = context;
@@ -543,7 +853,7 @@ public final class ModdingToolkit {
 
         void scan(File apk, ClassRule rule) throws IOException {
             Map<String, byte[]> replacements = rewrite(apk, rule);
-            if (!replacements.isEmpty()) {
+            if (!replacements.isEmpty() || forceRepackage) {
                 lastReplacements = replacements;
                 output = repackage(apk, "mod", replacements);
             }
@@ -570,7 +880,14 @@ public final class ModdingToolkit {
                         if (r == null) {
                             direct.add(method);
                         } else {
-                            direct.add(replace(method, r));
+                            if (collectOnly) {
+                                direct.add(method);
+                                if (previewLines.size() < 240) {
+                                    previewLines.add(diffFor(method, r));
+                                }
+                            } else {
+                                direct.add(replace(method, r));
+                            }
                             methodsPatched++;
                             labels.add(r.label);
                             changed = true;
@@ -581,21 +898,28 @@ public final class ModdingToolkit {
                         if (r == null) {
                             virtual.add(method);
                         } else {
-                            virtual.add(replace(method, r));
+                            if (collectOnly) {
+                                virtual.add(method);
+                                if (previewLines.size() < 240) {
+                                    previewLines.add(diffFor(method, r));
+                                }
+                            } else {
+                                virtual.add(replace(method, r));
+                            }
                             methodsPatched++;
                             labels.add(r.label);
                             changed = true;
                         }
                     }
                     if (changed) {
-                        classes.add(immutableClass(cls, direct, virtual));
+                        classes.add(collectOnly ? cls : immutableClass(cls, direct, virtual));
                         classesChanged++;
                         changedDex = true;
                     } else {
                         classes.add(cls);
                     }
                 }
-                if (changedDex) {
+                if (changedDex && !collectOnly) {
                     replacements.put(dex.name, writeDex(classes, file.getOpcodes(), work));
                 }
             }
@@ -648,15 +972,59 @@ public final class ModdingToolkit {
             output = repackage(apk, "template", replacements);
         }
 
+        /** Finds the template target and its new method without writing. */
+        void previewTemplate(File apk, String requestedClass, String template) throws IOException {
+            String requested = normalizeType(requestedClass);
+            for (DexEntry dex : dexEntries(apk, work)) {
+                DexBackedDexFile file = DexFileFactory.loadDexFile(dex.file, null);
+                for (ClassDef cls : file.getClasses()) {
+                    classesRead++;
+                    if (requested.length() > 0 && !requested.equals(cls.getType())) continue;
+                    if (requested.length() == 0 && !templateCandidate(cls)) continue;
+                    TemplateMethod added = buildTemplate(cls.getType(), template);
+                    targetClass = cls.getType();
+                    targetMethod = added.method.getName() + "(" + paramTypes(added.method) + ")";
+                    String type = added.method.getReturnType();
+                    String body;
+                    if ("damage".equals(template)) {
+                        body = "    return-void";
+                    } else if ("god".equals(template)) {
+                        body = "    const/4 v0, 0x1\n    return v0";
+                    } else if ("coins".equals(template)) {
+                        body = "    const v0, 0xF423F\n    return v0";
+                    } else {
+                        body = "    const/16 v0, 0x270F\n    return v0";
+                    }
+                    previewLines.add(".class " + targetClass + "\n"
+                            + "+ .method public static " + added.method.getName() + "("
+                            + paramTypes(added.method) + ")" + type + "\n"
+                            + "+ .locals 1\n" + body + "\n+ .end method\n");
+                    methodsPatched = 1;
+                    classesChanged = 1;
+                    return;
+                }
+            }
+            throw new IOException("Target class not found: "
+                    + (requested.length() == 0 ? "auto-detect" : requested));
+        }
+
         File repackage(File apk, String prefix) throws IOException {
             return repackage(apk, prefix, lastReplacements);
         }
 
         File repackage(File apk, String prefix, Map<String, byte[]> replacements)
                 throws IOException {
+            // 5.7.0 - dry run: every rewritten DEX is parsed again before the
+            // archive is signed, so a malformed method never reaches the device.
+            for (Map.Entry<String, byte[]> entry : replacements.entrySet()) {
+                if (entry.getKey().matches("classes[0-9]*\\.dex")) {
+                    PatchSafety.verifyDex(entry.getValue(), work);
+                }
+            }
             File target = new File(work, prefix + "-" + System.currentTimeMillis() + ".apk");
             Repackager.Options o = options(context);
             o.replacements.putAll(replacements);
+            o.patchDebuggable = patchDebuggable;
             Repackager.Result result = Repackager.run(apk, target, o, null);
             if (!result.success) throw new IOException(result.error);
             signature = result.signature;
@@ -853,6 +1221,19 @@ public final class ModdingToolkit {
         return type.endsWith("Player;") || type.endsWith("Game;") || type.endsWith("Character;");
     }
 
+    /** True for classes that are not part of the platform/framework itself. */
+    static boolean appClass(String type) {
+        return type != null && !type.startsWith("Landroid/") && !type.startsWith("Ljava/")
+                && !type.startsWith("Ljavax/") && !type.startsWith("Lkotlin/")
+                && !type.startsWith("Lkotlinx/") && !type.startsWith("Lcom/google/gson/");
+    }
+
+    static String repeat(char c, int count) {
+        StringBuilder sb = new StringBuilder(count);
+        for (int i = 0; i < count; i++) sb.append(c);
+        return sb.toString();
+    }
+
     static String normalizeType(String value) {
         if (value == null) return "";
         String text = value.trim();
@@ -982,6 +1363,201 @@ public final class ModdingToolkit {
 
     static String escape(String value) {
         return value.replace("\"", "\"\"");
+    }
+
+    /* ------------------------------------------------------------------ */
+    /* Pre-patch preview                                                  */
+    /* ------------------------------------------------------------------ */
+
+    /** Result of a read-only scan shown before an engine is allowed to run. */
+    public static final class Preview {
+        public final String toolId;
+        public final String targetClass;
+        public final int methods;
+        public final int classes;
+        public final boolean found;
+        public final String text;
+
+        Preview(String toolId, String targetClass, int methods, int classes,
+                boolean found, String text) {
+            this.toolId = toolId;
+            this.targetClass = targetClass;
+            this.methods = methods;
+            this.classes = classes;
+            this.found = found;
+            this.text = text;
+        }
+    }
+
+    /** Returns the exact methods and replacement instructions for a patch. */
+    public static Preview preview(Context ctx, String id, File apk, String arg,
+                                  String template) {
+        File work = outDir(ctx, null);
+        try {
+            if (apk == null || !apk.isFile()) throw new IOException("APK not found");
+            if ("clone".equals(id) || "cloner".equals(id)) {
+                String pkg = packageName(apk);
+                String clone = PremiumToolkit.clonePackage(pkg);
+                String text = "App cloner\n===========\n\n"
+                        + "Original package: " + pkg + "\n"
+                        + "Clone package:    " + clone + "\n"
+                        + "Manifest entry:   AndroidManifest.xml\n\n"
+                        + "The binary manifest package string is replaced in place;\n"
+                        + "the rest of the APK is copied byte-for-byte and re-signed.\n";
+                return new Preview(id, pkg, 1, 1, !pkg.isEmpty() && !pkg.equals(clone), text);
+            }
+            if ("template".equals(id)) {
+                Transform t = new Transform(ctx, work);
+                t.collectOnly = true;
+                t.previewTemplate(apk, arg, template == null ? "god" : template);
+                String text = "Template: " + (template == null ? "god" : template)
+                        + "\nTarget:   " + t.targetClass + "\nMethod:   " + t.targetMethod
+                        + "\n\n" + joinLines(t.previewLines);
+                return new Preview(id, t.targetClass, t.methodsPatched, t.classesChanged,
+                        true, text);
+            }
+            ClassRule rule = ruleFor(id);
+            if (rule == null) throw new IOException("Unknown modding engine: " + id);
+            Transform t = new Transform(ctx, work);
+            t.collectOnly = true;
+            t.rewrite(apk, rule);
+            StringBuilder sb = new StringBuilder();
+            sb.append("Engine:   ").append(id).append('\n');
+            sb.append("Input:    ").append(apk.getName()).append('\n');
+            sb.append("Matches:  ").append(t.methodsPatched).append(" method(s) in ")
+                    .append(t.classesChanged).append(" class(es)\n\n");
+            if (t.previewLines.isEmpty()) {
+                sb.append("No matching getter was found. ");
+                if (!"debug".equals(id)) sb.append("The APK will not be changed.\n");
+            } else {
+                sb.append(joinLines(t.previewLines));
+                if (t.methodsPatched > t.previewLines.size()) {
+                    sb.append("\n… ").append(t.methodsPatched - t.previewLines.size())
+                            .append(" more match(es) not shown.\n");
+                }
+            }
+            if ("debug".equals(id)) {
+                sb.append("\nManifest: android:debuggable is flipped to true when the\n");
+                sb.append("attribute exists in AndroidManifest.xml.\n");
+            }
+            return new Preview(id, "", t.methodsPatched, t.classesChanged,
+                    t.methodsPatched > 0 || "debug".equals(id), sb.toString());
+        } catch (Throwable t) {
+            Log.e("ModdingToolkit", "Preview [" + id + "] failed", t);
+            return new Preview(id, "", 0, 0, false,
+                    "Preview failed: " + t);
+        }
+    }
+
+    static ClassRule ruleFor(String id) {
+        if ("iap".equals(id)) return iapRule();
+        if ("bool".equals(id)) return booleanRule();
+        if ("ads".equals(id)) return adRule();
+        if ("spoof".equals(id)) return spoofRule();
+        if ("signature".equals(id)) return signatureRule();
+        if ("lvl".equals(id)) return lvlRule();
+        if ("anticheat".equals(id)) return anticheatRule();
+        if ("emulator".equals(id)) return emulatorRule();
+        if ("version".equals(id)) return versionRule();
+        if ("debug".equals(id)) return debugRule();
+        if ("secure".equals(id)) return secureRule();
+        return null;
+    }
+
+    static String joinLines(List<String> lines) {
+        StringBuilder sb = new StringBuilder();
+        for (String line : lines) sb.append(line).append('\n');
+        return sb.toString();
+    }
+
+    static String diffFor(Method method, Replacement replacement) {
+        return "--- " + method.getDefiningClass() + "->" + method.getName()
+                + "(" + paramTypes(method) + ")" + method.getReturnType() + "\n"
+                + methodSnippet(method) + "\n+++ patched\n"
+                + replacementSnippet(replacement) + "\n";
+    }
+
+    /** A short, readable Smali view of the original method. */
+    static String methodSnippet(Method method) {
+        StringBuilder sb = new StringBuilder();
+        int registers = method.getImplementation() == null
+                ? 0 : method.getImplementation().getRegisterCount();
+        sb.append("    .locals ").append(Math.max(0, registers)).append('\n');
+        if (method.getImplementation() != null) {
+            int count = 0;
+            for (Instruction instruction : method.getImplementation().getInstructions()) {
+                if (count++ >= 8) {
+                    sb.append("    # … more instructions\n");
+                    break;
+                }
+                sb.append("    ").append(formatInstruction(instruction)).append('\n');
+            }
+        }
+        return sb.toString().trim();
+    }
+
+    /** A short, readable Smali view of the replacement body. */
+    static String replacementSnippet(Replacement replacement) {
+        if (replacement.kind == 2) return "    .locals 0\n    return-void";
+        if (replacement.kind == 3) {
+            return "    .locals 1\n    const-string v0, \"" + replacement.text
+                    + "\"\n    return-object v0";
+        }
+        String value = Long.toString(replacement.number);
+        if (replacement.number >= -8 && replacement.number <= 7) {
+            return "    .locals 1\n    const/4 v0, 0x" + Long.toHexString(replacement.number)
+                    + "\n    return v0";
+        }
+        if (replacement.number >= Short.MIN_VALUE && replacement.number <= Short.MAX_VALUE) {
+            return "    .locals 1\n    const/16 v0, 0x" + Long.toHexString(replacement.number)
+                    + "\n    return v0";
+        }
+        return "    .locals 1\n    const v0, 0x" + Long.toHexString(replacement.number)
+                + "\n    return v0";
+    }
+
+    static String formatInstruction(Instruction instruction) {
+        String opcode = instruction.getOpcode().name;
+        StringBuilder sb = new StringBuilder(opcode);
+        if (instruction instanceof ThreeRegisterInstruction) {
+            ThreeRegisterInstruction r = (ThreeRegisterInstruction) instruction;
+            sb.append(" v").append(r.getRegisterA()).append(", v").append(r.getRegisterB())
+                    .append(", v").append(r.getRegisterC());
+        } else if (instruction instanceof TwoRegisterInstruction) {
+            TwoRegisterInstruction r = (TwoRegisterInstruction) instruction;
+            sb.append(" v").append(r.getRegisterA()).append(", v").append(r.getRegisterB());
+        } else if (instruction instanceof OneRegisterInstruction) {
+            sb.append(" v").append(((OneRegisterInstruction) instruction).getRegisterA());
+        }
+        if (instruction instanceof WideLiteralInstruction) {
+            sb.append(", 0x").append(Long.toHexString(
+                    ((WideLiteralInstruction) instruction).getWideLiteral()));
+        } else if (instruction instanceof NarrowLiteralInstruction) {
+            sb.append(", 0x").append(Long.toHexString(
+                    ((NarrowLiteralInstruction) instruction).getNarrowLiteral() & 0xffffffffL));
+        }
+        if (instruction instanceof ReferenceInstruction) {
+            Object reference = ((ReferenceInstruction) instruction).getReference();
+            if (reference != null) sb.append(", ").append(reference);
+        }
+        return sb.toString();
+    }
+
+    static String packageName(File apk) {
+        try {
+            ZipFile zip = new ZipFile(apk);
+            try {
+                ZipEntry entry = zip.getEntry("AndroidManifest.xml");
+                if (entry == null) return "";
+                String text = BinaryXml.decode(readStream(zip.getInputStream(entry)));
+                Matcher m = Pattern.compile("package=\"([^\"]+)\"").matcher(text);
+                return m.find() ? m.group(1) : "";
+            } finally {
+                zip.close();
+            }
+        } catch (Throwable ignored) {
+            return "";
+        }
     }
 
     /* ------------------------------------------------------------------ */

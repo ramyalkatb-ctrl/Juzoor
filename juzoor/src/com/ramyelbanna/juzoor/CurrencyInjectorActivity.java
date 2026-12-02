@@ -132,12 +132,8 @@ public class CurrencyInjectorActivity extends BaseActivity {
             toast(getString(R.string.modding_tool_no_file));
             return;
         }
-        final String feature = getString(R.string.curr_title);
-        LicenseGate.require(this, feature, new Runnable() {
-            @Override
-            public void run() {
-                scanned = false;
-                status.setText(getString(R.string.curr_scanning));
+        scanned = false;
+        status.setText(getString(R.string.curr_scanning));
                 Log.i("Currency", "Scanning " + input.getName());
                 new Thread(new Runnable() {
                     @Override
@@ -178,8 +174,6 @@ public class CurrencyInjectorActivity extends BaseActivity {
                         });
                     }
                 }, "juzoor-currency-scan").start();
-            }
-        });
     }
 
     private void renderHits() {
@@ -252,11 +246,7 @@ public class CurrencyInjectorActivity extends BaseActivity {
             toast(getString(R.string.curr_no_changes));
             return;
         }
-        final String feature = getString(R.string.curr_title);
-        LicenseGate.require(this, feature, new Runnable() {
-            @Override
-            public void run() {
-                status.setText(getString(R.string.curr_apply_running));
+        status.setText(getString(R.string.curr_apply_running));
                 Log.i("Currency", "Applying values and signing");
                 new Thread(new Runnable() {
                     @Override
@@ -303,8 +293,6 @@ public class CurrencyInjectorActivity extends BaseActivity {
                         });
                     }
                 }, "juzoor-currency-apply").start();
-            }
-        });
     }
 
     /** Reads the real write count from the engine report, with a safe fallback. */

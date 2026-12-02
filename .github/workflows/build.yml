@@ -3,7 +3,7 @@ name: Build Juzoor APK
 # Juzoor has two download channels, and both are refreshed on every push:
 #
 #   1. GitHub Releases (primary). The workflow publishes the fixed tag
-#      v5.4.1 and attaches both signed APKs, so /releases/latest always
+#      v5.7.0 and attaches both signed APKs, so /releases/latest always
 #      serves the newest build. This runs on *every* branch push, not only
 #      on main, so the download is live as soon as a branch is pushed and
 #      does not wait for a merge.
@@ -26,8 +26,8 @@ concurrency:
   cancel-in-progress: true
 
 env:
-  VERSION: "5.4.1"
-  RELEASE_TAG: "v5.4.1"
+  VERSION: "5.7.0"
+  RELEASE_TAG: "v5.7.0"
 
 jobs:
   build:
@@ -189,8 +189,8 @@ jobs:
             SHA256SUMS.txt
           if-no-files-found: error
 
-      # The tag is the version itself (v5.4.1), not a build number, so
-      # /releases/latest and /releases/tag/v5.4.1 stay stable. contents: write
+      # The tag is the version itself (v5.7.0), not a build number, so
+      # /releases/latest and /releases/tag/v5.7.0 stay stable. contents: write
       # is granted at the top of the workflow and the action creates the release
       # or updates it in place on every run.
       - name: Publish GitHub Release

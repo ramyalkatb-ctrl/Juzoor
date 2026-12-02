@@ -156,6 +156,10 @@ public class MainActivity extends BaseActivity {
         recentCard();
         stats();
         addHeader(getString(R.string.home_tools));
+        tool(getString(R.string.device_title), getString(R.string.device_short_desc),
+                DeviceScannerActivity.class, getString(R.string.badge_device));
+        tool(getString(R.string.modding_title), getString(R.string.modding_short_desc),
+                ModdingActivity.class, getString(R.string.badge_free_mod));
         tool(getString(R.string.free_tools_title), getString(R.string.free_tools_desc),
                 FreeToolsActivity.class, "FREE");
         tool(getString(R.string.premium_tools_title), getString(R.string.premium_tools_desc),

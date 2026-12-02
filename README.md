@@ -1,17 +1,17 @@
-# جذور — Juzoor 5.4.1
+# جذور — Juzoor 5.7.0
 
 **أصل البذور — أوفلاين 100%. بلا إنترنت. الروت مسموح.**
 **Origin of the Seeds — 100% offline. Root allowed.**
 
 # [⬇️ DOWNLOAD LATEST APK ⬇️](https://github.com/ramyalkatb-ctrl/Juzoor/releases/latest)
 
-[![Download Juzoor](https://img.shields.io/badge/DOWNLOAD_Juzoor_5.4.1-APK-39ff88?style=for-the-badge&logo=android&logoColor=black)](https://github.com/ramyalkatb-ctrl/Juzoor/releases/latest)
+[![Download Juzoor](https://img.shields.io/badge/DOWNLOAD_Juzoor_5.7.0-APK-39ff88?style=for-the-badge&logo=android&logoColor=black)](https://github.com/ramyalkatb-ctrl/Juzoor/releases/latest)
 
 **The APKs are in this repository right now.** These links resolve to the
 branch you are viewing:
 
-[`Juzoor-5.4.1-release.apk`](Juzoor-5.4.1-release.apk) ·
-[`Juzoor-5.4.1-debug.apk`](Juzoor-5.4.1-debug.apk) ·
+[`Juzoor-5.7.0-release.apk`](Juzoor-5.7.0-release.apk) ·
+[`Juzoor-5.7.0-debug.apk`](Juzoor-5.7.0-debug.apk) ·
 [`Juzoor-release.apk`](Juzoor-release.apk) ·
 [`Juzoor-debug.apk`](Juzoor-debug.apk) ·
 [`dist/`](dist/)
@@ -20,14 +20,14 @@ branch you are viewing:
 
 The latest source **with the real `juzoor-release.jks`** is downloadable as one
 ZIP, next to the APKs. Both signing archives contain exactly the keystore that
-signed `Juzoor-5.4.1-release.apk`:
+signed `Juzoor-5.7.0-release.apk`:
 
 | Download | Contents |
 | --- | --- |
-| [`Juzoor-5.4.1-project-and-keystore.zip`](Juzoor-5.4.1-project-and-keystore.zip) | The complete 5.4.1 project, the Gradle wrapper, the GitHub Actions workflow, `juzoor-release.jks`, a portable `release.properties` and `SIGNING.md` at the project root. Extract and run `./gradlew :juzoor:assembleRelease` or `./juzoor/package.sh`. |
-| [`Juzoor-5.4.1-keystore.zip`](Juzoor-5.4.1-keystore.zip) | Only the signing bundle: `juzoor-release.jks`, `release.properties` and `SIGNING.md`. |
-| [`Juzoor-5.4.1-source.zip`](Juzoor-5.4.1-source.zip) | The same project **without** signing material, if you prefer to generate a key with `./juzoor/auto-sign.sh`. |
-| [`dist/Juzoor-5.4.1-source.zip`](dist/Juzoor-5.4.1-source.zip) | The same clean source ZIP inside `dist/`. |
+| [`Juzoor-5.7.0-project-and-keystore.zip`](Juzoor-5.7.0-project-and-keystore.zip) | The complete 5.7.0 project, the Gradle wrapper, the GitHub Actions workflow, `juzoor-release.jks`, a portable `release.properties` and `SIGNING.md` at the project root. Extract and run `./gradlew :juzoor:assembleRelease` or `./juzoor/package.sh`. |
+| [`Juzoor-5.7.0-keystore.zip`](Juzoor-5.7.0-keystore.zip) | Only the signing bundle: `juzoor-release.jks`, `release.properties` and `SIGNING.md`. |
+| [`Juzoor-5.7.0-source.zip`](Juzoor-5.7.0-source.zip) | The same project **without** signing material, if you prefer to generate a key with `./juzoor/auto-sign.sh`. |
+| [`dist/Juzoor-5.7.0-source.zip`](dist/Juzoor-5.7.0-source.zip) | The same clean source ZIP inside `dist/`. |
 
 Keystore details — alias `juzoor`, store password `juzoor2027`, key password
 `juzoor2027`, PKCS#12, certificate SHA-256
@@ -44,10 +44,10 @@ passed explicitly. Never place a private key at the default `release.jks` path.
 source, or run:
 
 ```bash
-adb install -r Juzoor-5.4.1-release.apk
+adb install -r Juzoor-5.7.0-release.apk
 ```
 
-`build.yml` publishes the fixed tag `v5.4.1` on **every branch push**, so the
+`build.yml` publishes the fixed tag `v5.7.0` on **every branch push**, so the
 release does not wait for a merge. It declares `permissions: contents: write`,
 uploads both APKs and their checksums with `softprops/action-gh-release`
 (GitHub CLI fallback), and commits the APKs to the repository root if the
@@ -66,30 +66,31 @@ never published anything. It now runs for every branch push:
 
 1. Once this branch is pushed, the run starts by itself. To start it by hand,
    open **Actions → Build Juzoor APK → Run workflow** and select the branch.
-   When the run is green, `v5.4.1` is published with the APKs.
+   When the run is green, `v5.7.0` is published with the APKs.
 2. Or download the APK straight from this branch with the links above. The
-   same file is at the repository root as `Juzoor-5.4.1-release.apk`.
+   same file is at the repository root as `Juzoor-5.7.0-release.apk`.
 
-## What is new in 5.4.1
+## What is new in 5.7.0
 
-* **Neon Horror UI** — a pitch-black wireframe tree with green/cyan roots and a
-  slow alpha pulse. The new **Neon glow background** setting (default ON)
-  switches it live and is saved in preferences; turning it off restores the
-  gold emblem.
-* **Offline modding suite (Premium)** — six real engines: deep IAP bypass
-  scanner, Premium/Pro boolean auto-patcher, ad & analytics nuke, game currency
-  injector, device/anti-ban spoofer and a Smali mod template library. DEX edits
-  are written with dexlib2, untouched entries are copied byte-for-byte, and
-  every output APK is re-signed.
-* **Currency editor** — scans local SQLite databases and shared-preference XML
-  for coins, gems, gold and similar values, lets each value be edited, then
-  writes the rows back and signs the APK.
-* **Mandatory safety gate** — a localized “Offline Modding Only” warning is
-  logged to Logcat and the Live Canvas when accepted. Settings can show it
-  again.
-* **System integration** — every new action is localized in English and
-  Arabic, written to Logcat and mirrored to the Live Canvas.
-* **Version** — V5.4.1 (versionCode 26).
+* **My Device scanner** — a new bottom-navigation tab lists every installed
+  app and game through `PackageManager` (no root). Search by name or package,
+  show or hide system apps, then open a bottom sheet with **Extract APK**
+  (base + every split), **Apply patches** or **Advanced edit**.
+* **Free modding suite** — all modding engines are now free. The suite adds
+  signature killer, LVL bypass, local anti-cheat/SafetyNet NOP, emulator
+  bypass, force-update bypass, debug-menu enabler, FLAG_SECURE bypass and app
+  cloner alongside IAP, boolean, ad, currency, spoofer and template engines.
+  Hardcore reverse engineering remains Premium.
+* **Safety nets** — the original APK is copied to `Juzoor_Backups/` before any
+  patch, the old/new Smali diff is shown and must be confirmed, every rewritten
+  DEX is parsed again before signing, and **Restore original** brings a clean
+  copy back with one tap.
+* **Portable patches** — export the exact tool, target and diff as a `.jpatch`
+  recipe and import it later or on another device.
+* **Full integration** — every new action is localized in English and Arabic,
+  written to Logcat and mirrored to the Live Canvas; the neon glow toggle and
+  existing settings keep working.
+* **Version** — V5.7.0 (versionCode 30).
 
 ## Retained from 5.2 / 5.1 / 5.0 / 4.7 / 4.6
 
@@ -129,7 +130,7 @@ Requirements: JDK 17, Android SDK build-tools 35.0.0, platform android-35.
 ```
 
 `./juzoor/build.sh` runs the same automatic signing flow and writes
-`build/apk/Juzoor-v5.4.1.apk`. `package.sh` reads the signed release APK's
+`build/apk/Juzoor-v5.7.0.apk`. `package.sh` reads the signed release APK's
 certificate, checks it against the pin compiled into
 `BuildConfig.SIGNING_CERT_SHA256`, and writes `dist/FINGERPRINT.txt` plus
 `dist/SHA256SUMS.txt`.
@@ -137,23 +138,23 @@ certificate, checks it against the pin compiled into
 GitHub Actions runs on every branch push (and on manual dispatch): it runs the
 tests, creates the signing key when no secret is configured, builds **debug and
 release**, verifies both signatures, uploads the artifact and publishes the
-`v5.4.1` Release.
+`v5.7.0` Release.
 
 ## Prebuilt outputs
 
 ```
-Juzoor-5.4.1-release.apk        signed release build (versionCode 26)
-Juzoor-5.4.1-debug.apk          installable debug build
+Juzoor-5.7.0-release.apk        signed release build (versionCode 30)
+Juzoor-5.7.0-debug.apk          installable debug build
 Juzoor-release.apk              stable one-click copy
 Juzoor-debug.apk                stable one-click copy
-Juzoor-5.4.1-source.zip         self-contained Gradle project (clean)
-Juzoor-5.4.1-keystore.zip       juzoor-release.jks + release.properties + SIGNING.md
-Juzoor-5.4.1-project-and-keystore.zip   project + signing bundle
-dist/Juzoor-5.4.1-release.apk   same release build inside dist/
-dist/Juzoor-5.4.1-debug.apk     same debug build inside dist/
-dist/Juzoor-5.4.1-source.zip    self-contained Gradle project
-dist/Juzoor-5.4.1-keystore.zip  signing bundle with juzoor-release.jks
-dist/Juzoor-5.4.1-project-and-keystore.zip   project + signing bundle
+Juzoor-5.7.0-source.zip         self-contained Gradle project (clean)
+Juzoor-5.7.0-keystore.zip       juzoor-release.jks + release.properties + SIGNING.md
+Juzoor-5.7.0-project-and-keystore.zip   project + signing bundle
+dist/Juzoor-5.7.0-release.apk   same release build inside dist/
+dist/Juzoor-5.7.0-debug.apk     same debug build inside dist/
+dist/Juzoor-5.7.0-source.zip    self-contained Gradle project
+dist/Juzoor-5.7.0-keystore.zip  signing bundle with juzoor-release.jks
+dist/Juzoor-5.7.0-project-and-keystore.zip   project + signing bundle
 dist/SIGNING.md                 keystore credentials and usage
 dist/FINGERPRINT.txt            signing certificate + artifact fingerprints
 dist/SHA256SUMS.txt             checksums for the packaged files
@@ -162,8 +163,8 @@ dist/SHA256SUMS.txt             checksums for the packaged files
 ## Layout
 
 ```
-Juzoor-5.4.1-*.apk              prebuilt APKs (tracked at the root)
-Juzoor-5.4.1-*.zip              source + keystore bundles (root)
+Juzoor-5.7.0-*.apk              prebuilt APKs (tracked at the root)
+Juzoor-5.7.0-*.zip              source + keystore bundles (root)
 dist/                           APKs, source/keystore ZIPs and checksums
 .github/workflows/build.yml     test → auto-sign → build → artifact → Release
 juzoor/src/...                  activities, MVVM service, guard, engines

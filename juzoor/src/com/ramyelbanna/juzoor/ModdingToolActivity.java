@@ -1,5 +1,7 @@
 package com.ramyelbanna.juzoor;
 
+import android.app.AlertDialog;
+import android.content.DialogInterface;
 import android.content.Intent;
 import android.os.Bundle;
 import android.text.InputType;
@@ -10,7 +12,9 @@ import android.widget.LinearLayout;
 import android.widget.TextView;
 
 import com.ramyelbanna.juzoor.core.LogManager;
+import com.ramyelbanna.juzoor.core.Prefs;
 import com.ramyelbanna.juzoor.engine.ModdingToolkit;
+import com.ramyelbanna.juzoor.engine.PatchSafety;
 import com.ramyelbanna.juzoor.ui.Anim;
 import com.ramyelbanna.juzoor.ui.Ui;
 
@@ -19,15 +23,19 @@ import java.io.FileOutputStream;
 import java.nio.charset.StandardCharsets;
 
 /**
- * Juzoor 5.4.1 - host for one offline modding engine.
+ * Juzoor 5.7.0 - host for one offline modding engine.
  *
- * <p>The screen is reached only from {@link ModdingActivity}, and the Run
- * action checks the license again so a direct intent cannot bypass Premium.
- * Every engine writes a new signed APK and leaves the selected file intact.</p>
+ * <p>Every run is preceded by a read-only preview of the exact methods and
+ * Smali instructions that will change, then by an automatic backup and a DEX
+ * dry run. The screen can export the recipe as a {@code .jpatch} file or open
+ * the restore screen; no license check is performed because modding is free.</p>
  */
 public class ModdingToolActivity extends BaseActivity {
 
     public static final String EXTRA_TOOL = "mod_tool";
+    public static final String EXTRA_ARG = "mod_arg";
+    public static final String EXTRA_TEMPLATE = "mod_template";
+    public static final String EXTRA_NEED_TARGET = "mod_need_target";
     private static final int REQ_PICK = 5401;
 
     private String toolId = "bool";
@@ -37,15 +45,70 @@ public class ModdingToolActivity extends BaseActivity {
     private TextView output;
     private TextView methodHint;
     private EditText classField;
+    private String lastPreview = "";
+    private String lastReport = "";
 
     @Override
     protected void onCreate(Bundle bundle) {
         super.onCreate(bundle);
-        String id = getIntent().getStringExtra(EXTRA_TOOL);
-        if (id != null) toolId = id;
-        input = new File(getPackageCodePath());
+        Intent intent = getIntent();
+        if (intent != null) {
+            String id = intent.getStringExtra(EXTRA_TOOL);
+            if (id != null) toolId = id;
+            String arg = intent.getStringExtra(EXTRA_ARG);
+            String template = intent.getStringExtra(EXTRA_TEMPLATE);
+            if (template != null && !template.isEmpty()) templateId = template;
+            String path = intent.getStringExtra(ConversionService.EXTRA_PATH);
+            if (path != null) input = new File(path);
+            argFromIntent = arg;
+            needTarget = intent.getBooleanExtra(EXTRA_NEED_TARGET, false);
+        }
+        if (input == null && !needTarget) input = new File(getPackageCodePath());
         buildUi();
+        if (!Prefs.moddingWarningAck()) {
+            showSafetyWarning();
+        } else if (needTarget && input == null) {
+            pickTarget();
+        }
     }
+
+    /** The Device tab can reach a patch engine without opening ModdingActivity. */
+    private void showSafetyWarning() {
+        AlertDialog.Builder builder = new AlertDialog.Builder(this);
+        builder.setTitle(R.string.modding_warning_title);
+        builder.setMessage(R.string.modding_warning_body);
+        builder.setCancelable(false);
+        builder.setPositiveButton(R.string.modding_warning_accept,
+                new DialogInterface.OnClickListener() {
+                    @Override
+                    public void onClick(DialogInterface dialog, int which) {
+                        Prefs.setModdingWarningAck(true);
+                        Log.i("Modding", "Offline modding warning accepted");
+                        LogManager.s(getString(R.string.modding_warning_logged));
+                        LogManager.i(getString(R.string.log_modding_warning));
+                        if (needTarget && input == null) pickTarget();
+                    }
+                });
+        builder.setNegativeButton(R.string.modding_warning_decline,
+                new DialogInterface.OnClickListener() {
+                    @Override
+                    public void onClick(DialogInterface dialog, int which) {
+                        LogManager.w(getString(R.string.modding_warning_declined));
+                        finish();
+                    }
+                });
+        builder.show();
+    }
+
+    private void pickTarget() {
+        Intent intent = new Intent(ModdingToolActivity.this, FileBrowserActivity.class);
+        intent.putExtra("pick", true);
+        intent.putExtra("filter", "apk");
+        startActivityForResult(intent, REQ_PICK);
+    }
+
+    private String argFromIntent;
+    private boolean needTarget;
 
     private void buildUi() {
         this.body.removeAllViews();
@@ -55,7 +118,7 @@ public class ModdingToolActivity extends BaseActivity {
         LinearLayout row = Ui.row(this);
         row.addView(Ui.text(this, getString(descRes()), 13.0f, Ui.muted(), false),
                 Ui.lp(0, -2, 1.0f));
-        row.addView(Ui.chip(this, getString(R.string.mod_tool_gated), Ui.NEON));
+        row.addView(Ui.chip(this, getString(R.string.license_badge_free), Ui.NEON));
         head.addView(row);
         this.body.addView(head, Ui.lp(-1, -2));
 
@@ -68,12 +131,34 @@ public class ModdingToolActivity extends BaseActivity {
         wlp.topMargin = Ui.dp(this, 10.0f);
         this.body.addView(warning, wlp);
 
+        LinearLayout safety = Ui.card(this);
+        LinearLayout.LayoutParams slp = Ui.lp(-1, -2);
+        slp.topMargin = Ui.dp(this, 10.0f);
+        safety.addView(Ui.text(this, getString(R.string.modding_safety_title),
+                14.0f, Ui.NEON, true));
+        safety.addView(Ui.text(this, getString(Prefs.patchAutoBackup()
+                        ? R.string.modding_safety_on : R.string.modding_safety_off),
+                11.0f, Ui.muted(), false));
+        TextView restore = Ui.button(this, getString(R.string.modding_restore), false);
+        LinearLayout.LayoutParams rlp = Ui.lp(-1, -2);
+        rlp.topMargin = Ui.dp(this, 8.0f);
+        restore.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View view) {
+                startActivity(new Intent(ModdingToolActivity.this, SafetyActivity.class));
+            }
+        });
+        safety.addView(restore, rlp);
+        this.body.addView(safety, slp);
+
         LinearLayout fileCard = Ui.card(this);
         LinearLayout.LayoutParams flp = Ui.lp(-1, -2);
         flp.topMargin = Ui.dp(this, 10.0f);
         fileCard.addView(Ui.text(this, getString(R.string.modding_tool_input),
                 11.0f, Ui.NEON, true));
-        pathLabel = Ui.text(this, input.getAbsolutePath(), 11.0f, Ui.muted(), false);
+        pathLabel = Ui.text(this, input == null
+                ? getString(R.string.modding_tool_no_file)
+                : input.getAbsolutePath(), 11.0f, Ui.muted(), false);
         LinearLayout.LayoutParams plp = Ui.lp(-1, -2);
         plp.topMargin = Ui.dp(this, 4.0f);
         fileCard.addView(pathLabel, plp);
@@ -83,10 +168,7 @@ public class ModdingToolActivity extends BaseActivity {
         choose.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View view) {
-                Intent intent = new Intent(ModdingToolActivity.this, FileBrowserActivity.class);
-                intent.putExtra("pick", true);
-                intent.putExtra("filter", "apk");
-                startActivityForResult(intent, REQ_PICK);
+                pickTarget();
             }
         });
         fileCard.addView(choose, clp);
@@ -94,19 +176,43 @@ public class ModdingToolActivity extends BaseActivity {
 
         if ("template".equals(toolId)) templateForm();
 
+        LinearLayout actions = Ui.row(this);
+        LinearLayout.LayoutParams alp = Ui.lp(-1, -2);
+        alp.topMargin = Ui.dp(this, 14.0f);
+        TextView preview = Ui.button(this, getString(R.string.modding_tool_preview), false);
+        preview.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View view) {
+                previewThenRun(false);
+            }
+        });
+        actions.addView(preview, Ui.lp(0, -2, 1.0f));
         TextView run = Ui.button(this, getString(R.string.modding_tool_run), true);
-        LinearLayout.LayoutParams rlp = Ui.lp(-1, -2);
-        rlp.topMargin = Ui.dp(this, 14.0f);
+        LinearLayout.LayoutParams runLp = Ui.lp(0, -2, 1.0f);
+        runLp.setMarginStart(Ui.dp(this, 8.0f));
         run.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View view) {
-                runEngine();
+                previewThenRun(true);
             }
         });
-        this.body.addView(run, rlp);
+        actions.addView(run, runLp);
+        this.body.addView(actions, alp);
+
+        TextView export = Ui.button(this, getString(R.string.modding_export), false);
+        LinearLayout.LayoutParams elp = Ui.lp(-1, -2);
+        elp.topMargin = Ui.dp(this, 8.0f);
+        export.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View view) {
+                exportPatch();
+            }
+        });
+        this.body.addView(export, elp);
 
         output = Ui.text(this, getString(R.string.modding_tool_idle), 10.5f,
                 Ui.muted(), false);
+        output.setTextIsSelectable(true);
         LinearLayout outCard = Ui.card(this);
         LinearLayout.LayoutParams olp = Ui.lp(-1, -2);
         olp.topMargin = Ui.dp(this, 12.0f);
@@ -135,10 +241,13 @@ public class ModdingToolActivity extends BaseActivity {
             chip.setOnClickListener(new View.OnClickListener() {
                 @Override
                 public void onClick(View view) {
+                    argFromIntent = classField == null ? argFromIntent
+                            : classField.getText().toString();
                     templateId = id;
                     Log.i("Modding", "Template selected: " + id);
                     LogManager.i(getString(R.string.log_modding_template,
                             getString(templateRes(id))));
+                    lastPreview = "";
                     buildUi();
                 }
             });
@@ -158,6 +267,7 @@ public class ModdingToolActivity extends BaseActivity {
         classField.setTextSize(12.0f);
         classField.setSingleLine(true);
         classField.setInputType(InputType.TYPE_CLASS_TEXT);
+        if (argFromIntent != null) classField.setText(argFromIntent);
         card.addView(classField, Ui.lp(-1, -2));
         methodHint = Ui.text(this, getString(R.string.mod_template_method_hint,
                 methodName(templateId)), 11.0f, Ui.muted(), false);
@@ -167,53 +277,114 @@ public class ModdingToolActivity extends BaseActivity {
         this.body.addView(card, lp);
     }
 
-    private void runEngine() {
+    /** Computes the read-only diff, then optionally applies it. */
+    private void previewThenRun(final boolean apply) {
         final String name = getString(titleRes());
-        final String feature = name;
-        LicenseGate.require(this, feature, new Runnable() {
+        if (input == null || !input.isFile()) {
+            toast(getString(R.string.modding_tool_no_file));
+            return;
+        }
+        final String arg = classField == null ? "" : classField.getText().toString().trim();
+        lastReport = "";
+        output.setText(getString(R.string.modding_tool_previewing));
+        Log.i("Modding", "Previewing engine " + toolId + " on " + input.getName());
+        LogManager.i(getString(R.string.log_modding_preview, name, input.getName()));
+        new Thread(new Runnable() {
             @Override
             public void run() {
-                if (input == null || !input.isFile()) {
-                    toast(getString(R.string.modding_tool_no_file));
-                    return;
-                }
-                final String arg = classField == null ? null : classField.getText().toString().trim();
-                final String template = templateId;
-                output.setText(getString(R.string.modding_tool_running));
-                Log.i("Modding", "Starting engine " + toolId + " on " + input.getName());
-                LogManager.i(getString(R.string.log_modding_tool_start, name, input.getName()));
-                new Thread(new Runnable() {
+                final ModdingToolkit.Preview preview = ModdingToolkit.preview(
+                        ModdingToolActivity.this, toolId, input, arg, templateId);
+                lastPreview = preview.text;
+                runOnUiThread(new Runnable() {
                     @Override
                     public void run() {
-                        final String report = ModdingToolkit.run(ModdingToolActivity.this,
-                                toolId, input, arg, template, null);
-                        final File saved = saveReport(toolId, report);
-                        runOnUiThread(new Runnable() {
-                            @Override
-                            public void run() {
-                                if (isFinishing()) return;
-                                output.setText(report + (saved == null ? ""
-                                        : "\n\n" + getString(R.string.modding_tool_report_saved,
-                                        saved.getAbsolutePath())));
-                                if (report.startsWith("Modding engine failed")) {
-                                    toast(getString(R.string.modding_tool_failed,
-                                            firstLine(report)));
-                                    LogManager.e(getString(R.string.log_modding_tool_failed,
-                                            name, firstLine(report)));
-                                } else if (report.contains("none (input unchanged)")) {
-                                    toast(getString(R.string.modding_tool_nothing));
-                                    LogManager.i(getString(R.string.modding_tool_nothing));
-                                } else {
-                                    toast(getString(R.string.modding_tool_done));
-                                    LogManager.s(getString(R.string.log_modding_tool_done,
-                                            name, saved == null ? toolId : saved.getName()));
-                                }
-                            }
-                        });
+                        if (isFinishing()) return;
+                        output.setText(preview.text);
+                        AlertDialog.Builder builder = new AlertDialog.Builder(ModdingToolActivity.this);
+                        builder.setTitle(getString(R.string.modding_tool_diff_title));
+                        builder.setMessage(preview.text);
+                        if (apply) {
+                            builder.setPositiveButton(getString(R.string.modding_tool_apply),
+                                    new DialogInterface.OnClickListener() {
+                                        @Override
+                                        public void onClick(DialogInterface dialog, int which) {
+                                            runEngineNow(arg);
+                                        }
+                                    });
+                            builder.setNegativeButton(getString(R.string.curr_cancel), null);
+                        } else {
+                            builder.setPositiveButton(getString(R.string.common_close), null);
+                        }
+                        builder.show();
+                        Log.i("Modding", "Preview: " + preview.methods + " match(es)");
+                        LogManager.i(getString(R.string.log_modding_preview_count,
+                                preview.methods, preview.classes));
                     }
-                }, "juzoor-mod-" + toolId).start();
+                });
             }
-        });
+        }, "juzoor-preview").start();
+    }
+
+    private void runEngineNow(final String arg) {
+        final String name = getString(titleRes());
+        output.setText(getString(R.string.modding_tool_running));
+        Log.i("Modding", "Starting engine " + toolId + " on " + input.getName());
+        LogManager.i(getString(R.string.log_modding_tool_start, name, input.getName()));
+        new Thread(new Runnable() {
+            @Override
+            public void run() {
+                final String report = ModdingToolkit.run(ModdingToolActivity.this,
+                        toolId, input, arg, templateId, null);
+                final File saved = saveReport(toolId, report);
+                runOnUiThread(new Runnable() {
+                    @Override
+                    public void run() {
+                        if (isFinishing()) return;
+                        lastReport = report;
+                        output.setText(report + (saved == null ? ""
+                                : "\n\n" + getString(R.string.modding_tool_report_saved,
+                                saved.getAbsolutePath())));
+                        if (report.startsWith("Modding engine failed")) {
+                            toast(getString(R.string.modding_tool_failed,
+                                    firstLine(report)));
+                            LogManager.e(getString(R.string.log_modding_tool_failed,
+                                    name, firstLine(report)));
+                        } else if (report.contains("none (input unchanged)")) {
+                            toast(getString(R.string.modding_tool_nothing));
+                            LogManager.i(getString(R.string.modding_tool_nothing));
+                        } else {
+                            toast(getString(R.string.modding_tool_done));
+                            LogManager.s(getString(R.string.log_modding_tool_done,
+                                    name, saved == null ? toolId : saved.getName()));
+                        }
+                    }
+                });
+            }
+        }, "juzoor-mod-" + toolId).start();
+    }
+
+    /** Writes a portable .jpatch recipe next to the modding reports. */
+    private void exportPatch() {
+        if (lastPreview == null || lastPreview.isEmpty()) {
+            toast(getString(R.string.modding_export_first));
+            return;
+        }
+        try {
+            PatchSafety.Patch patch = new PatchSafety.Patch();
+            patch.tool = toolId;
+            patch.target = input == null ? "" : input.getName();
+            patch.arg = classField == null ? "" : classField.getText().toString().trim();
+            patch.template = templateId;
+            patch.createdAt = System.currentTimeMillis();
+            patch.diff = lastPreview + (lastReport.isEmpty() ? "" : "\n\n" + lastReport);
+            File file = PatchSafety.exportPatch(ModdingToolkit.outDir(this, null), patch);
+            toast(getString(R.string.modding_export_done, file.getAbsolutePath()));
+            Log.i("Modding", "Patch exported: " + file.getName());
+            LogManager.s(getString(R.string.log_patch_export, file.getAbsolutePath()));
+        } catch (Throwable t) {
+            toast(getString(R.string.modding_export_failed, String.valueOf(t)));
+            LogManager.e(getString(R.string.modding_export_failed, String.valueOf(t)));
+        }
     }
 
     private File saveReport(String id, String report) {
@@ -247,6 +418,8 @@ public class ModdingToolActivity extends BaseActivity {
         if (p == null) return;
         input = new File(p);
         pathLabel.setText(input.getAbsolutePath());
+        lastPreview = "";
+        lastReport = "";
         Log.i("Modding", "Selected APK: " + input.getName());
         LogManager.i(getString(R.string.log_file_selected, input.getName(),
                 String.valueOf(input.length())));
@@ -257,6 +430,14 @@ public class ModdingToolActivity extends BaseActivity {
         if ("ads".equals(toolId)) return R.string.mod_ads_title;
         if ("spoof".equals(toolId)) return R.string.mod_spoof_title;
         if ("template".equals(toolId)) return R.string.mod_templates_title;
+        if ("signature".equals(toolId)) return R.string.mod_signature_title;
+        if ("lvl".equals(toolId)) return R.string.mod_lvl_title;
+        if ("anticheat".equals(toolId)) return R.string.mod_anticheat_title;
+        if ("emulator".equals(toolId)) return R.string.mod_emulator_title;
+        if ("version".equals(toolId)) return R.string.mod_version_title;
+        if ("debug".equals(toolId)) return R.string.mod_debug_title;
+        if ("secure".equals(toolId)) return R.string.mod_secure_title;
+        if ("clone".equals(toolId) || "cloner".equals(toolId)) return R.string.mod_cloner_title;
         return R.string.mod_bool_title;
     }
 
@@ -265,6 +446,14 @@ public class ModdingToolActivity extends BaseActivity {
         if ("ads".equals(toolId)) return R.string.mod_ads_desc;
         if ("spoof".equals(toolId)) return R.string.mod_spoof_desc;
         if ("template".equals(toolId)) return R.string.mod_templates_desc;
+        if ("signature".equals(toolId)) return R.string.mod_signature_desc;
+        if ("lvl".equals(toolId)) return R.string.mod_lvl_desc;
+        if ("anticheat".equals(toolId)) return R.string.mod_anticheat_desc;
+        if ("emulator".equals(toolId)) return R.string.mod_emulator_desc;
+        if ("version".equals(toolId)) return R.string.mod_version_desc;
+        if ("debug".equals(toolId)) return R.string.mod_debug_desc;
+        if ("secure".equals(toolId)) return R.string.mod_secure_desc;
+        if ("clone".equals(toolId) || "cloner".equals(toolId)) return R.string.mod_cloner_desc;
         return R.string.mod_bool_desc;
     }
 

@@ -1,4 +1,4 @@
-# جذور — Juzoor 5.4.1
+# جذور — Juzoor 5.7.0
 
 **أصل البذور — أوفلاين 100%. بلا إنترنت. الروت مسموح.**
 **Origin of the Seeds — 100% offline. Root allowed.**
@@ -7,31 +7,31 @@
 
 The installable APKs are at the top of the repository:
 
-* [`Juzoor-5.4.1-release.apk`](../Juzoor-5.4.1-release.apk) — signed release, versionCode 26
-* [`Juzoor-5.4.1-debug.apk`](../Juzoor-5.4.1-debug.apk) — debug build
+* [`Juzoor-5.7.0-release.apk`](../Juzoor-5.7.0-release.apk) — signed release, versionCode 30
+* [`Juzoor-5.7.0-debug.apk`](../Juzoor-5.7.0-debug.apk) — debug build
 * [`Juzoor-release.apk`](../Juzoor-release.apk) / [`Juzoor-debug.apk`](../Juzoor-debug.apk) — stable names
-* [`Juzoor-5.4.1-source.zip`](../Juzoor-5.4.1-source.zip) — self-contained source
-* [`Juzoor-5.4.1-keystore.zip`](../Juzoor-5.4.1-keystore.zip) — `juzoor-release.jks` + `release.properties`
+* [`Juzoor-5.7.0-source.zip`](../Juzoor-5.7.0-source.zip) — self-contained source
+* [`Juzoor-5.7.0-keystore.zip`](../Juzoor-5.7.0-keystore.zip) — `juzoor-release.jks` + `release.properties`
 
 GitHub Actions publishes a Release on every push:
 https://github.com/ramyalkatb-ctrl/Juzoor/releases/latest
 
-## What is new in 5.4.1
+## What is new in 5.7.0
 
-* **Neon Horror UI** — pitch-black wireframe tree with green/cyan roots and a
-  slow alpha pulse. The **Neon glow background** toggle (default ON) is saved
-  in preferences and applied immediately.
-* **Offline modding suite** — six Premium engines: deep IAP bypass scanner,
-  Premium/Pro boolean auto-patcher, ad & analytics nuke, game currency
-  injector, device/anti-ban spoofer and Smali mod templates. DEX edits are
-  written with dexlib2 and a new APK is signed; the original is untouched.
-* **Currency editor** — scans local SQLite `.db` files and preference XML for
-  coins/gems/gold, edits each value in a dialog, rebuilds and signs the APK.
-* **Mandatory warning** — a localized “Offline Modding Only” dialog is logged
-  to Logcat and the Live Canvas; Settings can show it again.
-* **Localization / logging** — every new string exists in English and Arabic,
-  and every click, toggle and engine run reaches Logcat and the Live Canvas.
-* **Version** — V5.4.1 (versionCode 26).
+* **My Device scanner** — lists installed apps and games with PackageManager,
+  search and system-app filter. Tap a row for Extract APK (base + splits),
+  Apply patches or Advanced edit.
+* **Free modding** — every modding engine is free and now includes signature
+  killer, LVL bypass, anti-cheat/SafetyNet NOP, emulator bypass, force-update
+  bypass, debug-menu enabler, FLAG_SECURE bypass and app cloner.
+* **Safety nets** — automatic `Juzoor_Backups/` copy, old/new preview before
+  every patch, DEX dry run before signing, one-tap restore and `.jpatch`
+  export/import.
+* **Premium RE stays locked** — transplier, deep disassembler, forensic
+  strings, IL2CPP, native patcher, obfuscator and the rest are unchanged.
+* **Integration** — every new string exists in English and Arabic, and every
+  action reaches Logcat and the Live Canvas.
+* **Version** — V5.7.0 (versionCode 30).
 
 ## Engine
 
@@ -69,9 +69,9 @@ cd .. && ./gradlew :juzoor:testDebugUnitTest :juzoor:assembleDebug :juzoor:assem
 ./package.sh
 ```
 
-`build.sh` writes `../build/apk/Juzoor-v5.4.1.apk`. `package.sh` writes both
+`build.sh` writes `../build/apk/Juzoor-v5.7.0.apk`. `package.sh` writes both
 versioned and stable names to the repository root and `dist/`, rebuilds
-`Juzoor-5.4.1-source.zip` with executable Unix modes preserved, writes the
+`Juzoor-5.7.0-source.zip` with executable Unix modes preserved, writes the
 `juzoor-release.jks` bundle and project-and-keystore ZIPs, and refreshes
 `dist/FINGERPRINT.txt` plus `dist/SHA256SUMS.txt` after checking the signed APK
 against the certificate pin. A private `JUZOOR_KEYSTORE` is never packaged

@@ -9,7 +9,7 @@ import java.io.File;
 /** Typed access to every user preference. */
 public final class Prefs {
     /** Product version shown by every screen and every generated report. */
-    public static final String VERSION = "5.4.1";
+    public static final String VERSION = "5.7.0";
     private static final String FILE = "juzoor";
     private static SharedPreferences sp;
 
@@ -428,4 +428,14 @@ public final class Prefs {
     public static void setModdingWarningAck(boolean z) { set("modding_warning_ack", z); }
 
     public static void resetModdingWarning() { sp.edit().remove("modding_warning_ack").apply(); }
+
+    /* --- Juzoor 5.7.0: device scanner and patch safety --- */
+
+    /** Copy the original APK into Juzoor_Backups before every patch. */
+    public static boolean patchAutoBackup() { return b("patch_auto_backup", true); }
+    public static void setPatchAutoBackup(boolean z) { set("patch_auto_backup", z); }
+
+    /** Show system packages in the My Device scanner. */
+    public static boolean deviceSystemApps() { return b("device_system_apps", false); }
+    public static void setDeviceSystemApps(boolean z) { set("device_system_apps", z); }
 }

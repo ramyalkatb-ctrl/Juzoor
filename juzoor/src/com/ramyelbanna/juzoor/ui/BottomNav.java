@@ -10,6 +10,7 @@ import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 
+import com.ramyelbanna.juzoor.DeviceScannerActivity;
 import com.ramyelbanna.juzoor.LogcatActivity;
 import com.ramyelbanna.juzoor.MainActivity;
 import com.ramyelbanna.juzoor.PremiumToolsActivity;
@@ -29,8 +30,9 @@ public final class BottomNav {
 
     public static final int HOME = 0;
     public static final int TOOLS = 1;
-    public static final int LOG = 2;
-    public static final int SETTINGS = 3;
+    public static final int DEVICE = 2;
+    public static final int LOG = 3;
+    public static final int SETTINGS = 4;
 
     private BottomNav() {
     }
@@ -57,6 +59,13 @@ public final class BottomNav {
                     @Override
                     public void run() {
                         go(activity, PremiumToolsActivity.class);
+                    }
+                }), new LinearLayout.LayoutParams(0, -2, 1f));
+        bar.addView(item(activity, R.drawable.ic_nav_device, activity.getString(R.string.nav_device),
+                active == DEVICE, new Runnable() {
+                    @Override
+                    public void run() {
+                        go(activity, DeviceScannerActivity.class);
                     }
                 }), new LinearLayout.LayoutParams(0, -2, 1f));
         bar.addView(item(activity, R.drawable.ic_nav_log, activity.getString(R.string.nav_logcat),

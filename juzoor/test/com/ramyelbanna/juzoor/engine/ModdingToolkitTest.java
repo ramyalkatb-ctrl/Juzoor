@@ -32,7 +32,7 @@ import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
 
-/** 5.4.1 regression tests for the offline modding engines. */
+/** 5.7.0 regression tests for the offline modding engines. */
 public class ModdingToolkitTest {
 
     @Test
@@ -106,6 +106,26 @@ public class ModdingToolkitTest {
         Method patched = find(onlyClass(reloaded), "isPremium");
         assertNotNull(patched);
         assertEquals(Opcode.CONST_4, instructions(patched).get(0).getOpcode());
+    }
+
+    @Test
+    public void previewShowsOldAndNewInstructionsWithoutWritingAnApk() throws Exception {
+        File dex = buildDex();
+        File apk = File.createTempFile("juzoor-mod-preview", ".apk");
+        apk.deleteOnExit();
+        byte[] dexBytes = Files.readAllBytes(dex.toPath());
+        try (java.util.zip.ZipOutputStream zip =
+                     new java.util.zip.ZipOutputStream(new java.io.FileOutputStream(apk))) {
+            zip.putNextEntry(new java.util.zip.ZipEntry("classes.dex"));
+            zip.write(dexBytes);
+            zip.closeEntry();
+        }
+        ModdingToolkit.Preview preview = ModdingToolkit.preview(null, "bool", apk, "", "god");
+        assertTrue(preview.found);
+        assertTrue(preview.text.contains("isPremium"));
+        assertTrue(preview.text.contains("+++ patched"));
+        assertTrue(preview.text.contains("const/4"));
+        assertEquals(1, preview.methods);
     }
 
     @Test

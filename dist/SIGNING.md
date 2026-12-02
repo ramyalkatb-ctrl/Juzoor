@@ -1,4 +1,4 @@
-# Juzoor 5.4.1 signing keystore / مفتاح توقيع جذور
+# Juzoor 5.7.0 signing keystore / مفتاح توقيع جذور
 
 This bundle contains the exact key that signed the release APK.
 هذه الحزمة تحتوي على نفس المفتاح الذي وقّع نسخة الإصدار.
@@ -34,7 +34,7 @@ JUZOOR_KEYSTORE=/secure/release.jks ./juzoor/auto-sign.sh
 
 ```bash
 keytool -list -v -keystore juzoor-release.jks -storepass juzoor2027 -alias juzoor
-apksigner verify --print-certs Juzoor-5.4.1-release.apk
+apksigner verify --print-certs Juzoor-5.7.0-release.apk
 ```
 
 ## Important / مهم

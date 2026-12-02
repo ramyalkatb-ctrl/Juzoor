@@ -52,8 +52,8 @@ android {
         applicationId = "com.ramyelbanna.juzoor"
         minSdk = 26
         targetSdk = 34
-        versionCode = 26
-        versionName = "5.4.1"
+        versionCode = 30
+        versionName = "5.7.0"
         buildConfigField("String", "SIGNING_CERT_SHA256",
                 "\"${releaseCertSha256.replace("\\", "\\\\").replace("\"", "\\\"")}\"")
     }

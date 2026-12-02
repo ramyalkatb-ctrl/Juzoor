@@ -540,6 +540,7 @@ Copying, redistributing or modifying this application, or any part of its conten
     <string name="license_premium">Premium</string>
     <string name="license_badge_trial">TRIAL</string>
     <string name="license_badge_premium">PREMIUM</string>
+    <string name="license_badge_free">FREE</string>
     <string name="license_trial_desc">You are on the Trial plan. Basic unpacking (APK, APK+, AAB, XAPK), DEX to Smali and resource extraction are unlimited. Advanced offline tools require Premium.</string>
     <string name="license_premium_desc">Premium is active on this device. Every offline professional tool is unlocked. Thank you for supporting Juzoor.</string>
     <string name="license_serial_hint">JUZ-PREM-XXXX-YYYY</string>
@@ -645,7 +646,7 @@ Copying, redistributing or modifying this application, or any part of its conten
     <string name="log_premium_tool_opened">Premium tool opened: %1$s</string>
     <string name="log_share">Shared: %1$s</string>
     <string name="log_share_failed">Share failed</string>
-    <string name="premium_tools_new">New in 5.4.1 — 36 offline tools</string>
+    <string name="premium_tools_new">New in 5.7.0 — offline toolkit</string>
     <string name="premium_tools_new_desc">Thirty-six standalone engines. Each one runs fully offline on your device.</string>
     <string name="tool_input_label">Input APK</string>
     <string name="tool_choose_file">Choose APK</string>
@@ -1112,16 +1113,16 @@ Copying, redistributing or modifying this application, or any part of its conten
     <string name="settings_neon_glow_off">Neon background disabled</string>
     <string name="log_neon_glow">Neon glow background: %1$s</string>
     <string name="settings_modding">Modding</string>
-    <string name="settings_modding_desc">Offline modding suite for APKs you own. Premium only; every change is written to a signed copy.</string>
+    <string name="settings_modding_desc">Offline modding suite for APKs you own. Free on every tier; every change is written to a signed copy.</string>
     <string name="settings_modding_open">Open modding suite</string>
     <string name="settings_modding_warning_reset">Show modding warning again</string>
     <string name="settings_modding_warning_reset_done">The offline modding warning will appear next time.</string>
     <string name="log_modding_open">Opening the offline modding suite</string>
     <string name="log_modding_warning_reset">Modding warning reset</string>
     <string name="modding_title">Offline modding suite</string>
-    <string name="modding_desc">Six local engines that rewrite Smali/DEX, databases and preference XML, then sign a new APK. The original file is never touched.</string>
+    <string name="modding_desc">Fourteen free local engines that rewrite Smali/DEX, databases and preference XML, then sign a new APK. The original file is never touched.</string>
     <string name="modding_section_title">Modding engines</string>
-    <string name="modding_section_desc">All engines run offline and require Premium. Server-side checks cannot be bypassed.</string>
+    <string name="modding_section_desc">All engines run offline and are free. Server-side checks cannot be bypassed.</string>
     <string name="modding_warning_title">Offline modding warning</string>
     <string name="modding_warning_body">⚠️ Offline Modding Only. Server-side checks cannot be bypassed. Use at your own risk.\n\nJuzoor changes only the local copy you selected. Test on a device you own and keep a backup.</string>
     <string name="modding_warning_accept">I understand</string>
@@ -1154,7 +1155,7 @@ Copying, redistributing or modifying this application, or any part of its conten
     <string name="mod_spoof_desc">Rewrite app-level Android ID, IMEI and MAC getters to random values.</string>
     <string name="mod_templates_title">Smali mod templates library</string>
     <string name="mod_templates_desc">Inject ready-made God Mode, unlimited ammo, coins and health methods into a class.</string>
-    <string name="mod_tool_gated">Premium feature</string>
+    <string name="mod_tool_gated">Free tool</string>
     <string name="mod_template_label">Template</string>
     <string name="mod_template_class">Target class (optional)</string>
     <string name="mod_template_class_hint">com.example.Player</string>
@@ -1193,4 +1194,105 @@ Copying, redistributing or modifying this application, or any part of its conten
 
     <string name="modding_tool_nothing">No matching target was found. The input APK was not changed.</string>
 
+
+    <string name="nav_device">Device</string>
+    <string name="device_title">My Device — installed apps</string>
+    <string name="device_desc">Every app and game installed on this device. Pick one to extract its APK, apply a patch, or open it in the project tree.</string>
+    <string name="device_short_desc">Browse installed apps and patch them without hunting for APK files.</string>
+    <string name="device_search_hint">Search by app name or package…</string>
+    <string name="device_scanning">Scanning installed apps…</string>
+    <string name="device_count">%1$d app(s)</string>
+    <string name="device_system_on">System apps: shown</string>
+    <string name="device_system_off">System apps: hidden</string>
+    <string name="device_system_badge">SYSTEM</string>
+    <string name="device_refresh">Refresh</string>
+    <string name="device_extract">Extract APK</string>
+    <string name="device_patches">Apply patches</string>
+    <string name="device_advanced">Advanced edit</string>
+    <string name="device_patch_choose">Choose a one-click patch</string>
+    <string name="device_actions_hint">Everything runs locally on a copy. The original app is not modified.</string>
+    <string name="device_extracting">Extracting %1$s…</string>
+    <string name="device_extract_done">Extracted %1$s</string>
+    <string name="device_extract_failed">Extraction failed: %1$s</string>
+    <string name="device_share">Share APK</string>
+    <string name="log_device_system">Device scanner system apps: %1$s</string>
+    <string name="log_device_refresh">Device scanner refreshed</string>
+    <string name="log_device_scan">Device scanner: %1$d app(s)</string>
+    <string name="log_device_selected">Device app selected: %1$s (%2$s)</string>
+    <string name="log_device_extract">Extracted %1$s to %2$s</string>
+    <string name="log_device_edit">Opening project tree for %1$s</string>
+
+    <string name="settings_auto_backup">Automatic backup before patching</string>
+    <string name="settings_auto_backup_d">Copy the original APK to Juzoor_Backups before any patch. Turn it off only if you already keep your own copy.</string>
+    <string name="settings_auto_backup_on">Automatic patch backup enabled</string>
+    <string name="settings_auto_backup_off">Automatic patch backup disabled</string>
+    <string name="settings_device_system">Show system apps in My Device</string>
+    <string name="settings_device_system_d">Include Android system packages in the scanner. User apps are always listed.</string>
+    <string name="log_auto_backup">Automatic patch backup: %1$s</string>
+
+    <string name="safety_title">Restore original</string>
+    <string name="safety_desc">Every patch saves the original APK here first. Restore it at any time; the installed app is never overwritten.</string>
+    <string name="safety_on">Automatic backup is ON.</string>
+    <string name="safety_off">Automatic backup is OFF. Patches will not keep a restore copy.</string>
+    <string name="safety_none">No backups yet. Apply a patch and the original will appear here.</string>
+    <string name="safety_count">%1$d backup(s), newest first</string>
+    <string name="safety_restore">Restore</string>
+    <string name="safety_share">Share</string>
+    <string name="safety_delete">Delete</string>
+    <string name="safety_delete_confirm">Delete the backup of %1$s?</string>
+    <string name="safety_restored">Restored</string>
+    <string name="safety_restored_body">A clean copy was written to:\n%1$s</string>
+    <string name="safety_restore_failed">Restore failed: %1$s</string>
+    <string name="log_safety_open">Opening restore original</string>
+    <string name="log_safety_restore">Restored original APK to %1$s</string>
+    <string name="log_safety_share">Shared backup %1$s</string>
+    <string name="log_safety_delete">Deleted backup %1$s</string>
+
+    <string name="modding_short_desc">Free offline engines that rewrite DEX, sign a new APK and keep a backup.</string>
+    <string name="modding_safety_title">Safety net</string>
+    <string name="modding_safety_desc">Automatic backup, old/new preview before every patch, DEX dry run before signing, and one-tap restore.</string>
+    <string name="modding_safety_on">Backup ON · preview required · dry run ON</string>
+    <string name="modding_safety_off">Backup OFF in Settings. Turn it on before patching an app you care about.</string>
+    <string name="modding_restore">Restore original</string>
+    <string name="modding_import">Import .jpatch</string>
+    <string name="modding_import_failed">Patch import failed: %1$s</string>
+    <string name="modding_export">Export patch recipe (.jpatch)</string>
+    <string name="modding_export_done">Patch saved to %1$s</string>
+    <string name="modding_export_first">Preview the patch first, then export its recipe.</string>
+    <string name="modding_export_failed">Patch export failed: %1$s</string>
+    <string name="modding_tool_preview">Preview changes</string>
+    <string name="modding_tool_previewing">Building the old/new preview…</string>
+    <string name="modding_tool_diff_title">Pre-patch diff</string>
+    <string name="modding_tool_apply">Apply and sign</string>
+    <string name="log_modding_preview">Preview [%1$s] on %2$s</string>
+    <string name="log_modding_preview_count">Preview: %1$d method(s) in %2$d class(es)</string>
+    <string name="log_patch_export">Patch recipe exported to %1$s</string>
+    <string name="log_patch_import">Patch recipe imported: %1$s</string>
+
+    <string name="mod_signature_title">Signature killer</string>
+    <string name="mod_signature_desc">Force local APK signature verification helpers to return true.</string>
+    <string name="mod_lvl_title">LVL license bypass</string>
+    <string name="mod_lvl_desc">Patch allow(), checkLicense() and similar licensing booleans to true.</string>
+    <string name="mod_anticheat_title">Local anti-cheat / SafetyNet NOP</string>
+    <string name="mod_anticheat_desc">Neutralize local integrity, root, debugger and SafetyNet boolean checks.</string>
+    <string name="mod_emulator_title">Emulator bypass</string>
+    <string name="mod_emulator_desc">Make isEmulator() and similar local detectors return false.</string>
+    <string name="mod_version_title">Force update bypass</string>
+    <string name="mod_version_desc">Return a very high version code and skip local force-update booleans.</string>
+    <string name="mod_debug_title">Debug menu enabler</string>
+    <string name="mod_debug_desc">Set android:debuggable=true and make isDebug getters return true.</string>
+    <string name="mod_secure_title">Screenshot (FLAG_SECURE) bypass</string>
+    <string name="mod_secure_desc">Neutralize app-level addFlags/setFlags wrappers that enable FLAG_SECURE.</string>
+    <string name="mod_cloner_title">App cloner</string>
+    <string name="mod_cloner_desc">Change the package name so a second copy installs side by side.</string>
+
+    <string name="badge_device">DEVICE</string>
+    <string name="badge_free_mod">FREE MOD</string>
+    <string name="device_report_title">Device APK extracted</string>
+    <string name="device_report_app">App: %1$s</string>
+    <string name="device_report_package">Package: %1$s</string>
+    <string name="device_report_version">Version: %1$s (%2$d)</string>
+    <string name="device_report_base">Base: %1$s</string>
+    <string name="device_report_split">Split: %1$s</string>
+    <string name="device_report_splits">%1$d split APK(s) copied next to the base.</string>
 </resources>

@@ -1,7 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
-    android:versionCode="26"
-    android:versionName="5.4.1">
+    xmlns:tools="http://schemas.android.com/tools"
+    android:versionCode="30"
+    android:versionName="5.7.0">
 
     <uses-sdk
         android:minSdkVersion="26"
@@ -18,6 +19,12 @@
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_DATA_SYNC" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <uses-permission android:name="android.permission.WAKE_LOCK" />
+    <!-- 5.7.0 - the My Device scanner must list every installed app without
+         root. This is the documented use case for package visibility; the
+         scanner never uploads the list and the app has no INTERNET permission. -->
+    <uses-permission
+        android:name="android.permission.QUERY_ALL_PACKAGES"
+        tools:ignore="QueryAllPackagesPermission" />
 
     <application
         android:name=".App"
@@ -161,6 +168,15 @@
             android:configChanges="orientation|screenSize|keyboardHidden|uiMode"
             android:windowSoftInputMode="adjustResize" />
 
+        <activity
+            android:name=".DeviceScannerActivity"
+            android:exported="false"
+            android:configChanges="orientation|screenSize|keyboardHidden|uiMode"
+            android:windowSoftInputMode="adjustResize" />
+        <activity
+            android:name=".SafetyActivity"
+            android:exported="false"
+            android:configChanges="orientation|screenSize|keyboardHidden|uiMode" />
         <activity
             android:name=".ModdingActivity"
             android:exported="false"

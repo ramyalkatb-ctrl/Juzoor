@@ -417,18 +417,45 @@ public class SettingsActivity extends BaseActivity {
         modding.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View view) {
-                LicenseGate.require(SettingsActivity.this,
-                        getString(R.string.modding_title), new Runnable() {
-                            @Override
-                            public void run() {
-                                Log.i("Settings", "Open modding suite");
-                                LogManager.i(getString(R.string.log_modding_open));
-                                open(ModdingActivity.class);
-                            }
-                        });
+                Log.i("Settings", "Open modding suite");
+                LogManager.i(getString(R.string.log_modding_open));
+                open(ModdingActivity.class);
             }
         });
         this.body.addView(modding, moddingLp);
+
+        toggle(getString(R.string.settings_auto_backup), Prefs.patchAutoBackup(), new Cb() {
+            @Override
+            public void on(boolean z) {
+                Prefs.setPatchAutoBackup(z);
+                Log.i("Settings", "Patch auto-backup: " + z);
+                LogManager.i(getString(R.string.log_auto_backup, String.valueOf(z)));
+                toast(getString(z ? R.string.settings_auto_backup_on
+                        : R.string.settings_auto_backup_off));
+            }
+        });
+        info(getString(R.string.settings_auto_backup), getString(R.string.settings_auto_backup_d));
+        toggle(getString(R.string.settings_device_system), Prefs.deviceSystemApps(), new Cb() {
+            @Override
+            public void on(boolean z) {
+                Prefs.setDeviceSystemApps(z);
+                Log.i("Settings", "Device scanner system apps: " + z);
+                LogManager.i(getString(R.string.log_device_system, String.valueOf(z)));
+            }
+        });
+        info(getString(R.string.settings_device_system), getString(R.string.settings_device_system_d));
+        TextView restore = Ui.button(this, getString(R.string.modding_restore), false);
+        LinearLayout.LayoutParams restoreLp = Ui.lp(-1, -2);
+        restoreLp.topMargin = Ui.dp(this, 8.0f);
+        restore.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View view) {
+                Log.i("Settings", "Open restore screen");
+                LogManager.i(getString(R.string.log_safety_open));
+                open(SafetyActivity.class);
+            }
+        });
+        this.body.addView(restore, restoreLp);
         TextView resetModding = Ui.button(this, getString(R.string.settings_modding_warning_reset), false);
         LinearLayout.LayoutParams resetModdingLp = Ui.lp(-1, -2);
         resetModdingLp.topMargin = Ui.dp(this, 8.0f);
