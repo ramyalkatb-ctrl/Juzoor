@@ -221,6 +221,16 @@ public class DeviceScannerActivity extends BaseActivity {
                         extract(app, null, null);
                     }
                 }));
+        content.addView(sheetButton(getString(R.string.mod_unlock_title), Ui.GOLD,
+                new Runnable() {
+                    @Override
+                    public void run() {
+                        Log.i("DeviceScanner", "Free purchases selected for "
+                                + app.packageName);
+                        sheet.dismiss();
+                        extract(app, "patch", "unlock");
+                    }
+                }));
         content.addView(sheetButton(getString(R.string.device_patches), Ui.NEON,
                 new Runnable() {
                     @Override
@@ -247,7 +257,7 @@ public class DeviceScannerActivity extends BaseActivity {
         LinearLayout content = sheetContent(app);
         content.addView(Ui.text(this, getString(R.string.device_patch_choose),
                 12.0f, Ui.muted(), false));
-        final String[] ids = {"ads", "bool", "iap", "signature", "lvl", "anticheat",
+        final String[] ids = {"unlock", "ads", "bool", "iap", "signature", "lvl", "anticheat",
                 "emulator", "version", "debug", "secure", "clone", "spoof", "template"};
         for (final String id : ids) {
             content.addView(sheetButton(getString(toolTitle(id)), Ui.GOLD,
@@ -390,6 +400,7 @@ public class DeviceScannerActivity extends BaseActivity {
 
     /** Maps a patch id to a localized title. */
     static int toolTitle(String id) {
+        if ("unlock".equals(id)) return R.string.mod_unlock_title;
         if ("ads".equals(id)) return R.string.mod_ads_title;
         if ("bool".equals(id)) return R.string.mod_bool_title;
         if ("iap".equals(id)) return R.string.mod_iap_title;

@@ -646,7 +646,7 @@
     <string name="log_premium_tool_opened">تم فتح أداة بريميوم: %1$s</string>
     <string name="log_share">تمت المشاركة: %1$s</string>
     <string name="log_share_failed">فشلت المشاركة</string>
-    <string name="premium_tools_new">جديد في 5.7.2 — صندوق أدوات دون اتصال</string>
+    <string name="premium_tools_new">جديد في 5.8.0 — صندوق أدوات دون اتصال</string>
     <string name="premium_tools_new_desc">ستة وثلاثون محركًا مستقلًا. كل واحد يعمل بالكامل دون اتصال على جهازك.</string>
     <string name="tool_input_label">ملف APK المدخل</string>
     <string name="tool_choose_file">اختر APK</string>
@@ -1144,7 +1144,14 @@
     <string name="log_modding_tool_failed">فشل التعديل [%1$s]: %2$s</string>
     <string name="log_modding_warning">تم قبول تحذير التعديل دون الاتصال</string>
     <string name="mod_iap_title">ماسح تجاوز المشتريات العميق</string>
-    <string name="mod_iap_desc">اكتشاف حزم الدفع من Google وUnity وAmazon وتعطيل نداءات الشراء المحلية.</string>
+    <string name="mod_iap_desc">اجعل دفع Google وUnity وAmazon يُبلّغ بشراء مكتمل وافرض فحوصات Premium المحلية، دون تعطيل نداء تسليم المنتج داخل التطبيق.</string>
+    <string name="mod_unlock_title">مشتريات مجانية ومال غير محدود</string>
+    <string name="mod_unlock_desc">نقرة واحدة على طريقة Lucky Patcher: نجاح الدفع، فتح فحوصات الشراء وPremium، تصفير الأسعار، والحد الأقصى من العملات والجواهر والذهب والمال. المشتريات التي يتحقق منها السيرفر لا تُتجاوز.</string>
+    <string name="mod_unlock_amount">الحد الأقصى للمال</string>
+    <string name="mod_unlock_amount_hint">999999999</string>
+    <string name="mod_unlock_amount_note">القيمة التي تُرجعها دوال العملات والجواهر والذهب والمال بعد التعديل. أي قيمة أعلى من 2147483647 تُقصّ. محلي ودون اتصال فقط.</string>
+    <string name="mod_unlock_amount_invalid">أدخل رقمًا صحيحًا لا يقل عن 1.</string>
+    <string name="log_unlock_amount">تم ضبط المال غير المحدود على %1$s</string>
     <string name="mod_bool_title">معدّل قيم Premium/Pro المنطقية</string>
     <string name="mod_bool_desc">إجبار isPremium وisPro وisVip وما شابهها على إرجاع true.</string>
     <string name="mod_ads_title">إزالة الإعلانات والتحليلات</string>
@@ -1224,6 +1231,11 @@
 
     <string name="settings_auto_backup">نسخة احتياطية تلقائية قبل التعديل</string>
     <string name="settings_auto_backup_d">انسخ APK الأصلي إلى Juzoor_Backups قبل أي تعديل. أوقفها فقط إذا كانت لديك نسخة خاصة.</string>
+    <string name="settings_currency_getters">تعديل دوال العملات والذهب</string>
+    <string name="settings_currency_getters_d">عند تشغيل محرك المشتريات المجانية، تُرجع دوال العملات والجواهر والذهب والمال القيمة القصوى. أوقفها لتعديل المشتريات فقط.</string>
+    <string name="settings_unlock_amount">قيمة المال غير المحدود</string>
+    <string name="settings_unlock_amount_d">القيمة الحالية: %1$s. غيّرها من داخل محرك المشتريات المجانية وستُحفظ هنا.</string>
+    <string name="log_currency_getters">تعديل دوال العملات: %1$s</string>
     <string name="settings_auto_backup_on">النسخ الاحتياطي التلقائي مفعّل</string>
     <string name="settings_auto_backup_off">النسخ الاحتياطي التلقائي متوقف</string>
     <string name="settings_device_system">إظهار تطبيقات النظام في جهازي</string>

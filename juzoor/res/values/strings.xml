@@ -646,7 +646,7 @@ Copying, redistributing or modifying this application, or any part of its conten
     <string name="log_premium_tool_opened">Premium tool opened: %1$s</string>
     <string name="log_share">Shared: %1$s</string>
     <string name="log_share_failed">Share failed</string>
-    <string name="premium_tools_new">New in 5.7.2 — offline toolkit</string>
+    <string name="premium_tools_new">New in 5.8.0 — offline toolkit</string>
     <string name="premium_tools_new_desc">Thirty-six standalone engines. Each one runs fully offline on your device.</string>
     <string name="tool_input_label">Input APK</string>
     <string name="tool_choose_file">Choose APK</string>
@@ -1144,7 +1144,14 @@ Copying, redistributing or modifying this application, or any part of its conten
     <string name="log_modding_tool_failed">Modding [%1$s] failed: %2$s</string>
     <string name="log_modding_warning">Offline modding warning accepted</string>
     <string name="mod_iap_title">Deep IAP bypass scanner</string>
-    <string name="mod_iap_desc">Find Google, Unity and Amazon billing SDKs and neutralize local purchase callbacks.</string>
+    <string name="mod_iap_desc">Make Google, Unity and Amazon billing report a completed purchase and force local premium checks, without disabling the app\'s own delivery callback.</string>
+    <string name="mod_unlock_title">Free purchases &amp; unlimited money</string>
+    <string name="mod_unlock_desc">Lucky-Patcher-style one click: billing success, unlocked purchase/premium checks, zero prices, and maximum coins, gems, gold and money. Server-verified purchases are not bypassed.</string>
+    <string name="mod_unlock_amount">Unlimited amount</string>
+    <string name="mod_unlock_amount_hint">999999999</string>
+    <string name="mod_unlock_amount_note">Returned by patched coin, gem, gold and money getters. Values above 2147483647 are capped. Local and offline only.</string>
+    <string name="mod_unlock_amount_invalid">Enter a whole number of at least 1.</string>
+    <string name="log_unlock_amount">Unlimited amount set to %1$s</string>
     <string name="mod_bool_title">Premium/Pro boolean auto-patcher</string>
     <string name="mod_bool_desc">Force isPremium, isPro, isVip and similar boolean getters to return true.</string>
     <string name="mod_ads_title">Ad &amp; analytics nuke</string>
@@ -1224,6 +1231,11 @@ Copying, redistributing or modifying this application, or any part of its conten
 
     <string name="settings_auto_backup">Automatic backup before patching</string>
     <string name="settings_auto_backup_d">Copy the original APK to Juzoor_Backups before any patch. Turn it off only if you already keep your own copy.</string>
+    <string name="settings_currency_getters">Patch coin/gold getters</string>
+    <string name="settings_currency_getters_d">When the free-purchases engine runs, return the maximum from local coin, gem, gold and money getters. Turn it off to patch purchases only.</string>
+    <string name="settings_unlock_amount">Unlimited amount</string>
+    <string name="settings_unlock_amount_d">Current value: %1$s. Change it inside the free purchases engine; it is remembered here.</string>
+    <string name="log_currency_getters">Currency getter patching: %1$s</string>
     <string name="settings_auto_backup_on">Automatic patch backup enabled</string>
     <string name="settings_auto_backup_off">Automatic patch backup disabled</string>
     <string name="settings_device_system">Show system apps in My Device</string>

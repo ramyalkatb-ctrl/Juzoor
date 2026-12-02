@@ -435,6 +435,19 @@ public class SettingsActivity extends BaseActivity {
             }
         });
         info(getString(R.string.settings_auto_backup), getString(R.string.settings_auto_backup_d));
+        toggle(getString(R.string.settings_currency_getters), Prefs.patchCurrencyGetters(), new Cb() {
+            @Override
+            public void on(boolean z) {
+                Prefs.setPatchCurrencyGetters(z);
+                Log.i("Settings", "Currency getter patching: " + z);
+                LogManager.i(getString(R.string.log_currency_getters, String.valueOf(z)));
+            }
+        });
+        info(getString(R.string.settings_currency_getters),
+                getString(R.string.settings_currency_getters_d));
+        info(getString(R.string.settings_unlock_amount),
+                getString(R.string.settings_unlock_amount_d,
+                        String.valueOf(Prefs.unlockAmount())));
         toggle(getString(R.string.settings_device_system), Prefs.deviceSystemApps(), new Cb() {
             @Override
             public void on(boolean z) {

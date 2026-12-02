@@ -15,6 +15,7 @@ import com.android.tools.smali.dexlib2.builder.instruction.BuilderInstruction11x
 import com.android.tools.smali.dexlib2.builder.instruction.BuilderInstruction21c;
 import com.android.tools.smali.dexlib2.builder.instruction.BuilderInstruction21s;
 import com.android.tools.smali.dexlib2.builder.instruction.BuilderInstruction31i;
+import com.android.tools.smali.dexlib2.builder.instruction.BuilderInstruction51l;
 import com.android.tools.smali.dexlib2.iface.ClassDef;
 import com.android.tools.smali.dexlib2.iface.DexFile;
 import com.android.tools.smali.dexlib2.iface.Method;
@@ -75,23 +76,40 @@ import java.util.zip.ZipFile;
  */
 public final class ModdingToolkit {
 
-    public static final String[] IDS = {"iap", "bool", "ads", "spoof", "template",
+    public static final String[] IDS = {"unlock", "iap", "bool", "ads", "spoof", "template",
             "signature", "lvl", "anticheat", "emulator", "version", "debug", "secure", "cloner"};
     public static final String[] TEMPLATES = {"god", "ammo", "coins", "health", "damage"};
 
     private static final String[] BILLING_PREFIXES = {
             "Lcom/android/billingclient/", "Lcom/unity/purchasing/",
-            "Lcom/unity3d/iap/", "Lcom/amazon/device/iap/"
-    };
-    private static final String[] BILLING_METHODS = {
-            "onPurchase", "onPurchasesUpdated", "acknowledgePurchase", "consumeAsync",
-            "queryPurchases", "queryPurchasesAsync", "launchBillingFlow",
-            "isFeatureSupported", "isReady"
+            "Lcom/unity3d/iap/", "Lcom/amazon/device/iap/",
+            "Lcom/samsung/android/iap/", "Lcom/sec/android/iap/",
+            "Lorg/onepf/oms/"
     };
     private static final String[] PREMIUM_METHODS = {
             "isPremium", "isPro", "isVip", "hasPremium", "isSubscribed", "isPurchased",
             "isAdFree", "isPaid", "getPremium", "isUnlocked", "isFullVersion",
             "isProVersion", "isPremiumUser"
+    };
+    /** 5.8.0 - purchase/entitlement getters used by games and stores. */
+    private static final String[] PURCHASE_BOOLEAN_METHODS = {
+            "hasPurchased", "isPurchased", "isItemPurchased", "isProductPurchased",
+            "ownsItem", "ownsProduct", "isOwned", "hasBought", "isBought",
+            "hasPurchase", "hasUnlocked", "isFeatureUnlocked", "hasEntitlement",
+            "hasSubscription", "isSubscriptionActive", "isBillingSupported",
+            "isStoreAvailable", "isIabAvailable", "isIapAvailable", "hasReceipt",
+            "isProductOwned", "isItemOwned", "isPurchaseValid"
+    };
+    private static final String[] PURCHASE_STATE_METHODS = {
+            "getPurchaseState", "getPurchaseStatus", "getProductState", "getItemState"
+    };
+    private static final String[] RESPONSE_CODE_METHODS = {
+            "getResponseCode", "getBillingResponseCode", "getBillingResultCode",
+            "getResultCode"
+    };
+    private static final String[] PRICE_METHODS = {
+            "getPriceAmountMicros", "getOriginalPriceAmountMicros", "getPriceAmount",
+            "getOriginalPrice", "getPriceMicros"
     };
     private static final String[] AD_PREFIXES = {
             "Lcom/google/android/gms/ads/", "Lcom/google/ads/", "Lcom/facebook/ads/",
@@ -145,6 +163,13 @@ public final class ModdingToolkit {
             "(?i)(coin|gem|gold|cash|diamond|credit|token|money|balance|buck)");
     private static final Pattern PREF_INT = Pattern.compile(
             "<(int|long)\\s+name=\"([^\"]+)\"\\s+value=\"(-?\\d+)\"\\s*/>");
+    /** 5.8.0 - coin/gem/gold getter names such as getCoins or getPlayerGold. */
+    private static final Pattern CURRENCY_GETTER = Pattern.compile(
+            "^(get|read|load|fetch|current|available)?(player|user|account)?"
+                    + "(coins?|gems?|gold|cash|money|diamonds?|credits?|points|tokens?|bucks?|crystals?|rubies|balance|wallet)"
+                    + "(count|amount|total|balance)?$", Pattern.CASE_INSENSITIVE);
+    private static final long DEFAULT_UNLOCK_AMOUNT = 999999999L;
+    private static final long MAX_UNLOCK_AMOUNT = Integer.MAX_VALUE;
     private static final SecureRandom RANDOM = new SecureRandom();
 
     private ModdingToolkit() {
@@ -166,7 +191,8 @@ public final class ModdingToolkit {
                 Log.i("ModdingToolkit", "Safety backup: " + backup.file.getAbsolutePath());
             }
             String report;
-            if ("iap".equals(id)) report = iapBypass(ctx, apk, dir);
+            if ("unlock".equals(id)) report = unlock(ctx, apk, arg, dir);
+            else if ("iap".equals(id)) report = iapBypass(ctx, apk, dir);
             else if ("bool".equals(id)) report = booleanPatcher(ctx, apk, dir);
             else if ("ads".equals(id)) report = adNuke(ctx, apk, dir);
             else if ("spoof".equals(id)) report = deviceSpoofer(ctx, apk, dir);
@@ -208,17 +234,93 @@ public final class ModdingToolkit {
         sb.append("Output:         ").append(output == null ? "none (input unchanged)" : output.getAbsolutePath()).append('\n');
         sb.append("Signing:        ").append(t.signature).append("\n\n");
         if (t.methodsPatched == 0) {
-            sb.append("No purchase callback with a patchable signature was found.\n");
+            sb.append("No billing state, response code or local entitlement getter was found.\n");
         } else {
-            sb.append("Void callbacks now return immediately; boolean API checks return true.\n");
-            sb.append("Object-returning purchase queries are left untouched to avoid a\n");
-            sb.append("NullPointerException in the host app.\n");
+            sb.append("Billing response codes now report OK (0), purchase state reports\n");
+            sb.append("PURCHASED (1), acknowledged/ready checks return true, and the\n");
+            sb.append("app's own premium/purchase booleans are forced to true.\n");
         }
-        sb.append("\nOffline only: server-side receipts and remote entitlement checks are\n");
-        sb.append("not modified and cannot be bypassed by this tool.\n");
+        sb.append("\nPurchase-success callbacks are left untouched on purpose: they are where\n");
+        sb.append("the app grants the item. Offline only: server-side receipts and remote\n");
+        sb.append("entitlement checks are not modified and cannot be bypassed by this tool.\n");
         Log.i("ModdingToolkit", "IAP bypass: " + t.methodsPatched + " method(s)"
                 + (output == null ? "" : ", " + output.getName()));
         return sb.toString();
+    }
+
+    /* ------------------------------------------------------------------ */
+    /* 1b. Free purchases & unlimited money (Lucky-Patcher style)         */
+    /* ------------------------------------------------------------------ */
+
+    /**
+     * 5.8.0 - one pass that makes local purchases succeed and local currency
+     * unlimited. It combines billing state emulation, entitlement booleans,
+     * zero prices and coin/gem/gold getters so a game sees a completed purchase
+     * and a full wallet without a server round-trip.
+     */
+    static String unlock(Context ctx, File apk, String arg, File out) throws Exception {
+        long amount = clampAmount(arg);
+        boolean currencyGetters = currencyGetters(ctx);
+        Transform t = new Transform(ctx, out);
+        t.scan(apk, unlockRule(amount, currencyGetters));
+        File output = t.methodsPatched == 0 ? null : t.output;
+        StringBuilder sb = new StringBuilder();
+        sb.append("FREE PURCHASES & UNLIMITED MONEY\n================================\n\n");
+        sb.append("Input:           ").append(apk.getName()).append('\n');
+        sb.append("Classes read:    ").append(t.classesRead).append('\n');
+        sb.append("Methods patched: ").append(t.methodsPatched).append('\n');
+        sb.append("Classes changed: ").append(t.classesChanged).append('\n');
+        sb.append("Currency getters:").append(' ')
+                .append(currencyGetters ? "max " + amount : "disabled in Settings").append('\n');
+        sb.append("Output:          ").append(output == null
+                ? "none (input unchanged)" : output.getAbsolutePath()).append('\n');
+        sb.append("Signing:         ").append(t.signature).append("\n\n");
+        if (t.methodsPatched == 0) {
+            sb.append("No billing state, entitlement boolean, price or currency getter\n");
+            sb.append("was found. The APK was not changed.\n");
+        } else {
+            sb.append("Patched methods:\n");
+            int shown = 0;
+            for (String label : t.labels) {
+                if (shown++ >= 80) {
+                    sb.append("  … ").append(t.labels.size() - 80).append(" more\n");
+                    break;
+                }
+                sb.append("  · ").append(label).append('\n');
+            }
+            sb.append("\nBilling responses report OK/PURCHASED, entitlement and signature/LVL\n");
+            sb.append("checks return true, numeric prices return 0 and local coin/gem/gold\n");
+            sb.append("getters return the configured maximum. Purchase callbacks are not\n");
+            sb.append("disabled, so the app's own grant code still runs.\n");
+        }
+        sb.append("\nOffline only: server-side receipts, remote balances and anti-cheat checks\n");
+        sb.append("cannot be bypassed. If the game stores currency only on its server this\n");
+        sb.append("patch will not change it.\n");
+        Log.i("ModdingToolkit", "Free purchases: " + t.methodsPatched + " method(s), amount "
+                + amount + (output == null ? "" : ", " + output.getName()));
+        return sb.toString();
+    }
+
+    static boolean currencyGetters(Context ctx) {
+        if (ctx == null) return true;
+        try {
+            return Prefs.patchCurrencyGetters();
+        } catch (Throwable t) {
+            return true;
+        }
+    }
+
+    static long clampAmount(String value) {
+        long amount = DEFAULT_UNLOCK_AMOUNT;
+        if (value != null && !value.trim().isEmpty()) {
+            try {
+                amount = Long.parseLong(value.trim());
+            } catch (NumberFormatException ignored) {
+                amount = DEFAULT_UNLOCK_AMOUNT;
+            }
+        }
+        if (amount < 1) return 1;
+        return Math.min(amount, MAX_UNLOCK_AMOUNT);
     }
 
     /* ------------------------------------------------------------------ */
@@ -311,8 +413,17 @@ public final class ModdingToolkit {
     /* 5. Free one-click patch rules                                      */
     /* ------------------------------------------------------------------ */
 
-    /** Google/Unity/Amazon purchase callbacks. */
-    static ClassRule iapRule() {
+    /**
+     * 5.8.0 - billing state/response emulation.
+     *
+     * <p>The old rule only flipped a few boolean checks and could neutralize
+     * {@code onPurchasesUpdated}-style callbacks inside billing classes. Those
+     * callbacks are where the game grants the item, so returning early could
+     * break delivery. The new rule never touches app callbacks: it makes the
+     * billing library report OK/PURCHASED and a zero price, so the app's own
+     * success path runs.</p>
+     */
+    static ClassRule storeRule() {
         return new ClassRule() {
             @Override
             public boolean applies(String type) {
@@ -322,12 +433,135 @@ public final class ModdingToolkit {
             @Override
             public Replacement match(ClassDef cls, Method method) {
                 if (method.getImplementation() == null) return null;
-                if (!contains(BILLING_METHODS, method.getName())) return null;
-                Replacement r = earlyReturn(method);
-                if (r != null) r.label = sdkName(cls.getType()) + " · " + method.getName();
+                String name = method.getName();
+                String ret = method.getReturnType();
+                Replacement r = null;
+                if ("I".equals(ret)) {
+                    if (contains(RESPONSE_CODE_METHODS, name)) r = Replacement.value(0);
+                    else if (contains(PURCHASE_STATE_METHODS, name)) r = Replacement.value(1);
+                    else if (contains(PRICE_METHODS, name)) r = Replacement.value(0);
+                } else if ("J".equals(ret) && contains(PRICE_METHODS, name)) {
+                    r = Replacement.wide(0);
+                } else if ("Z".equals(ret) && ("isAcknowledged".equals(name)
+                        || "isReady".equals(name) || "isFeatureSupported".equals(name))) {
+                    r = Replacement.value(true);
+                }
+                if (r != null) r.label = sdkName(cls.getType()) + " · " + name;
                 return r;
             }
         };
+    }
+
+    /** App-side entitlement booleans and purchase-state integers. */
+    static ClassRule entitlementRule() {
+        return new ClassRule() {
+            @Override
+            public boolean applies(String type) {
+                return appClass(type);
+            }
+
+            @Override
+            public Replacement match(ClassDef cls, Method method) {
+                if (method.getImplementation() == null) return null;
+                String name = method.getName();
+                String ret = method.getReturnType();
+                Replacement r = null;
+                if ("Z".equals(ret) && (contains(PREMIUM_METHODS, name)
+                        || contains(PURCHASE_BOOLEAN_METHODS, name))) {
+                    r = Replacement.value(true);
+                } else if ("I".equals(ret)) {
+                    if (contains(PURCHASE_STATE_METHODS, name)) r = Replacement.value(1);
+                    else if ("getBillingResponseCode".equals(name)) r = Replacement.value(0);
+                }
+                if (r != null) r.label = cls.getType() + "->" + name;
+                return r;
+            }
+        };
+    }
+
+    /** Numeric price getters in app code are reported as zero/free. */
+    static ClassRule priceRule() {
+        return new ClassRule() {
+            @Override
+            public boolean applies(String type) {
+                return appClass(type);
+            }
+
+            @Override
+            public Replacement match(ClassDef cls, Method method) {
+                if (method.getImplementation() == null) return null;
+                if (!method.getParameters().isEmpty()) return null;
+                if (!contains(PRICE_METHODS, method.getName())) return null;
+                Replacement r = null;
+                if ("I".equals(method.getReturnType())) r = Replacement.value(0);
+                else if ("J".equals(method.getReturnType())) r = Replacement.wide(0);
+                if (r != null) r.label = cls.getType() + "->" + method.getName() + " = 0";
+                return r;
+            }
+        };
+    }
+
+    /** Coin/gem/gold getters return the configured maximum. */
+    static ClassRule currencyRule(final long amount) {
+        return new ClassRule() {
+            @Override
+            public boolean applies(String type) {
+                return appClass(type);
+            }
+
+            @Override
+            public Replacement match(ClassDef cls, Method method) {
+                if (method.getImplementation() == null) return null;
+                if (!method.getParameters().isEmpty()) return null;
+                if (!CURRENCY_GETTER.matcher(method.getName()).matches()) return null;
+                Replacement r = null;
+                if ("I".equals(method.getReturnType())) r = Replacement.value(amount);
+                else if ("J".equals(method.getReturnType())) r = Replacement.wide(amount);
+                if (r != null) {
+                    r.label = cls.getType() + "->" + method.getName() + " = " + amount;
+                }
+                return r;
+            }
+        };
+    }
+
+    /** Applies several rules in one DEX pass. */
+    static ClassRule combined(final ClassRule... rules) {
+        final ClassRule[] all = rules.clone();
+        return new ClassRule() {
+            @Override
+            public boolean applies(String type) {
+                for (ClassRule rule : all) {
+                    if (rule.applies(type)) return true;
+                }
+                return false;
+            }
+
+            @Override
+            public Replacement match(ClassDef cls, Method method) {
+                for (ClassRule rule : all) {
+                    if (!rule.applies(cls.getType())) continue;
+                    Replacement r = rule.match(cls, method);
+                    if (r != null) return r;
+                }
+                return null;
+            }
+        };
+    }
+
+    /** Google/Unity/Amazon purchase state + app-side entitlements. */
+    static ClassRule iapRule() {
+        return combined(storeRule(), entitlementRule());
+    }
+
+    /** Lucky-Patcher-style one click: purchases, entitlements, prices, money. */
+    static ClassRule unlockRule(long amount, boolean currencyGetters) {
+        if (!currencyGetters) {
+            return combined(storeRule(), entitlementRule(), priceRule(),
+                    signatureRule(), lvlRule());
+        }
+        return combined(storeRule(), entitlementRule(), priceRule(),
+                signatureRule(), lvlRule(), currencyRule(amount));
     }
 
     /** isPremium / isPro / isVip style boolean getters. */
@@ -344,7 +578,8 @@ public final class ModdingToolkit {
             public Replacement match(ClassDef cls, Method method) {
                 if (!"Z".equals(method.getReturnType())) return null;
                 if (method.getImplementation() == null) return null;
-                if (!contains(PREMIUM_METHODS, method.getName())) return null;
+                if (!contains(PREMIUM_METHODS, method.getName())
+                        && !contains(PURCHASE_BOOLEAN_METHODS, method.getName())) return null;
                 Replacement r = Replacement.value(true);
                 r.label = cls.getType() + "->" + method.getName();
                 return r;
@@ -826,6 +1061,11 @@ public final class ModdingToolkit {
         static Replacement string(String value) {
             return new Replacement(3, 0, value);
         }
+
+        /** 5.8.0 - long value (const-wide + return-wide). */
+        static Replacement wide(long value) {
+            return new Replacement(4, value, null);
+        }
     }
 
     static final class Transform {
@@ -1097,7 +1337,9 @@ public final class ModdingToolkit {
     }
 
     static MethodImplementation implementation(int registers, Replacement replacement) {
-        int count = replacement.kind == 2 ? Math.max(0, registers) : Math.max(1, registers);
+        int count = replacement.kind == 2 ? Math.max(0, registers)
+                : replacement.kind == 4 ? Math.max(2, registers)
+                : Math.max(1, registers);
         MethodImplementationBuilder builder = new MethodImplementationBuilder(count);
         if (replacement.kind == 2) {
             builder.addInstruction(new BuilderInstruction10x(Opcode.RETURN_VOID));
@@ -1107,6 +1349,12 @@ public final class ModdingToolkit {
             builder.addInstruction(new BuilderInstruction21c(Opcode.CONST_STRING, 0,
                     new ImmutableStringReference(replacement.text)));
             builder.addInstruction(new BuilderInstruction11x(Opcode.RETURN_OBJECT, 0));
+            return builder.getMethodImplementation();
+        }
+        if (replacement.kind == 4) {
+            builder.addInstruction(new BuilderInstruction51l(Opcode.CONST_WIDE, 0,
+                    replacement.number));
+            builder.addInstruction(new BuilderInstruction11x(Opcode.RETURN_WIDE, 0));
             return builder.getMethodImplementation();
         }
         long value = replacement.number;
@@ -1144,13 +1392,6 @@ public final class ModdingToolkit {
     /* ------------------------------------------------------------------ */
     /* Template helpers                                                   */
     /* ------------------------------------------------------------------ */
-
-    /** Early return for void callbacks and boolean API checks. */
-    static Replacement earlyReturn(Method method) {
-        if ("V".equals(method.getReturnType())) return Replacement.voidReturn();
-        if ("Z".equals(method.getReturnType())) return Replacement.value(true);
-        return null;
-    }
 
     static final class TemplateMethod {
         final ImmutableMethod method;
@@ -1416,7 +1657,10 @@ public final class ModdingToolkit {
                 return new Preview(id, t.targetClass, t.methodsPatched, t.classesChanged,
                         true, text);
             }
-            ClassRule rule = ruleFor(id);
+            boolean currencyGetters = currencyGetters(ctx);
+            ClassRule rule = "unlock".equals(id)
+                    ? unlockRule(clampAmount(arg), currencyGetters)
+                    : ruleFor(id, arg);
             if (rule == null) throw new IOException("Unknown modding engine: " + id);
             Transform t = new Transform(ctx, work);
             t.collectOnly = true;
@@ -1430,6 +1674,11 @@ public final class ModdingToolkit {
                 sb.append("No matching getter was found. ");
                 if (!"debug".equals(id)) sb.append("The APK will not be changed.\n");
             } else {
+                if ("unlock".equals(id)) {
+                    sb.append(currencyGetters
+                            ? "Currency getters will return " + clampAmount(arg) + ".\n\n"
+                            : "Currency getters are disabled in Settings.\n\n");
+                }
                 sb.append(joinLines(t.previewLines));
                 if (t.methodsPatched > t.previewLines.size()) {
                     sb.append("\n… ").append(t.methodsPatched - t.previewLines.size())
@@ -1449,7 +1698,7 @@ public final class ModdingToolkit {
         }
     }
 
-    static ClassRule ruleFor(String id) {
+    static ClassRule ruleFor(String id, String arg) {
         if ("iap".equals(id)) return iapRule();
         if ("bool".equals(id)) return booleanRule();
         if ("ads".equals(id)) return adRule();
@@ -1502,6 +1751,10 @@ public final class ModdingToolkit {
         if (replacement.kind == 3) {
             return "    .locals 1\n    const-string v0, \"" + replacement.text
                     + "\"\n    return-object v0";
+        }
+        if (replacement.kind == 4) {
+            return "    .locals 2\n    const-wide v0, 0x"
+                    + Long.toHexString(replacement.number) + "L\n    return-wide v0";
         }
         String value = Long.toString(replacement.number);
         if (replacement.number >= -8 && replacement.number <= 7) {

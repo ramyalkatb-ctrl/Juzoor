@@ -1,6 +1,7 @@
 package com.ramyelbanna.juzoor.engine;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertTrue;
 
@@ -20,6 +21,7 @@ import com.android.tools.smali.dexlib2.immutable.instruction.ImmutableInstructio
 import com.android.tools.smali.dexlib2.immutable.instruction.ImmutableInstruction11n;
 import com.android.tools.smali.dexlib2.immutable.instruction.ImmutableInstruction11x;
 import com.android.tools.smali.dexlib2.immutable.instruction.ImmutableInstruction21s;
+import com.android.tools.smali.dexlib2.immutable.instruction.ImmutableInstruction51l;
 import com.android.tools.smali.dexlib2.writer.pool.DexPool;
 
 import org.junit.Test;
@@ -198,6 +200,145 @@ public class ModdingToolkitTest {
         assertEquals(900L, hits.get(1).value);
     }
 
+    @Test
+    public void billingRuleReportsSuccessAndLeavesPurchaseCallbacksAlone() throws Exception {
+        File dex = buildBillingDex();
+        DexBackedDexFile loaded = DexFileFactory.loadDexFile(dex, null);
+        ClassDef purchase = classNamed(loaded, "Lcom/android/billingclient/api/Purchase;");
+        ClassDef result = classNamed(loaded, "Lcom/android/billingclient/api/BillingResult;");
+        ModdingToolkit.ClassRule rule = ModdingToolkit.iapRule();
+
+        ModdingToolkit.Replacement state = rule.match(purchase,
+                find(purchase, "getPurchaseState"));
+        assertNotNull(state);
+        assertEquals(1L, state.number);
+        ModdingToolkit.Replacement code = rule.match(result,
+                find(result, "getResponseCode"));
+        assertNotNull(code);
+        assertEquals(0L, code.number);
+        assertNotNull(rule.match(purchase, find(purchase, "isAcknowledged")));
+        // 5.8.0: the callback that grants the item must stay intact.
+        assertEquals(null, rule.match(purchase, find(purchase, "onPurchasesUpdated")));
+    }
+
+    @Test
+    public void currencyRuleMaxesCoinGettersAndSkipsCoordinates() throws Exception {
+        File dex = buildDex();
+        ClassDef cls = onlyClass(DexFileFactory.loadDexFile(dex, null));
+        ModdingToolkit.ClassRule rule = ModdingToolkit.currencyRule(4242);
+
+        ModdingToolkit.Replacement coins = rule.match(cls, find(cls, "getCoins"));
+        assertNotNull(coins);
+        assertEquals(4242L, coins.number);
+        ModdingToolkit.Replacement points = rule.match(cls, find(cls, "getPoints"));
+        assertNotNull(points);
+        assertEquals(4242L, points.number);
+        assertEquals(null, rule.match(cls, find(cls, "getPoint")));
+        assertEquals(null, rule.match(cls, find(cls, "isPremium")));
+    }
+
+    @Test
+    public void wideReplacementUsesConstWideAndReturnWide() throws Exception {
+        File dex = buildDex();
+        ClassDef cls = onlyClass(DexFileFactory.loadDexFile(dex, null));
+        Method gold = find(cls, "getGold");
+        Method patched = ModdingToolkit.replace(gold,
+                ModdingToolkit.Replacement.wide(123456789L));
+        List<Instruction> instructions = instructions(patched);
+        assertEquals(Opcode.CONST_WIDE, instructions.get(0).getOpcode());
+        assertEquals(Opcode.RETURN_WIDE, instructions.get(1).getOpcode());
+        assertEquals(2, patched.getImplementation().getRegisterCount());
+        assertTrue(ModdingToolkit.replacementSnippet(
+                ModdingToolkit.Replacement.wide(123456789L)).contains("return-wide"));
+    }
+
+    @Test
+    public void unlockAmountDefaultsAndCaps() {
+        assertEquals(999999999L, ModdingToolkit.clampAmount(null));
+        assertEquals(999999999L, ModdingToolkit.clampAmount("not-a-number"));
+        assertEquals(1L, ModdingToolkit.clampAmount("0"));
+        assertEquals(500L, ModdingToolkit.clampAmount("500"));
+        assertEquals(Integer.MAX_VALUE,
+                ModdingToolkit.clampAmount("99999999999"));
+    }
+
+    @Test
+    public void unlockRulePatchesBillingAndCurrencyInOnePass() throws Exception {
+        File apk = File.createTempFile("juzoor-unlock", ".apk");
+        apk.deleteOnExit();
+        byte[] billing = Files.readAllBytes(buildBillingDex().toPath());
+        byte[] game = Files.readAllBytes(buildDex().toPath());
+        try (java.util.zip.ZipOutputStream zip =
+                     new java.util.zip.ZipOutputStream(new java.io.FileOutputStream(apk))) {
+            zip.putNextEntry(new java.util.zip.ZipEntry("classes.dex"));
+            zip.write(billing);
+            zip.closeEntry();
+            zip.putNextEntry(new java.util.zip.ZipEntry("classes2.dex"));
+            zip.write(game);
+            zip.closeEntry();
+        }
+        File work = Files.createTempDirectory("juzoor-unlock-work").toFile();
+        ModdingToolkit.Transform transform = new ModdingToolkit.Transform(null, work);
+        java.util.Map<String, byte[]> replacements = transform.rewrite(apk,
+                ModdingToolkit.unlockRule(777, true));
+        assertEquals(2, replacements.size());
+        assertTrue(transform.methodsPatched > 0);
+
+        DexBackedDexFile patchedBilling = load(replacements.get("classes.dex"));
+        ClassDef purchase = classNamed(patchedBilling,
+                "Lcom/android/billingclient/api/Purchase;");
+        Method state = find(purchase, "getPurchaseState");
+        assertEquals(Opcode.CONST_4, instructions(state).get(0).getOpcode());
+        assertEquals(1, ((Instruction11n) instructions(state).get(0)).getNarrowLiteral());
+        // The delivery callback must keep its original body.
+        assertEquals(Opcode.RETURN_VOID,
+                instructions(find(purchase, "onPurchasesUpdated")).get(0).getOpcode());
+
+        DexBackedDexFile patchedGame = load(replacements.get("classes2.dex"));
+        ClassDef gameClass = onlyClass(patchedGame);
+        Method coins = find(gameClass, "getCoins");
+        assertEquals(777, ((com.android.tools.smali.dexlib2.iface.instruction
+                .NarrowLiteralInstruction) instructions(coins).get(0)).getNarrowLiteral());
+        Method gold = find(gameClass, "getGold");
+        assertEquals(Opcode.CONST_WIDE, instructions(gold).get(0).getOpcode());
+        assertEquals(Opcode.RETURN_WIDE, instructions(gold).get(1).getOpcode());
+        assertEquals(Opcode.CONST_4,
+                instructions(find(gameClass, "checkSignature")).get(0).getOpcode());
+        assertEquals(Opcode.CONST_4,
+                instructions(find(gameClass, "allow")).get(0).getOpcode());
+    }
+
+    @Test
+    public void unlockPreviewListsBillingAndCurrencyMatches() throws Exception {
+        File apk = File.createTempFile("juzoor-unlock-preview", ".apk");
+        apk.deleteOnExit();
+        byte[] billing = Files.readAllBytes(buildBillingDex().toPath());
+        byte[] game = Files.readAllBytes(buildDex().toPath());
+        try (java.util.zip.ZipOutputStream zip =
+                     new java.util.zip.ZipOutputStream(new java.io.FileOutputStream(apk))) {
+            zip.putNextEntry(new java.util.zip.ZipEntry("classes.dex"));
+            zip.write(billing);
+            zip.closeEntry();
+            zip.putNextEntry(new java.util.zip.ZipEntry("classes2.dex"));
+            zip.write(game);
+            zip.closeEntry();
+        }
+        ModdingToolkit.Preview preview = ModdingToolkit.preview(null, "unlock", apk,
+                "777", "");
+        assertTrue(preview.found);
+        assertTrue(preview.text.contains("getPurchaseState"));
+        assertTrue(preview.text.contains("getCoins"));
+        assertTrue(preview.text.contains("Currency getters will return 777"));
+        assertFalse(preview.text.contains("onPurchasesUpdated"));
+    }
+
+    private static DexBackedDexFile load(byte[] bytes) throws Exception {
+        File file = File.createTempFile("juzoor-reloaded", ".dex");
+        file.deleteOnExit();
+        Files.write(file.toPath(), bytes);
+        return DexFileFactory.loadDexFile(file, null);
+    }
+
     private static File buildDex() throws Exception {
         MethodImplementation noArgsFalse = new com.android.tools.smali.dexlib2.immutable
                 .ImmutableMethodImplementation(1, Arrays.asList(
@@ -213,6 +354,11 @@ public class ModdingToolkitTest {
                 new ImmutableInstruction21s(Opcode.CONST_16, 0, 0),
                 new ImmutableInstruction11x(Opcode.RETURN, 0)),
                 Collections.emptyList(), Collections.emptyList());
+        MethodImplementation goldZero = new com.android.tools.smali.dexlib2.immutable
+                .ImmutableMethodImplementation(2, Arrays.asList(
+                new ImmutableInstruction51l(Opcode.CONST_WIDE, 0, 0L),
+                new ImmutableInstruction11x(Opcode.RETURN_WIDE, 0)),
+                Collections.emptyList(), Collections.emptyList());
         int flags = AccessFlags.PUBLIC.getValue();
         List<ImmutableMethod> methods = Arrays.asList(
                 new ImmutableMethod("Lcom/test/Mod;", "isPremium",
@@ -221,6 +367,21 @@ public class ModdingToolkitTest {
                 new ImmutableMethod("Lcom/test/Mod;", "getCoins",
                         Collections.<ImmutableMethodParameter>emptyList(), "I", flags,
                         Collections.emptySet(), Collections.emptySet(), coinsZero),
+                new ImmutableMethod("Lcom/test/Mod;", "getPoints",
+                        Collections.<ImmutableMethodParameter>emptyList(), "I", flags,
+                        Collections.emptySet(), Collections.emptySet(), coinsZero),
+                new ImmutableMethod("Lcom/test/Mod;", "getPoint",
+                        Collections.<ImmutableMethodParameter>emptyList(), "I", flags,
+                        Collections.emptySet(), Collections.emptySet(), coinsZero),
+                new ImmutableMethod("Lcom/test/Mod;", "getGold",
+                        Collections.<ImmutableMethodParameter>emptyList(), "J", flags,
+                        Collections.emptySet(), Collections.emptySet(), goldZero),
+                new ImmutableMethod("Lcom/test/Mod;", "checkSignature",
+                        Collections.<ImmutableMethodParameter>emptyList(), "Z", flags,
+                        Collections.emptySet(), Collections.emptySet(), noArgsFalse),
+                new ImmutableMethod("Lcom/test/Mod;", "allow",
+                        Collections.<ImmutableMethodParameter>emptyList(), "Z", flags,
+                        Collections.emptySet(), Collections.emptySet(), noArgsFalse),
                 new ImmutableMethod("Lcom/test/Mod;", "takeDamage",
                         Collections.singletonList(new ImmutableMethodParameter("I",
                                 Collections.emptySet(), "amount")), "V", flags,
@@ -246,10 +407,79 @@ public class ModdingToolkitTest {
         return dex;
     }
 
+    /** A minimal billing-library shape for the 5.8.0 store-rule tests. */
+    private static File buildBillingDex() throws Exception {
+        MethodImplementation zero = new com.android.tools.smali.dexlib2.immutable
+                .ImmutableMethodImplementation(1, Arrays.asList(
+                new ImmutableInstruction21s(Opcode.CONST_16, 0, 0),
+                new ImmutableInstruction11x(Opcode.RETURN, 0)),
+                Collections.emptyList(), Collections.emptyList());
+        MethodImplementation falseValue = new com.android.tools.smali.dexlib2.immutable
+                .ImmutableMethodImplementation(1, Arrays.asList(
+                new ImmutableInstruction11n(Opcode.CONST_4, 0, 0),
+                new ImmutableInstruction11x(Opcode.RETURN, 0)),
+                Collections.emptyList(), Collections.emptyList());
+        MethodImplementation emptyCallback = new com.android.tools.smali.dexlib2.immutable
+                .ImmutableMethodImplementation(3, Collections.singletonList(
+                new ImmutableInstruction10x(Opcode.RETURN_VOID)),
+                Collections.emptyList(), Collections.emptyList());
+        int flags = AccessFlags.PUBLIC.getValue();
+        List<ImmutableMethod> purchase = Arrays.asList(
+                new ImmutableMethod("Lcom/android/billingclient/api/Purchase;",
+                        "getPurchaseState", Collections.<ImmutableMethodParameter>emptyList(),
+                        "I", flags, Collections.emptySet(), Collections.emptySet(), zero),
+                new ImmutableMethod("Lcom/android/billingclient/api/Purchase;",
+                        "isAcknowledged", Collections.<ImmutableMethodParameter>emptyList(),
+                        "Z", flags, Collections.emptySet(), Collections.emptySet(), falseValue),
+                new ImmutableMethod("Lcom/android/billingclient/api/Purchase;",
+                        "onPurchasesUpdated", Arrays.asList(
+                        new ImmutableMethodParameter(
+                                "Lcom/android/billingclient/api/BillingResult;",
+                                Collections.emptySet(), null),
+                        new ImmutableMethodParameter("Ljava/util/List;",
+                                Collections.emptySet(), null)), "V", flags,
+                        Collections.emptySet(), Collections.emptySet(), emptyCallback));
+        List<ImmutableMethod> result = Collections.singletonList(
+                new ImmutableMethod("Lcom/android/billingclient/api/BillingResult;",
+                        "getResponseCode", Collections.<ImmutableMethodParameter>emptyList(),
+                        "I", flags, Collections.emptySet(), Collections.emptySet(), zero));
+        ImmutableClassDef purchaseClass = new ImmutableClassDef(
+                "Lcom/android/billingclient/api/Purchase;", AccessFlags.PUBLIC.getValue(),
+                "Ljava/lang/Object;", Collections.<String>emptyList(), "Purchase.java",
+                Collections.emptySet(), Collections.emptyList(), Collections.emptyList(),
+                Collections.<Method>emptyList(), purchase);
+        ImmutableClassDef resultClass = new ImmutableClassDef(
+                "Lcom/android/billingclient/api/BillingResult;", AccessFlags.PUBLIC.getValue(),
+                "Ljava/lang/Object;", Collections.<String>emptyList(), "BillingResult.java",
+                Collections.emptySet(), Collections.emptyList(), Collections.emptyList(),
+                Collections.<Method>emptyList(), result);
+        File dex = File.createTempFile("juzoor-billing", ".dex");
+        dex.deleteOnExit();
+        DexPool.writeTo(dex.getAbsolutePath(), new com.android.tools.smali.dexlib2.iface.DexFile() {
+            @Override
+            public java.util.Set<? extends ClassDef> getClasses() {
+                return new java.util.LinkedHashSet<>(Arrays.asList(purchaseClass, resultClass));
+            }
+
+            @Override
+            public com.android.tools.smali.dexlib2.Opcodes getOpcodes() {
+                return com.android.tools.smali.dexlib2.Opcodes.getDefault();
+            }
+        });
+        return dex;
+    }
+
     private static ClassDef onlyClass(DexBackedDexFile dex) {
         List<ClassDef> classes = new ArrayList<>(dex.getClasses());
         assertEquals(1, classes.size());
         return classes.get(0);
+    }
+
+    private static ClassDef classNamed(DexBackedDexFile dex, String type) {
+        for (ClassDef cls : dex.getClasses()) {
+            if (type.equals(cls.getType())) return cls;
+        }
+        throw new AssertionError("missing class " + type);
     }
 
     private static Method find(ClassDef cls, String name) {

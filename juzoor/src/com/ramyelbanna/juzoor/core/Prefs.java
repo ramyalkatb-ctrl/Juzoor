@@ -9,7 +9,7 @@ import java.io.File;
 /** Typed access to every user preference. */
 public final class Prefs {
     /** Product version shown by every screen and every generated report. */
-    public static final String VERSION = "5.7.2";
+    public static final String VERSION = "5.8.0";
     private static final String FILE = "juzoor";
     private static SharedPreferences sp;
 
@@ -438,6 +438,25 @@ public final class Prefs {
     /** Copy the original APK into Juzoor_Backups before every patch. */
     public static boolean patchAutoBackup() { return b("patch_auto_backup", true); }
     public static void setPatchAutoBackup(boolean z) { set("patch_auto_backup", z); }
+
+    /** 5.8.0 - the free-purchases engine also patches local coin/gold getters. */
+    public static boolean patchCurrencyGetters() { return b("patch_currency_getters", true); }
+    public static void setPatchCurrencyGetters(boolean z) { set("patch_currency_getters", z); }
+
+    /** 5.8.0 - value returned by patched coin/gem/gold getters. */
+    public static long unlockAmount() {
+        long value = sp.getLong("unlock_amount", 999999999L);
+        return clampUnlockAmount(value);
+    }
+
+    public static void setUnlockAmount(long value) {
+        sp.edit().putLong("unlock_amount", clampUnlockAmount(value)).apply();
+    }
+
+    private static long clampUnlockAmount(long value) {
+        if (value < 1L) return 1L;
+        return Math.min(value, Integer.MAX_VALUE);
+    }
 
     /** Show system packages in the My Device scanner. */
     public static boolean deviceSystemApps() { return b("device_system_apps", false); }

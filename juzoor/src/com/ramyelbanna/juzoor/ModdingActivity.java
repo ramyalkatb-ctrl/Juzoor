@@ -83,6 +83,7 @@ public class ModdingActivity extends BaseActivity {
         slp.topMargin = Ui.dp(this, 18.0f);
         this.body.addView(section, slp);
 
+        tool(R.string.mod_unlock_title, R.string.mod_unlock_desc, "unlock");
         tool(R.string.mod_iap_title, R.string.mod_iap_desc, "iap");
         tool(R.string.mod_bool_title, R.string.mod_bool_desc, "bool");
         tool(R.string.mod_ads_title, R.string.mod_ads_desc, "ads");

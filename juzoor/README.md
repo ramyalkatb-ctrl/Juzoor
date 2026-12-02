@@ -1,4 +1,4 @@
-# جذور — Juzoor 5.7.2
+# جذور — Juzoor 5.8.0
 
 **أصل البذور — أوفلاين 100%. بلا إنترنت. الروت اختياري: يعمل معه أو بدونه.**
 **Origin of the Seeds — 100% offline. Root optional: works with or without it.**
@@ -7,40 +7,33 @@
 
 The installable APKs are at the top of the repository:
 
-* [`Juzoor-5.7.2-release.apk`](../Juzoor-5.7.2-release.apk) — signed release, versionCode 32
-* [`Juzoor-5.7.2-debug.apk`](../Juzoor-5.7.2-debug.apk) — debug build
+* [`Juzoor-5.8.0-release.apk`](../Juzoor-5.8.0-release.apk) — signed release, versionCode 33
+* [`Juzoor-5.8.0-debug.apk`](../Juzoor-5.8.0-debug.apk) — debug build
 * [`Juzoor-release.apk`](../Juzoor-release.apk) / [`Juzoor-debug.apk`](../Juzoor-debug.apk) — stable names
-* [`Juzoor-5.7.2-source.zip`](../Juzoor-5.7.2-source.zip) — self-contained source
-* [`Juzoor-5.7.2-keystore.zip`](../Juzoor-5.7.2-keystore.zip) — `juzoor-release.jks` + `release.properties`
+* [`Juzoor-5.8.0-source.zip`](../Juzoor-5.8.0-source.zip) — self-contained source
+* [`Juzoor-5.8.0-keystore.zip`](../Juzoor-5.8.0-keystore.zip) — `juzoor-release.jks` + `release.properties`
 
 GitHub Actions publishes a Release on every push:
 https://github.com/ramyalkatb-ctrl/Juzoor/releases/latest
 
-## What is new in 5.7.2
+## What is new in 5.8.0
 
-* **Security false positive fixed** — the black security screen and automatic
-  close no longer trigger when Frida, an Xposed manager or a root framework is
-  installed elsewhere on the device. Only a hooking library mapped into
-  Juzoor's own process counts as tampering.
-* **On-device signing fixed** — v1 JAR signing is off by default. If enabled
-  and the device key provider cannot build it, Juzoor retries with v2/v3 and
-  reports the original cause. Fixes `Failed to sign using signer "JUZOOR"`.
-* **Root is optional** — root diagnostics go to Logcat only, never the Live
-  Canvas. Juzoor works with or without root.
-* **My Device scanner** — lists installed apps and games with PackageManager,
-  search and system-app filter. Tap a row for Extract APK (base + splits),
-  Apply patches or Advanced edit.
-* **Free modding** — every modding engine is free and now includes signature
-  killer, LVL bypass, anti-cheat/SafetyNet NOP, emulator bypass, force-update
-  bypass, debug-menu enabler, FLAG_SECURE bypass and app cloner.
-* **Safety nets** — automatic `Juzoor_Backups/` copy, old/new preview before
-  every patch, DEX dry run before signing, one-tap restore and `.jpatch`
-  export/import.
-* **Premium RE stays locked** — transplier, deep disassembler, forensic
-  strings, IL2CPP, native patcher, obfuscator and the rest are unchanged.
-* **Integration** — every new string exists in English and Arabic, and every
-  action reaches Logcat and the Live Canvas.
-* **Version** — V5.7.2 (versionCode 32).
+* **Free purchases & unlimited money** — one engine for offline games: billing
+  state reports OK/PURCHASED, local purchase and premium checks return true,
+  numeric prices return 0, and coin/gem/gold/cash/money getters return the
+  configured maximum (default `999999999`).
+* **IAP state fixed** — the old engine only flipped a few billing booleans and
+  could neutralize `onPurchasesUpdated` inside billing classes. Callbacks are
+  left intact now; billing responses, prices and local checks change instead.
+* **Settings** — **Patch coin/gold getters** toggle plus the saved unlimited
+  amount; every change goes to Logcat and the Live Canvas.
+* **Safety nets** — automatic backup, old/new Smali preview, DEX dry run and
+  one-tap restore are applied to the new engine too.
+* **Local only** — the engine does not intercept Google Play's payment sheet;
+  server-verified receipts and server-side balances cannot be unlocked.
+* **Fixed in 5.7.2 and still active** — false Frida screen, v1-signing
+  fallback and optional root.
+* **Version** — V5.8.0 (versionCode 33).
 
 ## Engine
 
@@ -80,9 +73,9 @@ cd .. && ./gradlew :juzoor:testDebugUnitTest :juzoor:assembleDebug :juzoor:assem
 ./package.sh
 ```
 
-`build.sh` writes `../build/apk/Juzoor-v5.7.2.apk`. `package.sh` writes both
+`build.sh` writes `../build/apk/Juzoor-v5.8.0.apk`. `package.sh` writes both
 versioned and stable names to the repository root and `dist/`, rebuilds
-`Juzoor-5.7.2-source.zip` with executable Unix modes preserved, writes the
+`Juzoor-5.8.0-source.zip` with executable Unix modes preserved, writes the
 `juzoor-release.jks` bundle and project-and-keystore ZIPs, and refreshes
 `dist/FINGERPRINT.txt` plus `dist/SHA256SUMS.txt` after checking the signed APK
 against the certificate pin. A private `JUZOOR_KEYSTORE` is never packaged

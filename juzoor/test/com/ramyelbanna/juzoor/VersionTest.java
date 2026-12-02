@@ -11,7 +11,7 @@ public class VersionTest {
 
     @Test
     public void releaseVersionIsConsistent() {
-        assertEquals("5.7.2", Prefs.VERSION);
-        assertEquals("5.7.2", ConversionResult.GENERATOR_VERSION);
+        assertEquals("5.8.0", Prefs.VERSION);
+        assertEquals("5.8.0", ConversionResult.GENERATOR_VERSION);
     }
 }

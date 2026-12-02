@@ -45,6 +45,7 @@ public class ModdingToolActivity extends BaseActivity {
     private TextView output;
     private TextView methodHint;
     private EditText classField;
+    private EditText amountField;
     private String lastPreview = "";
     private String lastReport = "";
 
@@ -175,6 +176,7 @@ public class ModdingToolActivity extends BaseActivity {
         this.body.addView(fileCard, flp);
 
         if ("template".equals(toolId)) templateForm();
+        if ("unlock".equals(toolId)) unlockForm();
 
         LinearLayout actions = Ui.row(this);
         LinearLayout.LayoutParams alp = Ui.lp(-1, -2);
@@ -277,6 +279,62 @@ public class ModdingToolActivity extends BaseActivity {
         this.body.addView(card, lp);
     }
 
+    /** 5.8.0 - the maximum returned by patched coin/gem/gold getters. */
+    private void unlockForm() {
+        LinearLayout card = Ui.card(this);
+        LinearLayout.LayoutParams lp = Ui.lp(-1, -2);
+        lp.topMargin = Ui.dp(this, 10.0f);
+        card.addView(Ui.text(this, getString(R.string.mod_unlock_amount),
+                11.0f, Ui.NEON, true));
+        amountField = new EditText(this);
+        amountField.setHint(getString(R.string.mod_unlock_amount_hint));
+        amountField.setHintTextColor(Ui.muted());
+        amountField.setTextColor(Ui.text());
+        amountField.setTextSize(12.0f);
+        amountField.setSingleLine(true);
+        amountField.setInputType(InputType.TYPE_CLASS_NUMBER);
+        long amount = Prefs.unlockAmount();
+        if (argFromIntent != null) {
+            try {
+                amount = Long.parseLong(argFromIntent.trim());
+            } catch (NumberFormatException ignored) {
+                // Fall back to the saved amount.
+            }
+        }
+        amountField.setText(String.valueOf(amount));
+        card.addView(amountField, Ui.lp(-1, -2));
+        card.addView(Ui.text(this, getString(R.string.mod_unlock_amount_note),
+                11.0f, Ui.muted(), false));
+        this.body.addView(card, lp);
+    }
+
+    /** Persists the amount and returns it as the engine argument. */
+    private String unlockArg() {
+        long amount = Prefs.unlockAmount();
+        if (amountField != null) {
+            try {
+                amount = Long.parseLong(amountField.getText().toString().trim());
+            } catch (NumberFormatException ignored) {
+                Log.w("Modding", "Invalid unlimited amount");
+                toast(getString(R.string.mod_unlock_amount_invalid));
+                LogManager.w(getString(R.string.mod_unlock_amount_invalid));
+                return null;
+            }
+            if (amount < 1L) {
+                Log.w("Modding", "Unlimited amount below 1: " + amount);
+                toast(getString(R.string.mod_unlock_amount_invalid));
+                LogManager.w(getString(R.string.mod_unlock_amount_invalid));
+                return null;
+            }
+            if (amount > Integer.MAX_VALUE) amount = Integer.MAX_VALUE;
+            amountField.setText(String.valueOf(amount));
+            Prefs.setUnlockAmount(amount);
+            Log.i("Modding", "Unlimited amount: " + amount);
+            LogManager.i(getString(R.string.log_unlock_amount, String.valueOf(amount)));
+        }
+        return String.valueOf(amount);
+    }
+
     /** Computes the read-only diff, then optionally applies it. */
     private void previewThenRun(final boolean apply) {
         final String name = getString(titleRes());
@@ -284,7 +342,14 @@ public class ModdingToolActivity extends BaseActivity {
             toast(getString(R.string.modding_tool_no_file));
             return;
         }
-        final String arg = classField == null ? "" : classField.getText().toString().trim();
+        final String arg;
+        if ("unlock".equals(toolId)) {
+            String amount = unlockArg();
+            if (amount == null) return;
+            arg = amount;
+        } else {
+            arg = classField == null ? "" : classField.getText().toString().trim();
+        }
         lastReport = "";
         output.setText(getString(R.string.modding_tool_previewing));
         Log.i("Modding", "Previewing engine " + toolId + " on " + input.getName());
@@ -373,7 +438,9 @@ public class ModdingToolActivity extends BaseActivity {
             PatchSafety.Patch patch = new PatchSafety.Patch();
             patch.tool = toolId;
             patch.target = input == null ? "" : input.getName();
-            patch.arg = classField == null ? "" : classField.getText().toString().trim();
+            patch.arg = "unlock".equals(toolId)
+                    ? String.valueOf(Prefs.unlockAmount())
+                    : classField == null ? "" : classField.getText().toString().trim();
             patch.template = templateId;
             patch.createdAt = System.currentTimeMillis();
             patch.diff = lastPreview + (lastReport.isEmpty() ? "" : "\n\n" + lastReport);
@@ -426,6 +493,7 @@ public class ModdingToolActivity extends BaseActivity {
     }
 
     private int titleRes() {
+        if ("unlock".equals(toolId)) return R.string.mod_unlock_title;
         if ("iap".equals(toolId)) return R.string.mod_iap_title;
         if ("ads".equals(toolId)) return R.string.mod_ads_title;
         if ("spoof".equals(toolId)) return R.string.mod_spoof_title;
@@ -442,6 +510,7 @@ public class ModdingToolActivity extends BaseActivity {
     }
 
     private int descRes() {
+        if ("unlock".equals(toolId)) return R.string.mod_unlock_desc;
         if ("iap".equals(toolId)) return R.string.mod_iap_desc;
         if ("ads".equals(toolId)) return R.string.mod_ads_desc;
         if ("spoof".equals(toolId)) return R.string.mod_spoof_desc;
