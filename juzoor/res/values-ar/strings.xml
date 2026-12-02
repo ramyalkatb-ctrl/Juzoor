@@ -646,7 +646,7 @@
     <string name="log_premium_tool_opened">تم فتح أداة بريميوم: %1$s</string>
     <string name="log_share">تمت المشاركة: %1$s</string>
     <string name="log_share_failed">فشلت المشاركة</string>
-    <string name="premium_tools_new">جديد في 5.7.0 — صندوق أدوات دون اتصال</string>
+    <string name="premium_tools_new">جديد في 5.7.1 — صندوق أدوات دون اتصال</string>
     <string name="premium_tools_new_desc">ستة وثلاثون محركًا مستقلًا. كل واحد يعمل بالكامل دون اتصال على جهازك.</string>
     <string name="tool_input_label">ملف APK المدخل</string>
     <string name="tool_choose_file">اختر APK</string>
@@ -805,11 +805,11 @@
     <string name="security_reason_xposed">تم كشف إطار خطافات متوافق مع Xposed.</string>
     <string name="log_security_threat">تم كشف عبث: %1$s</string>
 
-    <string name="settings_allow_root">السماح ببيئة الروت</string>
-    <string name="settings_allow_root_d">الأجهزة المروّتة مدعومة بالكامل. لا يحظر Juzoor الروت أبداً؛ أوقف هذا الخيار فقط لإسكات سطر التشخيص في السجل.</string>
-    <string name="settings_allow_root_on">بيئة الروت مسموحة</string>
+    <string name="settings_allow_root">تشخيص بيئة الروت</string>
+    <string name="settings_allow_root_d">يعمل Juzoor مع أو بدون روت. هذا الخيار يكتب سطر تشخيص واحد في Logcat فقط؛ لا يحظر الروت ولا يطلبه.</string>
+    <string name="settings_allow_root_on">تم تفعيل تشخيص الروت</string>
     <string name="settings_allow_root_off">تم إسكات تشخيص الروت</string>
-    <string name="log_allow_root">السماح ببيئة الروت: %1$s</string>
+    <string name="log_allow_root">تشخيص الروت: %1$s</string>
 
     <!-- ===== Juzoor 4.7.0 : الإعدادات والأدوات المجانية والمميزة ومحرر Hex ===== -->
     <string name="log_cache_skipped">تم الاحتفاظ بالذاكرة المؤقتة لأن عملية تحويل ما زالت تعمل.</string>

@@ -152,7 +152,7 @@ public class SettingsActivity extends BaseActivity {
             @Override
             public void on(boolean z) {
                 Prefs.setAllowRoot(z);
-                Log.i("Settings", "Allow Root environment: " + z);
+                Log.i("Settings", "Root diagnostics: " + z);
                 LogManager.i(getString(R.string.log_allow_root, String.valueOf(z)));
                 toast(getString(z ? R.string.settings_allow_root_on
                         : R.string.settings_allow_root_off));

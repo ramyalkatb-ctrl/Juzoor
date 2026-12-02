@@ -1,23 +1,28 @@
-# جذور — Juzoor 5.7.0
+# جذور — Juzoor 5.7.1
 
-**أصل البذور — أوفلاين 100%. بلا إنترنت. الروت مسموح.**
-**Origin of the Seeds — 100% offline. Root allowed.**
+**أصل البذور — أوفلاين 100%. بلا إنترنت. الروت اختياري: يعمل معه أو بدونه.**
+**Origin of the Seeds — 100% offline. Root optional: works with or without it.**
 
 ## ⬇️ Download
 
 The installable APKs are at the top of the repository:
 
-* [`Juzoor-5.7.0-release.apk`](../Juzoor-5.7.0-release.apk) — signed release, versionCode 30
-* [`Juzoor-5.7.0-debug.apk`](../Juzoor-5.7.0-debug.apk) — debug build
+* [`Juzoor-5.7.1-release.apk`](../Juzoor-5.7.1-release.apk) — signed release, versionCode 31
+* [`Juzoor-5.7.1-debug.apk`](../Juzoor-5.7.1-debug.apk) — debug build
 * [`Juzoor-release.apk`](../Juzoor-release.apk) / [`Juzoor-debug.apk`](../Juzoor-debug.apk) — stable names
-* [`Juzoor-5.7.0-source.zip`](../Juzoor-5.7.0-source.zip) — self-contained source
-* [`Juzoor-5.7.0-keystore.zip`](../Juzoor-5.7.0-keystore.zip) — `juzoor-release.jks` + `release.properties`
+* [`Juzoor-5.7.1-source.zip`](../Juzoor-5.7.1-source.zip) — self-contained source
+* [`Juzoor-5.7.1-keystore.zip`](../Juzoor-5.7.1-keystore.zip) — `juzoor-release.jks` + `release.properties`
 
 GitHub Actions publishes a Release on every push:
 https://github.com/ramyalkatb-ctrl/Juzoor/releases/latest
 
-## What is new in 5.7.0
+## What is new in 5.7.1
 
+* **On-device signing fixed** — v1 JAR signing is off by default. If enabled
+  and the device key provider cannot build it, Juzoor retries with v2/v3 and
+  reports the original cause. Fixes `Failed to sign using signer "JUZOOR"`.
+* **Root is optional** — root diagnostics go to Logcat only, never the Live
+  Canvas. Juzoor works with or without root.
 * **My Device scanner** — lists installed apps and games with PackageManager,
   search and system-app filter. Tap a row for Extract APK (base + splits),
   Apply patches or Advanced edit.
@@ -31,7 +36,7 @@ https://github.com/ramyalkatb-ctrl/Juzoor/releases/latest
   strings, IL2CPP, native patcher, obfuscator and the rest are unchanged.
 * **Integration** — every new string exists in English and Arabic, and every
   action reaches Logcat and the Live Canvas.
-* **Version** — V5.7.0 (versionCode 30).
+* **Version** — V5.7.1 (versionCode 31).
 
 ## Engine
 
@@ -69,9 +74,9 @@ cd .. && ./gradlew :juzoor:testDebugUnitTest :juzoor:assembleDebug :juzoor:assem
 ./package.sh
 ```
 
-`build.sh` writes `../build/apk/Juzoor-v5.7.0.apk`. `package.sh` writes both
+`build.sh` writes `../build/apk/Juzoor-v5.7.1.apk`. `package.sh` writes both
 versioned and stable names to the repository root and `dist/`, rebuilds
-`Juzoor-5.7.0-source.zip` with executable Unix modes preserved, writes the
+`Juzoor-5.7.1-source.zip` with executable Unix modes preserved, writes the
 `juzoor-release.jks` bundle and project-and-keystore ZIPs, and refreshes
 `dist/FINGERPRINT.txt` plus `dist/SHA256SUMS.txt` after checking the signed APK
 against the certificate pin. A private `JUZOOR_KEYSTORE` is never packaged

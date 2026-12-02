@@ -6,6 +6,7 @@ import android.graphics.BitmapFactory;
 
 import com.ramyelbanna.juzoor.core.KeystoreUtil;
 import com.ramyelbanna.juzoor.core.LogManager;
+import com.ramyelbanna.juzoor.core.Prefs;
 
 import java.io.ByteArrayOutputStream;
 import java.io.File;
@@ -66,9 +67,9 @@ public final class ApkIconChanger {
 
             byte[] png = png(bitmap);
             Repackager.Options options = new Repackager.Options();
-            options.v1 = true;
-            options.v2 = true;
-            options.v3 = true;
+            options.v1 = Prefs.signV1();
+            options.v2 = Prefs.signV2();
+            options.v3 = Prefs.signV3();
             options.minSdk = 26;
             options.keystore = KeystoreUtil.defaultKeystore(ctx);
             options.storePass = KeystoreUtil.PASSWORD;

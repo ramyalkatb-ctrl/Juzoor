@@ -1034,9 +1034,9 @@ public final class ModdingToolkit {
 
     private static Repackager.Options options(Context ctx) throws IOException {
         Repackager.Options o = new Repackager.Options();
-        o.v1 = true;
-        o.v2 = true;
-        o.v3 = true;
+        o.v1 = Prefs.signV1();
+        o.v2 = Prefs.signV2();
+        o.v3 = Prefs.signV3();
         o.minSdk = 26;
         o.keystore = KeystoreUtil.defaultKeystore(ctx);
         o.storePass = KeystoreUtil.PASSWORD;

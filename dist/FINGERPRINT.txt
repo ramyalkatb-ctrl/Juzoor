@@ -1,10 +1,10 @@
-Juzoor 5.7.0 signing fingerprint
+Juzoor 5.7.1 signing fingerprint
 
 Release certificate SHA-256: 10fe3a89d76aa568fdb6ad0e3eb602cfcb03100cfc7875a59b3732a5efcaf76e
 Release certificate SHA-1:   5d475496270c124e95459ce76bbc5605e4e82b41
 
-Release APK SHA-256: 3dc1eca4e2b44e9009da05b3ef3fd4e6a045d55a6b3fcb92b16d02eea8f450d8
-Debug APK SHA-256:   c7d76a3a8b2fb136450d66dfabf45935f74dcbff5ce5fd331c13b5ce0c01f3c5
-Source ZIP SHA-256:  b64ae69cb00d1ea44be3e905fd8a9f0104d6a51ad895c21e5233b50dff559532
-Keystore ZIP SHA-256: eb1744bb4e43415667fdd99f82fb4a1b6e3e0c02d3180b3bd51ab3f33aeff1b5
-Project + keystore ZIP SHA-256: e493c9b092b788a81477c44c9d542a68c87c7c14a131cbb9cdd827150d9c3421
+Release APK SHA-256: a9e251a0749c229059c8f7227fa644e37980c7828c971a31bad184484046de86
+Debug APK SHA-256:   a5c63aa6913474b2cf3aa2b353a18199de866db861f089d9d16625332a8f8edd
+Source ZIP SHA-256:  cdf791d62afccd196a438de9d37604d074cba47e62dd2562e7ab50cfdf2333f9
+Keystore ZIP SHA-256: 23b47cfdac9ff9756e01c3c7d33d1722ccc960f68d0e4db04f50f1956a0e95fe
+Project + keystore ZIP SHA-256: 8d29caf878783fd4b658c82eeefc397257c4ca3c51acac353b201bf45631034d

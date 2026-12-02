@@ -1,11 +1,18 @@
-# Juzoor V5.7.0 — My Device scanner, free modding and safety nets
+# Juzoor V5.7.1 — on-device signing fix and My Device
+
+## 0. 5.7.1 signing and root fixes
+- [x] Repackager defaults to v2/v3 signing (v1 off on a fresh install)
+- [x] Automatic v1→v2/v3 retry when a device cannot build the JAR signature
+- [x] Full cause chain in signing failures
+- [x] Root diagnostics written to Logcat only, never to the Live Canvas
+- [x] Settings label clarified: Juzoor works with or without root
 
 ## 1. Build and artifacts
-- [x] Version 5.7.0 / versionCode 30
+- [x] Version 5.7.1 / versionCode 31
 - [x] Automatic keystore + certificate pin (`juzoor-release.jks` bundle)
 - [x] Release and debug APKs at the repository root and in `dist/`
 - [x] Source, keystore and project ZIPs in root + `dist/`
-- [x] Stable `v5.7.0` Release tag with APK + ZIP assets
+- [x] Stable `v5.7.1` Release tag with APK + ZIP assets
 - [x] Root APK fallback when the Release API fails
 
 ## 2. My Device

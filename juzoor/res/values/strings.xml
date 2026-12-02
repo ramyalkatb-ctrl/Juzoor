@@ -646,7 +646,7 @@ Copying, redistributing or modifying this application, or any part of its conten
     <string name="log_premium_tool_opened">Premium tool opened: %1$s</string>
     <string name="log_share">Shared: %1$s</string>
     <string name="log_share_failed">Share failed</string>
-    <string name="premium_tools_new">New in 5.7.0 — offline toolkit</string>
+    <string name="premium_tools_new">New in 5.7.1 — offline toolkit</string>
     <string name="premium_tools_new_desc">Thirty-six standalone engines. Each one runs fully offline on your device.</string>
     <string name="tool_input_label">Input APK</string>
     <string name="tool_choose_file">Choose APK</string>
@@ -805,11 +805,11 @@ Copying, redistributing or modifying this application, or any part of its conten
     <string name="security_reason_xposed">An Xposed-compatible hooking framework was detected.</string>
     <string name="log_security_threat">Tamper detected: %1$s</string>
 
-    <string name="settings_allow_root">Allow Root Environment</string>
-    <string name="settings_allow_root_d">Rooted devices are fully supported. Juzoor never blocks root; turn this off only to silence the diagnostic log line.</string>
-    <string name="settings_allow_root_on">Root environment allowed</string>
-    <string name="settings_allow_root_off">Root diagnostics silenced</string>
-    <string name="log_allow_root">Allow Root environment: %1$s</string>
+    <string name="settings_allow_root">Root environment diagnostics</string>
+    <string name="settings_allow_root_d">Juzoor works with or without root. This option only writes a one-line root diagnostic to Logcat; it never blocks or requires root.</string>
+    <string name="settings_allow_root_on">Root diagnostic enabled</string>
+    <string name="settings_allow_root_off">Root diagnostic silenced</string>
+    <string name="log_allow_root">Root diagnostics: %1$s</string>
 
     <!-- ===== Juzoor 4.7.0 : settings, free tools, premium tools, hex editor ===== -->
     <string name="log_cache_skipped">Cache kept because a conversion is still running.</string>

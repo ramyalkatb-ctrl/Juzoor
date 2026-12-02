@@ -37,7 +37,7 @@ public class RepackagerReplacementTest {
         Repackager.Options options = new Repackager.Options();
         options.v1 = false;
         options.v2 = true;
-        options.v3 = false;
+        options.v3 = true;
         options.minSdk = 26;
         options.keystore = keystore;
         options.storePass = "juzoor";
@@ -50,6 +50,12 @@ public class RepackagerReplacementTest {
         assertTrue(result.error, result.success);
         assertEquals(2, result.filesPatched);
         assertTrue(result.output.isFile());
+        // 5.7.1 - the on-device default is v2+v3.  v1 is only attempted when
+        // the user enables it, and ApkSigning retries without it on devices
+        // whose key provider cannot build the JAR signature.
+        assertTrue(result.signature, result.signature.contains("v2"));
+        assertTrue(result.signature, result.signature.contains("v3"));
+        assertTrue(result.signature, !result.signature.contains("v1 skipped"));
 
         ZipFile out = new ZipFile(output);
         try {

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Juzoor 5.7.0 - release wrapper.
+# Juzoor 5.7.1 - release wrapper.
 #
 # The live decompilation screen uses AndroidX RecyclerView, so the app is built
 # through the Gradle module. auto-sign.sh creates/reuses the release key and
@@ -10,7 +10,7 @@ set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")" && pwd)"
 REPO="$(cd "$ROOT/.." && pwd)"
-VERSION="5.7.0"
+VERSION="5.7.1"
 SDK="${ANDROID_SDK_ROOT:-${ANDROID_HOME:-$ROOT/../tools/sdk}}"
 OUT="$ROOT/../build/apk"
 APK="$ROOT/build/outputs/apk/release/juzoor-release.apk"

@@ -25,7 +25,7 @@ import java.util.List;
 public final class ApkSigning {
 
     public static final class SignOptions {
-        public boolean v1 = true;
+        public boolean v1 = false;
         public boolean v2 = true;
         public boolean v3 = true;
         public int minSdk = 21;
@@ -44,6 +44,10 @@ public final class ApkSigning {
         public boolean verifiedV2;
         public boolean verifiedV3;
         public int schemeCount;
+        /** True when v1 failed and the APK was re-signed with v2/v3 only. */
+        public boolean v1Dropped;
+        /** The original v1 failure, kept for the report when the retry succeeds. */
+        public String fallbackError = "";
 
         public String describe() {
             StringBuilder b = new StringBuilder();
@@ -51,6 +55,7 @@ public final class ApkSigning {
             if (verifiedV2) b.append("v2 ");
             if (verifiedV3) b.append("v3 ");
             if (b.length() == 0) b.append("unsigned");
+            if (v1Dropped) b.append(" (v1 skipped)");
             return b.toString().trim();
         }
     }
@@ -59,6 +64,36 @@ public final class ApkSigning {
     }
 
     public static SignResult sign(File input, File output, SignOptions o, LogSink log) {
+        SignResult first = signOnce(input, output, o, log, o.v1);
+        if (first.success || !o.v1 || (!o.v2 && !o.v3)) return first;
+
+        // 5.7.1 - some Android keystore/provider combinations can sign v2/v3
+        // but fail while building the v1 JAR signature (the common symptom is
+        // "Failed to sign using signer ...").  Since the app itself requires
+        // Android 8+, v2/v3 are sufficient; retry without v1 instead of
+        // leaving the user with an unusable APK.  Desktop builds keep using
+        // v1 through Gradle.
+        String v1Error = first.error;
+        if (output.exists()) output.delete();
+        SignResult retry = signOnce(input, output, o, log, false);
+        retry.fallbackError = v1Error;
+        if (retry.success) {
+            retry.v1Dropped = true;
+            String message = "v1 (JAR) signing is unavailable on this device; "
+                    + "the APK was signed with v2/v3 only";
+            if (log != null) log.log(LogManager.INFO, message);
+            LogManager.i(message);
+        } else {
+            retry.error = "v1: " + v1Error + " | v2/v3: " + retry.error;
+            if (log != null) {
+                log.log(LogManager.ERROR, "Signing failed with every scheme: " + retry.error);
+            }
+        }
+        return retry;
+    }
+
+    private static SignResult signOnce(File input, File output, SignOptions o, LogSink log,
+                                       boolean v1Enabled) {
         SignResult r = new SignResult();
         try {
             KeyStore ks = KeyStore.getInstance("PKCS12");
@@ -86,7 +121,7 @@ public final class ApkSigning {
             ApkSigner signer = new ApkSigner.Builder(Collections.singletonList(cfg))
                     .setInputApk(input)
                     .setOutputApk(output)
-                    .setV1SigningEnabled(o.v1)
+                    .setV1SigningEnabled(v1Enabled)
                     .setV2SigningEnabled(o.v2)
                     .setV3SigningEnabled(o.v3)
                     .setMinSdkVersion(o.minSdk)
@@ -95,19 +130,42 @@ public final class ApkSigning {
             signer.sign();
             r.success = true;
             r.signer = certs.get(0).getSubjectDN().getName();
-            verify(output, r, log);
+            verify(output, r, log, o.minSdk);
             if (log != null) log.log(LogManager.SUCCESS, "APK signed (" + r.describe() + ") → " + output.getName());
         } catch (Throwable t) {
             r.success = false;
-            r.error = String.valueOf(t);
-            if (log != null) log.log(LogManager.ERROR, "Signing failed: " + t);
+            r.error = causeChain(t);
+            if (log != null) log.log(LogManager.ERROR, "Signing failed: " + r.error);
         }
         return r;
     }
 
+    /** Includes nested causes so a device-only provider error is actionable. */
+    private static String causeChain(Throwable t) {
+        StringBuilder b = new StringBuilder(String.valueOf(t));
+        Throwable cause = t == null ? null : t.getCause();
+        int depth = 0;
+        while (cause != null && cause != t && depth++ < 6) {
+            b.append(" <- ").append(cause);
+            cause = cause.getCause();
+        }
+        return b.toString();
+    }
+
     public static void verify(File apk, SignResult r, LogSink log) {
+        verify(apk, r, log, 0);
+    }
+
+    /**
+     * Verifies the signed output.  When {@code minSdk} is known, it is supplied
+     * to apksig so verification does not need to parse the binary manifest
+     * again (and so a deliberately minimal test archive still verifies).
+     */
+    public static void verify(File apk, SignResult r, LogSink log, int minSdk) {
         try {
-            ApkVerifier.Result v = new ApkVerifier.Builder(apk).build().verify();
+            ApkVerifier.Builder builder = new ApkVerifier.Builder(apk);
+            if (minSdk > 0) builder.setMinCheckedPlatformVersion(minSdk);
+            ApkVerifier.Result v = builder.build().verify();
             r.verifiedV1 = v.isVerifiedUsingV1Scheme();
             r.verifiedV2 = v.isVerifiedUsingV2Scheme();
             r.verifiedV3 = v.isVerifiedUsingV3Scheme();

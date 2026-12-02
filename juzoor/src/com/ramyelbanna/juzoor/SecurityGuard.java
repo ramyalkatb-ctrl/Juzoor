@@ -30,10 +30,10 @@ import java.util.Locale;
  * instrumentation audit: Frida, Xposed/LSPosed, a live debugger, an emulator,
  * and finally the APK's own signing certificate pinned against the official
  * release hash.  Root (Magisk / KernelSU / SuperSU) is deliberately NOT a
- * threat: 4.6.0 detects it, logs {@code "Root environment detected and ALLOWED"}
- * and keeps running, because a reversing suite must work on rooted devices.
- * 4.6.0 never blocks on root: the "Allow Root Environment" setting only
- * controls whether the informational root line is written to the log.  Every
+ * threat: 4.6.0 detects it, logs an informational line to Logcat and keeps
+ * running, because a reversing suite must work on rooted and unrooted devices.
+ * The "Root environment diagnostics" setting only controls that Logcat line;
+ * root is never mirrored to the Live Canvas and is never required.  Every
  * signal is gathered on-device; nothing is uploaded.  A positive result is
  * reported to the platform log as
  * {@code Log.e("Security", "Tamper detected: ...")}, written to the Juzoor log
@@ -69,6 +69,9 @@ public final class SecurityGuard {
 
     /** Well-known Frida default port, hex encoded as it appears in /proc/net/tcp. */
     private static final String FRIDA_PORT_HEX = "69A2";
+
+    /** Root is informational only; log it once per process, never in the UI. */
+    private static boolean rootLogged;
 
     private SecurityGuard() {
     }
@@ -119,12 +122,16 @@ public final class SecurityGuard {
 
         // 4.6.0 — root is never a threat.  Juzoor is a reversing tool and must
         // run on rooted devices; detection is diagnostic only and is silenced
-        // when the user turns off "Allow Root Environment".
+        // when the user turns off "Root environment diagnostics".
         if (Prefs.allowRoot()) {
             boolean rooted = hasRootEnvironment(maps);
-            if (rooted) {
-                Log.i(TAG, "Root environment detected and ALLOWED");
-                LogManager.i("Root environment detected and ALLOWED");
+            if (rooted && !rootLogged) {
+                rootLogged = true;
+                // 5.7.1 - keep this in Logcat only.  Showing a root line in
+                // the Live Canvas made the app look like it was complaining
+                // about (or requiring) root, while the normal pipeline works
+                // on both rooted and unrooted devices.
+                Log.i(TAG, "Root environment detected and allowed; root is optional");
             }
         }
 

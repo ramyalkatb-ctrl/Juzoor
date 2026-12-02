@@ -9,7 +9,7 @@ import java.io.File;
 /** Typed access to every user preference. */
 public final class Prefs {
     /** Product version shown by every screen and every generated report. */
-    public static final String VERSION = "5.7.0";
+    public static final String VERSION = "5.7.1";
     private static final String FILE = "juzoor";
     private static SharedPreferences sp;
 
@@ -116,7 +116,11 @@ public final class Prefs {
     public static boolean kotlinStubs() { return b("opt_kotlin", true); }
     public static void setKotlinStubs(boolean z) { set("opt_kotlin", z); }
 
-    public static boolean signV1() { return b("sign_v1", true); }
+    // 5.7.1 - v2/v3 are enough for the Android 8+ devices Juzoor supports,
+    // and some device keystore providers cannot produce a v1 JAR signature.
+    // The repackager still retries without v1 automatically; this default
+    // simply avoids the failure on a fresh install.
+    public static boolean signV1() { return b("sign_v1", false); }
     public static void setSignV1(boolean z) { set("sign_v1", z); }
 
     public static boolean signV2() { return b("sign_v2", true); }

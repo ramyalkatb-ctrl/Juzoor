@@ -47,7 +47,7 @@ public final class Repackager {
     private static final Charset UTF8 = Charset.forName("UTF-8");
 
     public static final class Options {
-        public boolean v1 = true;
+        public boolean v1 = false;
         public boolean v2 = true;
         public boolean v3 = true;
         public int minSdk = 21;
