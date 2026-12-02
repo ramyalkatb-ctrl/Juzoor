@@ -1,4 +1,4 @@
-# جذور — Juzoor 5.2
+# جذور — Juzoor 5.4.1
 
 **أصل البذور — أوفلاين 100%. بلا إنترنت. الروت مسموح.**
 **Origin of the Seeds — 100% offline. Root allowed.**
@@ -7,30 +7,31 @@
 
 The installable APKs are at the top of the repository:
 
-* [`Juzoor-5.2.0-release.apk`](../Juzoor-5.2.0-release.apk) — signed release, versionCode 23
-* [`Juzoor-5.2.0-debug.apk`](../Juzoor-5.2.0-debug.apk) — debug build
+* [`Juzoor-5.4.1-release.apk`](../Juzoor-5.4.1-release.apk) — signed release, versionCode 26
+* [`Juzoor-5.4.1-debug.apk`](../Juzoor-5.4.1-debug.apk) — debug build
 * [`Juzoor-release.apk`](../Juzoor-release.apk) / [`Juzoor-debug.apk`](../Juzoor-debug.apk) — stable names
-* [`dist/Juzoor-5.2.0-source.zip`](../dist/Juzoor-5.2.0-source.zip) — self-contained source
+* [`Juzoor-5.4.1-source.zip`](../Juzoor-5.4.1-source.zip) — self-contained source
+* [`Juzoor-5.4.1-keystore.zip`](../Juzoor-5.4.1-keystore.zip) — `juzoor-release.jks` + `release.properties`
 
 GitHub Actions publishes a Release on every push:
 https://github.com/ramyalkatb-ctrl/Juzoor/releases/latest
 
-## What is new in 5.2
+## What is new in 5.4.1
 
-* **Release pipeline** — `.github/workflows/build.yml` uses
-  `permissions: contents: write`, publishes the stable `v5.2.0` tag with
-  `softprops/action-gh-release`, attaches both APKs and commits them to the
-  repository root if the Release API fails.
-* **New Trial tools** — APK icon changer, permissions viewer, native-library
-  viewer and an uncompressed-size donut chart.
-* **New Premium tools** — Smali string obfuscator (encrypts literals and injects
-  a Smali decoder), asset injector, Xposed module generator, native `.so`
-  hex patcher and resource packer. Every APK writer re-signs locally.
-* **Settings** — the code-theme chooser adds **Midnight Blue** to Dracula,
-  Monokai and Solarized. Export path, temp cleanup and haptics remain.
-* **Retained** — automatic signing, editor/engine/UI/Logcat control centers,
-  DEX string search, raw asset extraction and the 5.0 flow.
-* **Version** — V5.2.0 (versionCode 23).
+* **Neon Horror UI** — pitch-black wireframe tree with green/cyan roots and a
+  slow alpha pulse. The **Neon glow background** toggle (default ON) is saved
+  in preferences and applied immediately.
+* **Offline modding suite** — six Premium engines: deep IAP bypass scanner,
+  Premium/Pro boolean auto-patcher, ad & analytics nuke, game currency
+  injector, device/anti-ban spoofer and Smali mod templates. DEX edits are
+  written with dexlib2 and a new APK is signed; the original is untouched.
+* **Currency editor** — scans local SQLite `.db` files and preference XML for
+  coins/gems/gold, edits each value in a dialog, rebuilds and signs the APK.
+* **Mandatory warning** — a localized “Offline Modding Only” dialog is logged
+  to Logcat and the Live Canvas; Settings can show it again.
+* **Localization / logging** — every new string exists in English and Arabic,
+  and every click, toggle and engine run reaches Logcat and the Live Canvas.
+* **Version** — V5.4.1 (versionCode 26).
 
 ## Engine
 
@@ -64,27 +65,27 @@ Requirements: JDK 17, Android SDK build-tools 35.0.0, platform android-35.
 # Tests + installable debug and signed release APKs
 cd .. && ./gradlew :juzoor:testDebugUnitTest :juzoor:assembleDebug :juzoor:assembleRelease
 
-# Copy APKs and rebuild the source ZIP in root + dist/
+# Copy APKs and rebuild the source/keystore ZIPs in root + dist/
 ./package.sh
 ```
 
-`build.sh` writes `../build/apk/Juzoor-v5.2.0.apk`. `package.sh` writes both
+`build.sh` writes `../build/apk/Juzoor-v5.4.1.apk`. `package.sh` writes both
 versioned and stable names to the repository root and `dist/`, rebuilds
-`dist/Juzoor-5.2.0-source.zip` with executable Unix modes preserved, writes the
-keystore and project-and-keystore ZIPs, and refreshes `dist/FINGERPRINT.txt`
-plus `dist/SHA256SUMS.txt` after checking the signed APK against the
-certificate pin. A private `JUZOOR_KEYSTORE` is never packaged automatically;
-pass `--ship-keystore` only if you intend to publish that key, and never put a
-private key at the default `release.jks` path.
+`Juzoor-5.4.1-source.zip` with executable Unix modes preserved, writes the
+`juzoor-release.jks` bundle and project-and-keystore ZIPs, and refreshes
+`dist/FINGERPRINT.txt` plus `dist/SHA256SUMS.txt` after checking the signed APK
+against the certificate pin. A private `JUZOOR_KEYSTORE` is never packaged
+automatically; pass `--ship-keystore` only if you intend to publish that key,
+and never put a private key at the default `release.jks` path.
 
 ## Layout
 
 ```
 src/com/ramyelbanna/juzoor/        activities, service, queue, guard, editor
-src/com/ramyelbanna/juzoor/engine/ Jadx, DEX, AXML, ARSC, ELF, SAST, project writer
+src/com/ramyelbanna/juzoor/engine/ Jadx, DEX, AXML, ARSC, ELF, SAST, modding
 src/com/ramyelbanna/juzoor/core/   preferences, logging, certificate pin, signing key
-res/                               gold premium UI, English + Arabic copies
-libs/                              apksig-lite + bundled Jadx runtime jars
+res/                               neon/gold UI, English + Arabic copies
+libs/                              apksig-lite + bundled Jadx/dexlib2 jars
 test/resources/                    DEX decompiler regression fixtures
 auto-sign.sh                       automatic keystore + certificate pin
 ```
@@ -98,8 +99,8 @@ auto-sign.sh                       automatic keystore + certificate pin
   signer does not match. The default key derives from the app's bundled local
   key; set `JUZOOR_KEYSTORE` to a private keystore for public distribution.
 * `SecurityGuard` detects a connected debugger, Frida/Xposed/Riru/Zygisk
-  mappings, emulator fingerprints and a wrong certificate. A red/black legal
-  warning is shown and the incident is written to the log directory.
+  mappings and a wrong certificate. A red/black legal warning is shown and the
+  incident is written to the log directory.
 * `BuildConfig.DEBUG` skips signature pinning with a warning log; release
   builds keep the full guard.
 * Release builds are processed by R8 with a narrow keep list for the embedded
@@ -112,8 +113,8 @@ auto-sign.sh                       automatic keystore + certificate pin
 * Dart snapshot extraction is a static string recovery pass, not a Dart
   decompiler.
 * AAB is expanded only after conversion to an APK set with `bundletool`.
-* UPX payloads are decompressed but not relinked; LZMA-compressed UPX blocks
-  are recognised but not decompressed on-device.
+* The modding suite is offline only. Server-side receipts and anti-cheat
+  services cannot be bypassed; device spoofing rewrites app-level getters only.
 * The auto-generated release key is convenient for CI and testing; replace it
   with a private production keystore before publishing to a store.
 

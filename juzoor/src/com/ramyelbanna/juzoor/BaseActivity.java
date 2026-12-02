@@ -22,6 +22,8 @@ public abstract class BaseActivity extends Activity {
     private String appliedLang = "";
     /** Set while a locale/font change is forcing a rebuild of this screen. */
     protected boolean localeRecreating = false;
+    /** Slow alpha pulse for the 5.4.1 neon background. */
+    private android.animation.ValueAnimator neonPulse;
 
     @Override
     protected void attachBaseContext(android.content.Context base) {
@@ -53,9 +55,10 @@ public abstract class BaseActivity extends Activity {
                 + " loaded with locale: " + com.ramyelbanna.juzoor.core.LocaleHelper.code());
         Window window = getWindow();
         window.setBackgroundDrawableResource(android.R.color.transparent);
-        // Home / tools screens paint the gold emblem behind their content, so
-        // the decor must stay transparent for the window drawable to show.
-        boolean emblem = showBackground() && Prefs.bgLogo();
+        // Home / tools screens paint an emblem behind their content, so the
+        // decor must stay transparent for the window drawable to show. 5.4.1
+        // adds the neon wireframe, which takes precedence over the gold one.
+        boolean emblem = showBackground() && (Prefs.neonGlow() || Prefs.bgLogo());
         window.getDecorView().setBackgroundColor(emblem ? 0x00000000 : Ui.bg());
         window.addFlags(Integer.MIN_VALUE);
         window.setStatusBarColor(Ui.statusBarColor());
@@ -96,17 +99,50 @@ public abstract class BaseActivity extends Activity {
         } else {
             setContentView(content);
         }
-        if (showBackground() && Prefs.bgLogo()) {
-            window.setBackgroundDrawableResource(R.drawable.bg_juzoor);
+        if (showBackground() && (Prefs.neonGlow() || Prefs.bgLogo())) {
+            boolean neon = Prefs.neonGlow();
+            window.setBackgroundDrawableResource(neon ? R.drawable.bg_neon : R.drawable.bg_juzoor);
             // 5.1.0 - the settings slider controls how strongly the emblem
             // shows through; the decor drawable is mutated so the window
-            // background texture keeps its original colours.
+            // background texture keeps its original colours. 5.4.1 pulses the
+            // neon layer so it looks alive without re-drawing the vector.
             android.graphics.drawable.Drawable emblemDrawable =
                     window.getDecorView().getBackground();
             if (emblemDrawable != null) {
-                emblemDrawable.mutate().setAlpha(Math.round(255f * Prefs.bgLogoOpacity() / 100f));
+                int alpha = Math.round(255f * Prefs.bgLogoOpacity() / 100f);
+                emblemDrawable.mutate().setAlpha(alpha);
+                if (neon) startNeonPulse(emblemDrawable, alpha);
             }
         }
+    }
+
+    /** Slow "breathing" glow; disabled together with the motion setting. */
+    private void startNeonPulse(final android.graphics.drawable.Drawable drawable, int alpha) {
+        if (alpha <= 0 || "off".equals(Prefs.animationSpeed())) return;
+        final float high = alpha;
+        final float low = Math.max(0f, alpha * 0.55f);
+        neonPulse = android.animation.ValueAnimator.ofFloat(low, high);
+        neonPulse.setDuration(2600L);
+        neonPulse.setRepeatCount(android.animation.ValueAnimator.INFINITE);
+        neonPulse.setRepeatMode(android.animation.ValueAnimator.REVERSE);
+        neonPulse.setInterpolator(new android.view.animation.AccelerateDecelerateInterpolator());
+        neonPulse.addUpdateListener(new android.animation.ValueAnimator.AnimatorUpdateListener() {
+            @Override
+            public void onAnimationUpdate(android.animation.ValueAnimator animation) {
+                Object value = animation.getAnimatedValue();
+                if (value instanceof Float) drawable.setAlpha(Math.round((Float) value));
+            }
+        });
+        neonPulse.start();
+    }
+
+    @Override
+    protected void onDestroy() {
+        if (neonPulse != null) {
+            neonPulse.cancel();
+            neonPulse = null;
+        }
+        super.onDestroy();
     }
 
     /** Screens that host the Material 3 navigation bar. */

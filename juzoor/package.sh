@@ -6,7 +6,7 @@ ROOT="$(cd "$(dirname "$0")" && pwd)"
 REPO="$(cd "$ROOT/.." && pwd)"
 DIST="$REPO/dist"
 STAGE="$(mktemp -d "${TMPDIR:-/tmp}/juzoor-source.XXXXXX")"
-VERSION="5.2.0"
+VERSION="5.4.1"
 CERT_SHA256=""
 CERT_SHA1=""
 APKSIGNER=""
@@ -120,6 +120,10 @@ find "$REPO" -maxdepth 1 -type f -name 'Juzoor-[0-9]*.apk' \
   ! -name "Juzoor-$VERSION-*.apk" -delete
 find "$DIST" -maxdepth 1 -type f -name 'Juzoor-[0-9]*.apk' \
   ! -name "Juzoor-$VERSION-*.apk" -delete
+find "$REPO" -maxdepth 1 -type f -name 'Juzoor-[0-9]*.zip' \
+  ! -name "Juzoor-$VERSION-*.zip" -delete
+find "$DIST" -maxdepth 1 -type f -name 'Juzoor-[0-9]*.zip' \
+  ! -name "Juzoor-$VERSION-*.zip" -delete
 rm -f "$REPO/Juzoor-$VERSION-debug.apk" "$REPO/Juzoor-$VERSION-release.apk" \
       "$REPO/Juzoor-debug.apk" "$REPO/Juzoor-release.apk" \
       "$DIST/Juzoor-$VERSION-debug.apk" "$DIST/Juzoor-$VERSION-release.apk" \
@@ -148,8 +152,9 @@ find "$STAGE" -name '*.iml' -delete
 # developer keeps one inside the module directory. The bundled test key under
 # res/raw is deliberately part of the module.
 rm -f "$STAGE/release.keystore" "$STAGE/release.properties" \
-      "$STAGE/release.jks" "$STAGE/juzoor/release.keystore" \
-      "$STAGE/juzoor/release.properties" "$STAGE/juzoor/release.jks"
+      "$STAGE/release.jks" "$STAGE/juzoor-release.jks" \
+      "$STAGE/juzoor/release.keystore" "$STAGE/juzoor/release.properties" \
+      "$STAGE/juzoor/release.jks" "$STAGE/juzoor/juzoor-release.jks"
 if find "$STAGE" \( -name '*.jks' -o -name '*.keystore' -o -name 'release.properties' \) -print -quit | grep -q .; then
   echo "Refusing to package: release signing material is still present" >&2
   exit 1
@@ -192,6 +197,9 @@ chmod +x "$STAGE/gradlew" "$STAGE/juzoor/build.sh" "$STAGE/juzoor/package.sh" \
 rm -f "$DIST"/Juzoor-*-source.zip "$DIST"/Juzoor-*-keystore.zip \
   "$DIST"/Juzoor-*-project-and-keystore.zip
 zip_dir "$DIST/Juzoor-$VERSION-source.zip" "$STAGE"
+# The clean source ZIP is also a top-level download. It never contains a
+# keystore, so it can be published regardless of the signing-bundle policy.
+cp "$DIST/Juzoor-$VERSION-source.zip" "$REPO/"
 
 # 5.2.0 - the signing bundle. auto-sign.sh has already created or reused
 # release.jks, so ship the same key that signed the APK together with a
@@ -224,10 +232,10 @@ KEYSTORE_ZIP_HASH=""
 PROJECT_ZIP_HASH=""
 if [ "$SHIP_SIGNING" = "1" ]; then
 SIGN_STAGE="$(mktemp -d "${TMPDIR:-/tmp}/juzoor-signing.XXXXXX")"
-cp "$STORE" "$SIGN_STAGE/release.jks"
-chmod 600 "$SIGN_STAGE/release.jks"
+cp "$STORE" "$SIGN_STAGE/juzoor-release.jks"
+chmod 600 "$SIGN_STAGE/juzoor-release.jks"
 cat > "$SIGN_STAGE/release.properties" <<PROPERTIES
-storeFile=release.jks
+storeFile=juzoor-release.jks
 storePassword=$STORE_PASS
 keyAlias=$KEY_ALIAS
 keyPassword=$KEY_PASS
@@ -241,7 +249,7 @@ This bundle contains the exact key that signed the release APK.
 
 | Field / الحقل | Value / القيمة |
 | --- | --- |
-| Keystore / ملف المفتاح | \`release.jks\` (PKCS#12) |
+| Keystore / ملف المفتاح | \`juzoor-release.jks\` (PKCS#12) |
 | Alias / الاسم | \`$KEY_ALIAS\` |
 | Store password / كلمة مخزن المفاتيح | \`$STORE_PASS\` |
 | Key password / كلمة المفتاح | \`$KEY_PASS\` |
@@ -249,7 +257,7 @@ This bundle contains the exact key that signed the release APK.
 
 ## Use / الاستخدام
 
-1. Extract the project archive and keep \`release.jks\` and
+1. Extract the project archive and keep \`juzoor-release.jks\` and
    \`release.properties\` in the project root.
 2. Build normally:
 
@@ -269,7 +277,7 @@ JUZOOR_KEYSTORE=/secure/release.jks ./juzoor/auto-sign.sh
 ## Verify / التحقق
 
 \`\`\`bash
-keytool -list -v -keystore release.jks -storepass $STORE_PASS -alias $KEY_ALIAS
+keytool -list -v -keystore juzoor-release.jks -storepass $STORE_PASS -alias $KEY_ALIAS
 apksigner verify --print-certs Juzoor-$VERSION-release.apk
 \`\`\`
 
@@ -300,7 +308,7 @@ cp "$SIGN_STAGE/SIGNING.md" "$DIST/SIGNING.md"
 
 # Full project + the same signing bundle at its root. The clean source ZIP
 # above never contains signing material, so both variants are available.
-cp "$SIGN_STAGE/release.jks" "$SIGN_STAGE/release.properties" \
+cp "$SIGN_STAGE/juzoor-release.jks" "$SIGN_STAGE/release.properties" \
   "$SIGN_STAGE/SIGNING.md" "$STAGE/"
 zip_dir "$DIST/Juzoor-$VERSION-project-and-keystore.zip" "$STAGE"
 rm -rf "$SIGN_STAGE"
@@ -361,6 +369,7 @@ if [ -f "$DIST/Juzoor-$VERSION-release.apk" ]; then
   echo "REL:  $DIST/Juzoor-$VERSION-release.apk"
 fi
 echo "ZIP:  $DIST/Juzoor-$VERSION-source.zip"
+echo "ZIP:  $REPO/Juzoor-$VERSION-source.zip"
 if [ "$SHIP_SIGNING" = "1" ]; then
   echo "KEY:  $REPO/Juzoor-$VERSION-keystore.zip"
   echo "PROJ: $REPO/Juzoor-$VERSION-project-and-keystore.zip"

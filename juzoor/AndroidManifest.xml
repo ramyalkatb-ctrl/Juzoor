@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
-    android:versionCode="23"
-    android:versionName="5.2.0">
+    android:versionCode="26"
+    android:versionName="5.4.1">
 
     <uses-sdk
         android:minSdkVersion="26"
@@ -157,6 +157,21 @@
             android:configChanges="orientation|screenSize|keyboardHidden|uiMode" />
         <activity
             android:name=".HexEditorActivity"
+            android:exported="false"
+            android:configChanges="orientation|screenSize|keyboardHidden|uiMode"
+            android:windowSoftInputMode="adjustResize" />
+
+        <activity
+            android:name=".ModdingActivity"
+            android:exported="false"
+            android:configChanges="orientation|screenSize|keyboardHidden|uiMode" />
+        <activity
+            android:name=".ModdingToolActivity"
+            android:exported="false"
+            android:configChanges="orientation|screenSize|keyboardHidden|uiMode"
+            android:windowSoftInputMode="adjustResize" />
+        <activity
+            android:name=".CurrencyInjectorActivity"
             android:exported="false"
             android:configChanges="orientation|screenSize|keyboardHidden|uiMode"
             android:windowSoftInputMode="adjustResize" />

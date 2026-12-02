@@ -9,7 +9,7 @@ import java.io.File;
 /** Typed access to every user preference. */
 public final class Prefs {
     /** Product version shown by every screen and every generated report. */
-    public static final String VERSION = "5.2.0";
+    public static final String VERSION = "5.4.1";
     private static final String FILE = "juzoor";
     private static SharedPreferences sp;
 
@@ -184,6 +184,13 @@ public final class Prefs {
     /** Gold vector emblem painted behind the home and tools screens. */
     public static boolean bgLogo() { return b("ui_bg_logo", true); }
     public static void setBgLogo(boolean z) { set("ui_bg_logo", z); }
+
+    /**
+     * 5.4.1 - pitch-black neon wireframe emblem. It takes precedence over the
+     * gold emblem while enabled; both can be switched off for a plain page.
+     */
+    public static boolean neonGlow() { return b("ui_neon_glow", true); }
+    public static void setNeonGlow(boolean z) { set("ui_neon_glow", z); }
 
     /** Native disassembly stage (x86/ARM → assembly + C pseudo-code). */
     public static boolean deepDisasm() { return b("deep_disasm", true); }
@@ -413,4 +420,12 @@ public final class Prefs {
     public static void setMaxLogLines(int n) {
         sp.edit().putInt("max_log_lines", n <= 0 ? 0 : (n < 1000 ? 1000 : Math.min(5000, n))).apply();
     }
+
+    /* --- Juzoor 5.4.1: offline modding safety gate --- */
+
+    /** True after the user accepted the offline-modding warning at least once. */
+    public static boolean moddingWarningAck() { return b("modding_warning_ack", false); }
+    public static void setModdingWarningAck(boolean z) { set("modding_warning_ack", z); }
+
+    public static void resetModdingWarning() { sp.edit().remove("modding_warning_ack").apply(); }
 }

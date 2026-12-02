@@ -1,0 +1,112 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Juzoor 5.4.1 — "Neon Horror" home background.
+
+     A pitch-black field with a glowing green/cyan wireframe of the Juzoor
+     tree. The glow is faked with a wide translucent stroke under a thin
+     bright one; BaseActivity adds the slow alpha pulse at runtime so the
+     vector itself stays static and cheap to render. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
+    android:width="360dp"
+    android:height="720dp"
+    android:viewportWidth="360"
+    android:viewportHeight="720">
+
+    <!-- void -->
+    <path android:pathData="M0,0h360v720h-360z" android:fillColor="#FF030605" />
+
+    <!-- faint green horizon glow -->
+    <path android:pathData="M180,470m-210,0a210,210 0,1 1,420 0a210,210 0,1 1,-420 0">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:type="radial"
+                android:centerX="180"
+                android:centerY="470"
+                android:gradientRadius="230"
+                android:startColor="#1239FF88"
+                android:endColor="#0039FF88" />
+        </aapt:attr>
+    </path>
+
+    <!-- trunk glow -->
+    <path
+        android:strokeColor="#2239FF88"
+        android:strokeWidth="22"
+        android:strokeLineCap="round"
+        android:pathData="M180,214 L180,500" />
+    <!-- trunk -->
+    <path
+        android:strokeColor="#B339FF88"
+        android:strokeWidth="3"
+        android:strokeLineCap="round"
+        android:pathData="M180,214 L180,500" />
+
+    <!-- upper wireframe crown (hexagonal seed) -->
+    <path
+        android:strokeColor="#1839FF88"
+        android:strokeWidth="14"
+        android:strokeLineJoin="round"
+        android:fillColor="#00000000"
+        android:pathData="M180,108 L252,150 L252,234 L180,276 L108,234 L108,150 Z" />
+    <path
+        android:strokeColor="#CC39FF88"
+        android:strokeWidth="2"
+        android:strokeLineJoin="round"
+        android:fillColor="#00000000"
+        android:pathData="M180,108 L252,150 L252,234 L180,276 L108,234 L108,150 Z" />
+    <!-- inner crown -->
+    <path
+        android:strokeColor="#AA22D3EE"
+        android:strokeWidth="1.5"
+        android:strokeLineJoin="round"
+        android:fillColor="#00000000"
+        android:pathData="M180,136 L230,165 L230,220 L180,249 L130,220 L130,165 Z" />
+    <!-- crown veins -->
+    <path
+        android:strokeColor="#6639FF88"
+        android:strokeWidth="1"
+        android:pathData="M180,108 L180,276 M108,150 L252,234 M252,150 L108,234" />
+
+    <!-- branches -->
+    <path
+        android:strokeColor="#3322D3EE"
+        android:strokeWidth="12"
+        android:strokeLineCap="round"
+        android:pathData="M180,330 L112,292 M180,354 L252,310 M180,382 L92,342 M180,408 L270,366" />
+    <path
+        android:strokeColor="#CC22D3EE"
+        android:strokeWidth="2"
+        android:strokeLineCap="round"
+        android:pathData="M180,330 L112,292 M180,354 L252,310 M180,382 L92,342 M180,408 L270,366" />
+
+    <!-- branch tips / fireflies -->
+    <path android:fillColor="#CC39FF88" android:pathData="M108,288m-3,0a3,3 0,1 1,6 0a3,3 0,1 1,-6 0" />
+    <path android:fillColor="#CC22D3EE" android:pathData="M256,306m-3,0a3,3 0,1 1,6 0a3,3 0,1 1,-6 0" />
+    <path android:fillColor="#9939FF88" android:pathData="M88,338m-2,0a2,2 0,1 1,4 0a2,2 0,1 1,-4 0" />
+    <path android:fillColor="#9922D3EE" android:pathData="M274,362m-2,0a2,2 0,1 1,4 0a2,2 0,1 1,-4 0" />
+
+    <!-- digital roots -->
+    <path
+        android:strokeColor="#2239FF88"
+        android:strokeWidth="12"
+        android:strokeLineCap="round"
+        android:pathData="M180,500 L126,566 L92,624 M180,500 L234,566 L268,624 M180,500 L180,598 L150,664 M180,500 L180,598 L210,664" />
+    <path
+        android:strokeColor="#B339FF88"
+        android:strokeWidth="2"
+        android:strokeLineCap="round"
+        android:pathData="M180,500 L126,566 L92,624 M180,500 L234,566 L268,624" />
+    <path
+        android:strokeColor="#AA22D3EE"
+        android:strokeWidth="1.6"
+        android:strokeLineCap="round"
+        android:pathData="M180,500 L180,598 L150,664 M180,500 L180,598 L210,664" />
+
+    <!-- root nodes: circuit squares -->
+    <path android:fillColor="#AA39FF88" android:pathData="M88,620h8v8h-8z M264,620h8v8h-8z" />
+    <path android:fillColor="#AA22D3EE" android:pathData="M146,660h8v8h-8z M206,660h8v8h-8z" />
+    <path android:fillColor="#5539FF88" android:pathData="M60,646h4v4h-4z M296,646h4v4h-4z" />
+
+    <!-- scanline sparks -->
+    <path android:fillColor="#3339FF88" android:pathData="M30,580h18v1h-18z M312,470h18v1h-18z M24,250h14v1h-14z" />
+</vector>

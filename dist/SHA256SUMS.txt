@@ -1,7 +1,7 @@
-2531c11e96e3da0202b9af6faf05f44c9b397e728fcd0f5d674bbfcd3086f8a9  Juzoor-5.2.0-release.apk
-2531c11e96e3da0202b9af6faf05f44c9b397e728fcd0f5d674bbfcd3086f8a9  Juzoor-release.apk
-cbc185585c99aa4dc536bb346330bbce053f44c458f9102814a68e70f30a1260  Juzoor-5.2.0-debug.apk
-cbc185585c99aa4dc536bb346330bbce053f44c458f9102814a68e70f30a1260  Juzoor-debug.apk
-b3310552f96e8352545ae73bf7d7d7e475eecfa3ebb56f01b57a241e76d2f715  Juzoor-5.2.0-source.zip
-18da4fe830f79e199a310f450b74a4b3b04bf1cec6de6e98e0fe769b063496a3  Juzoor-5.2.0-keystore.zip
-97651beb7a4e769ba71f3e156f80067f86289d6be9eff4b35bc1f70dfa449985  Juzoor-5.2.0-project-and-keystore.zip
+8dd3c9d7a553bbd6f8cfb20a65cf32a6500e2ec7223c25315f0befe16a26f420  Juzoor-5.4.1-release.apk
+8dd3c9d7a553bbd6f8cfb20a65cf32a6500e2ec7223c25315f0befe16a26f420  Juzoor-release.apk
+a87bd2d20e22fbac921b942e86fb2f05f391efc4bbef4e6c9fe82a0a2813d689  Juzoor-5.4.1-debug.apk
+a87bd2d20e22fbac921b942e86fb2f05f391efc4bbef4e6c9fe82a0a2813d689  Juzoor-debug.apk
+d043c93feaa8543e4c59117fb6256c9aca369a95de5a25398b8a0460931cf1df  Juzoor-5.4.1-source.zip
+1eedc95df2234a1f263b258f0f11974ee2b6c38dad4181bc21bc5684c11eac15  Juzoor-5.4.1-keystore.zip
+d8c4913397eb397f1f12278a06eb51bce62ca74de288a42bf3f310d35771796f  Juzoor-5.4.1-project-and-keystore.zip

@@ -24,7 +24,9 @@ import com.ramyelbanna.juzoor.ui.Ui;
  * <p>Section 2 lists every self-contained offline engine hosted by
  * {@link ToolActivity} and implemented in {@link PremiumToolkit}; 5.2.0 adds
  * the Smali string obfuscator, asset injector, Xposed module generator, native
- * library patcher and resource packer.  All are hard-locked in Trial mode.</p>
+ * library patcher and resource packer. 5.4.1 adds the six-engine offline
+ * modding suite reached through {@link ModdingActivity}. All are hard-locked in
+ * Trial mode.</p>
  */
 public class PremiumToolsActivity extends BaseActivity {
 
@@ -114,6 +116,39 @@ public class PremiumToolsActivity extends BaseActivity {
         for (String id : ProToolkit.IDS) {
             premiumTool(id);
         }
+
+        // ---- Section 4: offline modding suite (5.4.1) ----
+        LinearLayout modHead = Ui.card(this);
+        LinearLayout.LayoutParams mhlp = Ui.lp(-1, -2);
+        mhlp.topMargin = Ui.dp(this, 18.0f);
+        LinearLayout modRow = Ui.row(this);
+        modRow.addView(Ui.text(this, getString(R.string.modding_title), 16.0f,
+                Ui.NEON, true), Ui.lp(0, -2, 1.0f));
+        modHead.addView(modRow);
+        modHead.addView(Ui.text(this, getString(R.string.modding_desc), 12.0f,
+                Ui.muted(), false));
+        modHead.addView(Ui.text(this, getString(R.string.modding_section_desc), 11.0f,
+                Ui.WARNING, false));
+        modHead.setClickable(true);
+        Ui.ripple(modHead, 0);
+        modHead.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View view) {
+                LicenseGate.require(PremiumToolsActivity.this,
+                        getString(R.string.modding_title), new Runnable() {
+                            @Override
+                            public void run() {
+                                android.util.Log.i("Modding", "Open modding suite");
+                                Intent intent = new Intent(PremiumToolsActivity.this,
+                                        ModdingActivity.class);
+                                startActivity(intent);
+                                LogManager.i(getString(R.string.log_modding_open));
+                            }
+                        });
+            }
+        });
+        this.body.addView(modHead, mhlp);
+        Anim.enter(modHead, 4);
 
         // ---- Free tools are always reachable, on every tier ----
         LinearLayout freeCard = Ui.card(this);

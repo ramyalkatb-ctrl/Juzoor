@@ -306,6 +306,18 @@ public class SettingsActivity extends BaseActivity {
             }
         });
         info(getString(R.string.settings_bg_logo), getString(R.string.settings_bg_logo_d));
+        toggle(getString(R.string.settings_neon_glow), Prefs.neonGlow(), new Cb() {
+            @Override
+            public void on(boolean z) {
+                Prefs.setNeonGlow(z);
+                Log.i("Settings", "Neon glow background: " + z);
+                LogManager.i(getString(R.string.log_neon_glow, String.valueOf(z)));
+                toast(getString(z ? R.string.settings_neon_glow_on
+                        : R.string.settings_neon_glow_off));
+                recreate();
+            }
+        });
+        info(getString(R.string.settings_neon_glow), getString(R.string.settings_neon_glow_d));
         bgOpacityRow();
         toggle(getString(R.string.settings_dynamic_color), Prefs.dynamicColor(), new Cb() {
             @Override
@@ -395,6 +407,41 @@ public class SettingsActivity extends BaseActivity {
         info(getString(R.string.settings_last_transpile),
                 Prefs.lastTranspile().isEmpty() ? "-" : Prefs.lastTranspile());
         info(getString(R.string.settings_strings), getString(R.string.settings_strings_unlimited));
+
+        // --- Juzoor 5.4.1: offline modding safety gate ---
+        header(getString(R.string.settings_modding));
+        info(getString(R.string.settings_modding), getString(R.string.settings_modding_desc));
+        TextView modding = Ui.button(this, getString(R.string.settings_modding_open), false);
+        LinearLayout.LayoutParams moddingLp = Ui.lp(-1, -2);
+        moddingLp.topMargin = Ui.dp(this, 8.0f);
+        modding.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View view) {
+                LicenseGate.require(SettingsActivity.this,
+                        getString(R.string.modding_title), new Runnable() {
+                            @Override
+                            public void run() {
+                                Log.i("Settings", "Open modding suite");
+                                LogManager.i(getString(R.string.log_modding_open));
+                                open(ModdingActivity.class);
+                            }
+                        });
+            }
+        });
+        this.body.addView(modding, moddingLp);
+        TextView resetModding = Ui.button(this, getString(R.string.settings_modding_warning_reset), false);
+        LinearLayout.LayoutParams resetModdingLp = Ui.lp(-1, -2);
+        resetModdingLp.topMargin = Ui.dp(this, 8.0f);
+        resetModding.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View view) {
+                Prefs.resetModdingWarning();
+                Log.i("Settings", "Modding warning reset");
+                LogManager.i(getString(R.string.log_modding_warning_reset));
+                toast(getString(R.string.settings_modding_warning_reset_done));
+            }
+        });
+        this.body.addView(resetModding, resetModdingLp);
 
         header(getString(R.string.settings_language));
         choice(getString(R.string.settings_language), new String[]{getString(R.string.language_arabic), getString(R.string.language_english)}, new String[]{"ar", "en"}, Prefs.lang(), new Scb() { // from class: com.ramyelbanna.juzoor.SettingsActivity$$ExternalSyntheticLambda6

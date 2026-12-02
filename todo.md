@@ -1,30 +1,28 @@
-# Juzoor V5.2.0 — release pipeline and feature expansion
+# Juzoor V5.4.1 — Neon Horror and offline modding
 
 ## 1. Build and artifacts
-- [x] Version 5.2.0 / versionCode 23
-- [x] Automatic keystore + certificate pin
+- [x] Version 5.4.1 / versionCode 26
+- [x] Automatic keystore + certificate pin (`juzoor-release.jks` bundle)
 - [x] Release and debug APKs at the repository root and in `dist/`
-- [x] `permissions: contents: write` and stable `v5.2.0` Release tag
-- [x] `softprops/action-gh-release` attaches both APKs
+- [x] Source, keystore and project ZIPs in root + `dist/`
+- [x] Stable `v5.4.1` Release tag with APK + ZIP assets
 - [x] Root APK fallback when the Release API fails
-- [x] README giant download button, raw links and rebuild steps
 
-## 2. Trial features
-- [x] APK icon changer with adaptive-icon reference following
-- [x] Permissions viewer
-- [x] Native library viewer
-- [x] APK size breakdown donut chart
+## 2. UI
+- [x] Neon Horror wireframe tree background with slow pulse
+- [x] Neon glow toggle in Settings (default ON, persisted, logged)
+- [x] Gold background retained as the fallback
 
-## 3. Premium features
-- [x] Smali string obfuscator + decoder injection
-- [x] Asset injector
-- [x] Xposed module generator
-- [x] Native library patcher
-- [x] Resource packer
+## 3. Premium modding
+- [x] Deep IAP bypass scanner
+- [x] Premium/Pro boolean auto-patcher
+- [x] Ad & analytics nuke
+- [x] Game currency injector (SQLite + preference XML)
+- [x] Device & anti-ban spoofer
+- [x] Smali mod templates library
+- [x] Mandatory offline-modding warning, logged and resettable
 
-## 4. Settings and UX
-- [x] Midnight Blue code theme
-- [x] Default export path retained
-- [x] Auto-delete temp retained
-- [x] Haptic feedback retained
-- [x] Full EN/AR parity for new strings
+## 4. Integration
+- [x] Every new string in EN + AR
+- [x] Every action written to Logcat and the Live Canvas
+- [x] Strict LicenseGate on all modding engines

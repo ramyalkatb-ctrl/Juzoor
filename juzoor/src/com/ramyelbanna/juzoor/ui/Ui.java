@@ -23,6 +23,9 @@ public final class Ui {
     public static final int GOLD_DARK = -7574241;
     public static final int GOLD_LIGHT = -597382;
     public static final int INFO = -10177034;
+    /** 5.4.1 neon accents: toxic green and wireframe cyan. */
+    public static final int NEON = -12976248;
+    public static final int NEON_CYAN = -14494738;
     public static final int SUCCESS = -12723068;
     public static final int SURFACE_DARK = -15592936;
     public static final int SURFACE_DARK_2 = -15066590;
