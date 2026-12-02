@@ -21,8 +21,15 @@
 * `package.sh` verifies the signed APK against that pin and refuses to publish
   a mismatch. CI performs the same check before creating the Release.
 * `dist/FINGERPRINT.txt` records the certificate SHA-256/SHA-1 and the hashes
-  of the release APK, debug APK and source ZIP; `dist/SHA256SUMS.txt` is the
-  matching `sha256sum -c` manifest.
+  of the release APK, debug APK, source ZIP, keystore ZIP and project
+  archive; `dist/SHA256SUMS.txt` is the matching `sha256sum -c` manifest.
+* The signing key itself is downloadable: `Juzoor-5.2.0-keystore.zip`
+  contains `release.jks` (alias `juzoor`, PKCS#12), a portable
+  `release.properties` and `SIGNING.md`; `Juzoor-5.2.0-project-and-keystore.zip`
+  adds the same files to the complete project at its root. Both archives are
+  at the repository root and in `dist/`. `package.sh` only publishes them
+  while `JUZOOR_KEYSTORE` is unset (the built-in key); a private keystore is
+  skipped unless `--ship-keystore` is passed explicitly.
 
 ## New Trial tools
 

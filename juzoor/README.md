@@ -70,9 +70,12 @@ cd .. && ./gradlew :juzoor:testDebugUnitTest :juzoor:assembleDebug :juzoor:assem
 
 `build.sh` writes `../build/apk/Juzoor-v5.2.0.apk`. `package.sh` writes both
 versioned and stable names to the repository root and `dist/`, rebuilds
-`dist/Juzoor-5.2.0-source.zip` with executable Unix modes preserved, and
-refreshes `dist/FINGERPRINT.txt` plus `dist/SHA256SUMS.txt` after checking the
-signed APK against the certificate pin.
+`dist/Juzoor-5.2.0-source.zip` with executable Unix modes preserved, writes the
+keystore and project-and-keystore ZIPs, and refreshes `dist/FINGERPRINT.txt`
+plus `dist/SHA256SUMS.txt` after checking the signed APK against the
+certificate pin. A private `JUZOOR_KEYSTORE` is never packaged automatically;
+pass `--ship-keystore` only if you intend to publish that key, and never put a
+private key at the default `release.jks` path.
 
 ## Layout
 

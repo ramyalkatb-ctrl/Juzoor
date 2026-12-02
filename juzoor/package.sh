@@ -10,6 +10,14 @@ VERSION="5.2.0"
 CERT_SHA256=""
 CERT_SHA1=""
 APKSIGNER=""
+SHIP_KEYSTORE=0
+
+for arg in "$@"; do
+  case "$arg" in
+    --ship-keystore) SHIP_KEYSTORE=1 ;;
+    *) echo "unknown argument: $arg" >&2; exit 2 ;;
+  esac
+done
 
 sha256_file() {
   if command -v sha256sum >/dev/null 2>&1; then
@@ -19,6 +27,35 @@ sha256_file() {
   else
     openssl dgst -sha256 "$1" | awk '{print $NF}'
   fi
+}
+
+# Zip a directory while keeping Unix modes (the Gradle wrapper must stay
+# executable). jar is the fallback when python3 is unavailable.
+zip_dir() {
+  local out="$1" dir="$2"
+  rm -f "$out"
+  if command -v python3 >/dev/null 2>&1; then
+    python3 - "$out" "$dir" <<'PY'
+import os
+import sys
+import zipfile
+
+out, stage = sys.argv[1], sys.argv[2]
+with zipfile.ZipFile(out, "w", zipfile.ZIP_DEFLATED) as archive:
+    for base, dirs, files in os.walk(stage):
+        dirs.sort()
+        for name in sorted(files):
+            full = os.path.join(base, name)
+            archive.write(full, os.path.relpath(full, stage))
+PY
+  else
+    echo "warning: python3 not found; ./gradlew needs chmod +x after extraction" >&2
+    (cd "$dir" && jar cfM "$out" .)
+  fi
+}
+
+read_prop() {
+  sed -n "s/^$1=//p" "$REPO/release.properties" | head -n1
 }
 
 find_apksigner() {
@@ -150,27 +187,137 @@ EOF
 chmod +x "$STAGE/gradlew" "$STAGE/juzoor/build.sh" "$STAGE/juzoor/package.sh" \
   "$STAGE/juzoor/auto-sign.sh"
 
-# Never ship the release keystore or its plaintext credentials. The source
-# archive generates its own key with juzoor/auto-sign.sh when first built.
-rm -f "$DIST"/Juzoor-*-source.zip
-if command -v python3 >/dev/null 2>&1; then
-  # jar does not record Unix modes; zipfile.write() stores the +x bits.
-  python3 - "$DIST/Juzoor-$VERSION-source.zip" "$STAGE" <<'PY'
-import os
-import sys
-import zipfile
+# The clean source archive never contains the release keystore or its
+# plaintext credentials; the dedicated signing bundle below ships them.
+rm -f "$DIST"/Juzoor-*-source.zip "$DIST"/Juzoor-*-keystore.zip \
+  "$DIST"/Juzoor-*-project-and-keystore.zip
+zip_dir "$DIST/Juzoor-$VERSION-source.zip" "$STAGE"
 
-out, stage = sys.argv[1], sys.argv[2]
-with zipfile.ZipFile(out, "w", zipfile.ZIP_DEFLATED) as archive:
-    for base, dirs, files in os.walk(stage):
-        dirs.sort()
-        for name in sorted(files):
-            full = os.path.join(base, name)
-            archive.write(full, os.path.relpath(full, stage))
-PY
+# 5.2.0 - the signing bundle. auto-sign.sh has already created or reused
+# release.jks, so ship the same key that signed the APK together with a
+# portable release.properties and the exact certificate fingerprint. The
+# project archive always contains this bundle at its root, which means an
+# extracted copy can build a release APK that SecurityGuard accepts without
+# running any extra command first.
+STORE="${JUZOOR_KEYSTORE:-$REPO/release.jks}"
+[ -f "$STORE" ] || { echo "release keystore not found: $STORE" >&2; exit 1; }
+STORE_PASS="$(read_prop storePassword)"
+KEY_ALIAS="$(read_prop keyAlias)"
+KEY_PASS="$(read_prop keyPassword)"
+[ -n "$STORE_PASS" ] && [ -n "$KEY_ALIAS" ] && [ -n "$KEY_PASS" ] || {
+  echo "release.properties is missing the store or key credentials" >&2
+  exit 1
+}
+
+# A private keystore must never be published by accident. The built-in key is
+# public by design (it derives from the app's bundled test key), but a key
+# supplied through JUZOOR_KEYSTORE is skipped unless --ship-keystore is passed.
+SHIP_SIGNING=1
+if [ "$SHIP_KEYSTORE" != "1" ] && [ -n "${JUZOOR_KEYSTORE:-}" ]; then
+  SHIP_SIGNING=0
+fi
+if [ "$SHIP_KEYSTORE" = "1" ] && [ -n "${JUZOOR_KEYSTORE:-}" ]; then
+  echo "warning: --ship-keystore publishes the keystore from JUZOOR_KEYSTORE" >&2
+fi
+
+KEYSTORE_ZIP_HASH=""
+PROJECT_ZIP_HASH=""
+if [ "$SHIP_SIGNING" = "1" ]; then
+SIGN_STAGE="$(mktemp -d "${TMPDIR:-/tmp}/juzoor-signing.XXXXXX")"
+cp "$STORE" "$SIGN_STAGE/release.jks"
+chmod 600 "$SIGN_STAGE/release.jks"
+cat > "$SIGN_STAGE/release.properties" <<PROPERTIES
+storeFile=release.jks
+storePassword=$STORE_PASS
+keyAlias=$KEY_ALIAS
+keyPassword=$KEY_PASS
+certSha256=$CERT_SHA256
+PROPERTIES
+cat > "$SIGN_STAGE/SIGNING.md" <<SIGNING
+# Juzoor $VERSION signing keystore / مفتاح توقيع جذور
+
+This bundle contains the exact key that signed the release APK.
+هذه الحزمة تحتوي على نفس المفتاح الذي وقّع نسخة الإصدار.
+
+| Field / الحقل | Value / القيمة |
+| --- | --- |
+| Keystore / ملف المفتاح | \`release.jks\` (PKCS#12) |
+| Alias / الاسم | \`$KEY_ALIAS\` |
+| Store password / كلمة مخزن المفاتيح | \`$STORE_PASS\` |
+| Key password / كلمة المفتاح | \`$KEY_PASS\` |
+| Certificate SHA-256 / بصمة الشهادة | \`$CERT_SHA256\` |
+
+## Use / الاستخدام
+
+1. Extract the project archive and keep \`release.jks\` and
+   \`release.properties\` in the project root.
+2. Build normally:
+
+\`\`\`bash
+./gradlew :juzoor:assembleRelease
+# or, to refresh the APKs and every ZIP in dist/:
+./juzoor/package.sh
+\`\`\`
+
+To sign with an existing private keystore stored elsewhere:
+
+\`\`\`bash
+JUZOOR_KEYSTORE=/secure/release.jks ./juzoor/auto-sign.sh
+./gradlew :juzoor:assembleRelease
+\`\`\`
+
+## Verify / التحقق
+
+\`\`\`bash
+keytool -list -v -keystore release.jks -storepass $STORE_PASS -alias $KEY_ALIAS
+apksigner verify --print-certs Juzoor-$VERSION-release.apk
+\`\`\`
+
+## Important / مهم
+
+The default Juzoor key is shared with the app's bundled test key so builds
+stay upgradeable. Anyone who has this ZIP can sign an APK that the app's
+certificate pin accepts. Generate a private keystore and point
+\`JUZOOR_KEYSTORE\` at it before publishing to a store.
+
+\`package.sh\` publishes this bundle automatically only when
+\`JUZOOR_KEYSTORE\` is unset (the built-in key). When it points at a private
+key the archives are skipped; pass \`--ship-keystore\` only if you really
+intend to publish it. Never keep a private key at the default
+\`release.jks\` path.
+
+المفتاح الافتراضي مشترك مع مفتاح الاختبار المدمج في التطبيق حتى تظل التحديثات
+قابلة للتثبيت فوق بعضها. أي شخص يملك هذه الحزمة يستطيع توقيع APK تقبله بصمة
+التطبيق. أنشئ مفتاحاً خاصاً ووجّه \`JUZOOR_KEYSTORE\` إليه قبل النشر على متجر.
+
+لا ينشر \`package.sh\` هذه الحزمة تلقائياً إلا عندما لا يتم تعيين
+\`JUZOOR_KEYSTORE\` (المفتاح الافتراضي). عند توجيهه لمفتاح خاص يتم تخطي
+الأرشيفات، ولا تُضمَّن إلا عند تمرير \`--ship-keystore\` صراحةً. لا تضع مفتاحاً
+خاصاً في المسار الافتراضي \`release.jks\`.
+SIGNING
+zip_dir "$DIST/Juzoor-$VERSION-keystore.zip" "$SIGN_STAGE"
+cp "$SIGN_STAGE/SIGNING.md" "$DIST/SIGNING.md"
+
+# Full project + the same signing bundle at its root. The clean source ZIP
+# above never contains signing material, so both variants are available.
+cp "$SIGN_STAGE/release.jks" "$SIGN_STAGE/release.properties" \
+  "$SIGN_STAGE/SIGNING.md" "$STAGE/"
+zip_dir "$DIST/Juzoor-$VERSION-project-and-keystore.zip" "$STAGE"
+rm -rf "$SIGN_STAGE"
+
+# The versioned ZIPs are also at the repository root, next to the APKs, so a
+# direct raw link never points inside a nested build directory.
+rm -f "$REPO"/Juzoor-*-keystore.zip "$REPO"/Juzoor-*-project-and-keystore.zip
+cp "$DIST/Juzoor-$VERSION-keystore.zip" \
+  "$DIST/Juzoor-$VERSION-project-and-keystore.zip" "$REPO/"
+KEYSTORE_ZIP_HASH="$(sha256_file "$DIST/Juzoor-$VERSION-keystore.zip")"
+PROJECT_ZIP_HASH="$(sha256_file "$DIST/Juzoor-$VERSION-project-and-keystore.zip")"
 else
-  echo "warning: python3 not found; ./gradlew needs chmod +x after extraction" >&2
-  (cd "$STAGE" && jar cfM "$DIST/Juzoor-$VERSION-source.zip" .)
+  # Do not leave an older bundle behind that may contain a different key.
+  rm -f "$DIST"/Juzoor-*-keystore.zip "$DIST"/Juzoor-*-project-and-keystore.zip \
+    "$DIST/SIGNING.md"
+  rm -f "$REPO"/Juzoor-*-keystore.zip "$REPO"/Juzoor-*-project-and-keystore.zip
+  echo "note: JUZOOR_KEYSTORE is set; skipping the signing bundle (pass --ship-keystore to publish it intentionally)" >&2
 fi
 
 # A readable record of the signing identity and every packaged artifact. The
@@ -187,6 +334,10 @@ ZIP_HASH="$(sha256_file "$DIST/Juzoor-$VERSION-source.zip")"
   echo "Release APK SHA-256: $RELEASE_HASH"
   echo "Debug APK SHA-256:   $DEBUG_HASH"
   echo "Source ZIP SHA-256:  $ZIP_HASH"
+  if [ -n "$KEYSTORE_ZIP_HASH" ]; then
+    echo "Keystore ZIP SHA-256: $KEYSTORE_ZIP_HASH"
+    echo "Project + keystore ZIP SHA-256: $PROJECT_ZIP_HASH"
+  fi
 } > "$DIST/FINGERPRINT.txt"
 {
   echo "$RELEASE_HASH  Juzoor-$VERSION-release.apk"
@@ -194,6 +345,10 @@ ZIP_HASH="$(sha256_file "$DIST/Juzoor-$VERSION-source.zip")"
   echo "$DEBUG_HASH  Juzoor-$VERSION-debug.apk"
   echo "$DEBUG_HASH  Juzoor-debug.apk"
   echo "$ZIP_HASH  Juzoor-$VERSION-source.zip"
+  if [ -n "$KEYSTORE_ZIP_HASH" ]; then
+    echo "$KEYSTORE_ZIP_HASH  Juzoor-$VERSION-keystore.zip"
+    echo "$PROJECT_ZIP_HASH  Juzoor-$VERSION-project-and-keystore.zip"
+  fi
 } > "$DIST/SHA256SUMS.txt"
 
 rm -rf "$STAGE"
@@ -206,3 +361,7 @@ if [ -f "$DIST/Juzoor-$VERSION-release.apk" ]; then
   echo "REL:  $DIST/Juzoor-$VERSION-release.apk"
 fi
 echo "ZIP:  $DIST/Juzoor-$VERSION-source.zip"
+if [ "$SHIP_SIGNING" = "1" ]; then
+  echo "KEY:  $REPO/Juzoor-$VERSION-keystore.zip"
+  echo "PROJ: $REPO/Juzoor-$VERSION-project-and-keystore.zip"
+fi

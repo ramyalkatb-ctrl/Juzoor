@@ -16,6 +16,30 @@ branch you are viewing:
 [`Juzoor-debug.apk`](Juzoor-debug.apk) ·
 [`dist/`](dist/)
 
+## مشروع كامل + مفتاح التوقيع — Full project + signing keystore
+
+The latest source **with its real `release.jks`** is downloadable as one ZIP,
+next to the APKs. The two signing archives contain the same keystore that
+signed `Juzoor-5.2.0-release.apk`:
+
+| Download | Contents |
+| --- | --- |
+| [`Juzoor-5.2.0-project-and-keystore.zip`](Juzoor-5.2.0-project-and-keystore.zip) | The complete 5.2.0 project, the Gradle wrapper, the GitHub Actions workflow, `release.jks`, a portable `release.properties` and `SIGNING.md` at the project root. Extract and run `./gradlew :juzoor:assembleRelease` or `./juzoor/package.sh`. |
+| [`Juzoor-5.2.0-keystore.zip`](Juzoor-5.2.0-keystore.zip) | Only the signing bundle: `release.jks`, `release.properties` and `SIGNING.md`. |
+| [`dist/Juzoor-5.2.0-source.zip`](dist/Juzoor-5.2.0-source.zip) | The same project **without** signing material, if you prefer to generate a key with `./juzoor/auto-sign.sh`. |
+
+Keystore details — alias `juzoor`, store password `juzoor2027`, key password
+`juzoor2027`, PKCS#12, certificate SHA-256
+`10fe3a89d76aa568fdb6ad0e3eb602cfcb03100cfc7875a59b3732a5efcaf76e`.
+These are written in full inside the `SIGNING.md` included in both signing
+ZIPs and in [`dist/SIGNING.md`](dist/SIGNING.md). Read the warning there
+before publishing to a store: this default key is shared with the app's
+bundled test key, so keep a private keystore for public distribution.
+`./juzoor/package.sh` rewrites the keystore archives only while
+`JUZOOR_KEYSTORE` is unset. If it points at a private key, the archives are
+skipped unless `--ship-keystore` is passed explicitly. Never place a private
+key at the default `release.jks` path.
+
 **Install:** open the APK on the phone and allow installation from this
 source, or run:
 
@@ -120,6 +144,11 @@ Juzoor-debug.apk                stable one-click copy
 dist/Juzoor-5.2.0-release.apk   same release build inside dist/
 dist/Juzoor-5.2.0-debug.apk     same debug build inside dist/
 dist/Juzoor-5.2.0-source.zip    self-contained Gradle project
+dist/Juzoor-5.2.0-keystore.zip  release.jks + release.properties + SIGNING.md
+dist/Juzoor-5.2.0-project-and-keystore.zip   project + signing bundle
+dist/SIGNING.md                 keystore credentials and usage
+Juzoor-5.2.0-keystore.zip       same signing bundle at the repository root
+Juzoor-5.2.0-project-and-keystore.zip        same project + key at the root
 dist/FINGERPRINT.txt            signing certificate + artifact fingerprints
 dist/SHA256SUMS.txt             checksums for the packaged files
 ```
@@ -128,7 +157,8 @@ dist/SHA256SUMS.txt             checksums for the packaged files
 
 ```
 Juzoor-5.2.0-*.apk              prebuilt APKs (tracked at the root)
-dist/                           APKs, source ZIP and checksums
+Juzoor-5.2.0-*.zip              project + keystore bundles (root)
+dist/                           APKs, source/keystore ZIPs and checksums
 .github/workflows/build.yml     test → auto-sign → build → artifact → Release
 juzoor/src/...                  activities, MVVM service, guard, engines
 juzoor/src/.../engine/          Jadx, DEX, AXML, ARSC, ELF, SAST, project writer
