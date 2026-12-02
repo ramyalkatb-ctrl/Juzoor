@@ -646,7 +646,7 @@
     <string name="log_premium_tool_opened">تم فتح أداة بريميوم: %1$s</string>
     <string name="log_share">تمت المشاركة: %1$s</string>
     <string name="log_share_failed">فشلت المشاركة</string>
-    <string name="premium_tools_new">جديد في 5.7.1 — صندوق أدوات دون اتصال</string>
+    <string name="premium_tools_new">جديد في 5.7.2 — صندوق أدوات دون اتصال</string>
     <string name="premium_tools_new_desc">ستة وثلاثون محركًا مستقلًا. كل واحد يعمل بالكامل دون اتصال على جهازك.</string>
     <string name="tool_input_label">ملف APK المدخل</string>
     <string name="tool_choose_file">اختر APK</string>
@@ -801,7 +801,7 @@
     <string name="security_reason_emulator">يعمل جذور على محاكي.</string>
     <string name="security_reason_signature">توقيع التطبيق لا يطابق الإصدار الرسمي.</string>
     <string name="security_reason_magisk">تم كشف إطار صلاحيات جذر بدون نظام.</string>
-    <string name="security_reason_frida">تم كشف خادم أو أداة Frida.</string>
+    <string name="security_reason_frida">تم تحميل أداة Frida داخل جذور.</string>
     <string name="security_reason_xposed">تم كشف إطار خطافات متوافق مع Xposed.</string>
     <string name="log_security_threat">تم كشف عبث: %1$s</string>
 

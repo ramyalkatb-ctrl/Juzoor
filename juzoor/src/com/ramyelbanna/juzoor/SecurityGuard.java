@@ -10,6 +10,7 @@ import android.os.Debug;
 import android.util.Log;
 
 import com.ramyelbanna.juzoor.core.CertificatePin;
+import com.ramyelbanna.juzoor.core.InstrumentationCheck;
 import com.ramyelbanna.juzoor.core.LogManager;
 import com.ramyelbanna.juzoor.core.Prefs;
 
@@ -32,9 +33,12 @@ import java.util.Locale;
  * release hash.  Root (Magisk / KernelSU / SuperSU) is deliberately NOT a
  * threat: 4.6.0 detects it, logs an informational line to Logcat and keeps
  * running, because a reversing suite must work on rooted and unrooted devices.
- * The "Root environment diagnostics" setting only controls that Logcat line;
- * root is never mirrored to the Live Canvas and is never required.  Every
- * signal is gathered on-device; nothing is uploaded.  A positive result is
+ * A Frida server or an Xposed manager installed on the device is likewise not
+ * a threat by itself; 5.7.2 only blocks when a hooking library is mapped into
+ * Juzoor's own process (see {@link InstrumentationCheck}).  The "Root
+ * environment diagnostics" setting only controls that Logcat line; root is
+ * never mirrored to the Live Canvas and is never required.  Every signal is
+ * gathered on-device; nothing is uploaded.  A positive result is
  * reported to the platform log as
  * {@code Log.e("Security", "Tamper detected: ...")}, written to the Juzoor log
  * directory, and the caller shows the black {@link SecurityWarningActivity}
@@ -49,15 +53,6 @@ public final class SecurityGuard {
     private static final String EXPECTED_CERT_SHA256 =
             "0569bd7eae9996023b5b373e0a314b96ac1fb402eba64b3a03ca100d88e44c41";
 
-    private static final String[] FRIDA_MARKERS = {
-            "frida", "gum-js-loop", "gum", "gadget", "linjector", "frida-agent",
-            "frida-server", "libfrida"
-    };
-
-    private static final String[] XPOSED_MARKERS = {
-            "xposed", "lsposed", "edxp", "substrate", "riru", "zygisk"
-    };
-
     private static final String[] ROOT_MARKERS = {
             "magisk", "supersu", "superuser", "busybox", "ksu", "kernelsu"
     };
@@ -66,9 +61,6 @@ public final class SecurityGuard {
             "goldfish", "ranchu", "vbox86", "genymotion", "google_sdk", "sdk_gphone",
             "emulator", "qemu"
     };
-
-    /** Well-known Frida default port, hex encoded as it appears in /proc/net/tcp. */
-    private static final String FRIDA_PORT_HEX = "69A2";
 
     /** Root is informational only; log it once per process, never in the UI. */
     private static boolean rootLogged;
@@ -95,22 +87,16 @@ public final class SecurityGuard {
             return "debugger";
         }
 
+        // 5.7.2 - only libraries mapped into *this* process count.  Reading
+        // /proc/net/tcp used to flag any unrelated connection whose hex
+        // address contained "69A2" (for example 162.105.x.x), and the old
+        // generic "gum" marker matched ordinary libraries such as
+        // libgumbo.so.  Both showed the black screen on a clean device.  A
+        // Frida server or Xposed manager installed elsewhere on a rooted
+        // modding phone is expected and must not close Juzoor.
         String maps = readText(new File("/proc/self/maps"));
-        if (maps != null) {
-            String lower = maps.toLowerCase(Locale.US);
-            for (String marker : FRIDA_MARKERS) {
-                if (lower.contains(marker)) return "frida";
-            }
-            for (String marker : XPOSED_MARKERS) {
-                if (lower.contains(marker)) return "xposed";
-            }
-        }
-
-        // A Frida server listening on its default port.
-        String tcp = readText(new File("/proc/net/tcp"));
-        if (tcp != null && tcp.toUpperCase(Locale.US).contains(FRIDA_PORT_HEX)) {
-            return "frida";
-        }
+        String instrumentation = InstrumentationCheck.reason(maps);
+        if (instrumentation != null) return instrumentation;
 
         // Xposed exposes a bridge class in every hooked process.
         try {

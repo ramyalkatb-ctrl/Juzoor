@@ -7,7 +7,7 @@ import java.util.List;
 /** Everything a finished conversion reports back to the UI. */
 public class ConversionResult {
     /** Single source of truth for every generated report and README. */
-    public static final String GENERATOR_VERSION = "5.7.1";
+    public static final String GENERATOR_VERSION = "5.7.2";
     /** Embedded Java decompiler shown in the UI and reports. */
     public static final String JAVA_ENGINE = "Jadx 1.5.1";
 

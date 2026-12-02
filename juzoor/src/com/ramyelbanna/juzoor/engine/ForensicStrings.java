@@ -76,7 +76,7 @@ public final class ForensicStrings {
         Writer writer = new BufferedWriter(new OutputStreamWriter(
                 new FileOutputStream(report.output, false), StandardCharsets.UTF_8), 1 << 16);
         try {
-            writer.write("# Juzoor 5.7.1 forensic deep scan\n");
+            writer.write("# Juzoor 5.7.2 forensic deep scan\n");
             writer.write("# scope: every file not covered by the DEX / ELF / ARSC engines\n");
             writer.write("# minimum length: 0 · duplicates kept\n");
             writer.write("# files: " + files.size() + "\n");

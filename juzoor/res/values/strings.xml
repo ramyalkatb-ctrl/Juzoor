@@ -646,7 +646,7 @@ Copying, redistributing or modifying this application, or any part of its conten
     <string name="log_premium_tool_opened">Premium tool opened: %1$s</string>
     <string name="log_share">Shared: %1$s</string>
     <string name="log_share_failed">Share failed</string>
-    <string name="premium_tools_new">New in 5.7.1 — offline toolkit</string>
+    <string name="premium_tools_new">New in 5.7.2 — offline toolkit</string>
     <string name="premium_tools_new_desc">Thirty-six standalone engines. Each one runs fully offline on your device.</string>
     <string name="tool_input_label">Input APK</string>
     <string name="tool_choose_file">Choose APK</string>
@@ -801,7 +801,7 @@ Copying, redistributing or modifying this application, or any part of its conten
     <string name="security_reason_emulator">Juzoor is running on an emulator.</string>
     <string name="security_reason_signature">The application signature does not match the official build.</string>
     <string name="security_reason_magisk">A systemless root framework was detected.</string>
-    <string name="security_reason_frida">A Frida server or gadget was detected.</string>
+    <string name="security_reason_frida">A Frida agent is loaded into Juzoor.</string>
     <string name="security_reason_xposed">An Xposed-compatible hooking framework was detected.</string>
     <string name="log_security_threat">Tamper detected: %1$s</string>
 

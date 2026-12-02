@@ -1,20 +1,20 @@
-# dist — prebuilt Juzoor 5.7.1 outputs
+# dist — prebuilt Juzoor 5.7.2 outputs
 
 Everything the user needs is here **and** at the repository root, so it is
 never hidden behind a Gradle path or an ignore rule.
 
 ```
-../Juzoor-5.7.1-release.apk     signed release build
-../Juzoor-5.7.1-debug.apk       installable debug build
+../Juzoor-5.7.2-release.apk     signed release build
+../Juzoor-5.7.2-debug.apk       installable debug build
 ../Juzoor-release.apk           stable one-click release copy
 ../Juzoor-debug.apk             stable one-click debug copy
-Juzoor-5.7.1-release.apk        same release build inside dist/
-Juzoor-5.7.1-debug.apk          same debug build inside dist/
+Juzoor-5.7.2-release.apk        same release build inside dist/
+Juzoor-5.7.2-debug.apk          same debug build inside dist/
 Juzoor-release.apk              stable release copy inside dist/
 Juzoor-debug.apk                stable debug copy inside dist/
-Juzoor-5.7.1-source.zip         self-contained Gradle project (no signing material)
-Juzoor-5.7.1-keystore.zip       juzoor-release.jks + portable release.properties + SIGNING.md
-Juzoor-5.7.1-project-and-keystore.zip  full project + the same signing bundle
+Juzoor-5.7.2-source.zip         self-contained Gradle project (no signing material)
+Juzoor-5.7.2-keystore.zip       juzoor-release.jks + portable release.properties + SIGNING.md
+Juzoor-5.7.2-project-and-keystore.zip  full project + the same signing bundle
 SIGNING.md                      keystore credentials, usage and warning
 FINGERPRINT.txt                 signing certificate + artifact fingerprints
 SHA256SUMS.txt                  checksums for the packaged files
@@ -22,21 +22,21 @@ SHA256SUMS.txt                  checksums for the packaged files
 
 | File | What it is |
 | --- | --- |
-| `Juzoor-5.7.1-release.apk` | Signed release build, `versionCode 31` / `versionName 5.7.1`, application id `com.ramyelbanna.juzoor`. v2/v3 signing; certificate SHA-256 `10fe3a89d76aa568fdb6ad0e3eb602cfcb03100cfc7875a59b3732a5efcaf76e` and SHA-1 `5d475496270c124e95459ce76bbc5605e4e82b41`, pinned inside the APK. New in 5.7.1: the on-device repackager defaults to v2/v3 and retries without v1 when a device cannot build the JAR signature. |
-| `Juzoor-5.7.1-debug.apk` | Installable debug build, application id `com.ramyelbanna.juzoor.debug`, signed with the Android debug key (v2). |
-| `Juzoor-5.7.1-source.zip` | Self-contained Gradle project: root build files, executable wrapper, `.github/workflows/build.yml`, `auto-sign.sh` and the `juzoor/` module. No APKs and no release keystore inside; the bundled test key used by `auto-sign.sh` and the on-device tools remains part of the module. |
-| `Juzoor-5.7.1-keystore.zip` | The signing bundle: `juzoor-release.jks` (PKCS#12, alias `juzoor`, store/key password `juzoor2027`), a portable `release.properties` and `SIGNING.md`. This is the key that signed the release APK above. |
-| `Juzoor-5.7.1-project-and-keystore.zip` | The same complete project as the source ZIP **plus** `juzoor-release.jks`, `release.properties` and `SIGNING.md` at its root. Extract and build a signed release immediately; the compiled certificate pin matches the shipped APK. |
+| `Juzoor-5.7.2-release.apk` | Signed release build, `versionCode 32` / `versionName 5.7.2`, application id `com.ramyelbanna.juzoor`. v2/v3 signing; certificate SHA-256 `10fe3a89d76aa568fdb6ad0e3eb602cfcb03100cfc7875a59b3732a5efcaf76e` and SHA-1 `5d475496270c124e95459ce76bbc5605e4e82b41`, pinned inside the APK. New in 5.7.2: the black security screen no longer triggers for a Frida server or Xposed manager installed elsewhere on the device, or for unrelated TCP addresses containing `69A2`; only a hooking library mapped into Juzoor is treated as tampering. |
+| `Juzoor-5.7.2-debug.apk` | Installable debug build, application id `com.ramyelbanna.juzoor.debug`, signed with the Android debug key (v2). |
+| `Juzoor-5.7.2-source.zip` | Self-contained Gradle project: root build files, executable wrapper, `.github/workflows/build.yml`, `auto-sign.sh` and the `juzoor/` module. No APKs and no release keystore inside; the bundled test key used by `auto-sign.sh` and the on-device tools remains part of the module. |
+| `Juzoor-5.7.2-keystore.zip` | The signing bundle: `juzoor-release.jks` (PKCS#12, alias `juzoor`, store/key password `juzoor2027`), a portable `release.properties` and `SIGNING.md`. This is the key that signed the release APK above. |
+| `Juzoor-5.7.2-project-and-keystore.zip` | The same complete project as the source ZIP **plus** `juzoor-release.jks`, `release.properties` and `SIGNING.md` at its root. Extract and build a signed release immediately; the compiled certificate pin matches the shipped APK. |
 | `SIGNING.md` | Keystore credentials, fingerprint, build/verify commands and the warning about using a private key for store distribution. |
 | `FINGERPRINT.txt` | The release certificate SHA-256 (the value compiled into `BuildConfig.SIGNING_CERT_SHA256`), its SHA-1, and the SHA-256 of every packaged artifact. |
 | `SHA256SUMS.txt` | Standard `sha256sum -c` manifest for the APKs and the source, keystore and project ZIPs. |
 
 ```bash
 # install the release build
-adb install -r Juzoor-5.7.1-release.apk
+adb install -r Juzoor-5.7.2-release.apk
 
 # unzip and build the source archive
-unzip -q dist/Juzoor-5.7.1-source.zip -d juzoor-build
+unzip -q dist/Juzoor-5.7.2-source.zip -d juzoor-build
 cd juzoor-build
 ./juzoor/auto-sign.sh
 ./gradlew :juzoor:testDebugUnitTest :juzoor:assembleDebug :juzoor:assembleRelease
@@ -61,7 +61,7 @@ private keystore for public production distribution.
 * triggers on every branch push (not only `main`) and on manual dispatch, so
   the APKs are published without waiting for a merge;
 * declares `permissions: contents: write`;
-* publishes the fixed tag `v5.7.1` (matching `versionName`);
+* publishes the fixed tag `v5.7.2` (matching `versionName`);
 * uses `softprops/action-gh-release` to attach both APKs plus
   `FINGERPRINT.txt` and `SHA256SUMS.txt`, and marks the release latest, with a
   GitHub CLI fallback;
@@ -79,8 +79,8 @@ Immediate raw-download fallback (replace `<branch>` with the branch you are
 viewing, for example the pull-request branch):
 
 ```
-https://github.com/ramyalkatb-ctrl/Juzoor/raw/<branch>/Juzoor-5.7.1-release.apk
-https://github.com/ramyalkatb-ctrl/Juzoor/raw/<branch>/Juzoor-5.7.1-debug.apk
+https://github.com/ramyalkatb-ctrl/Juzoor/raw/<branch>/Juzoor-5.7.2-release.apk
+https://github.com/ramyalkatb-ctrl/Juzoor/raw/<branch>/Juzoor-5.7.2-debug.apk
 ```
 
 ## Regenerate
@@ -92,7 +92,7 @@ SKIP_BUILD=1 ./juzoor/package.sh # repackage the existing build output
 
 `package.sh` removes older versioned APKs, writes both versioned and stable
 names to the repository root and to `dist/`, rebuilds
-`Juzoor-5.7.1-source.zip` with executable Unix modes preserved, writes the
+`Juzoor-5.7.2-source.zip` with executable Unix modes preserved, writes the
 keystore and project-and-keystore ZIPs, and refreshes `FINGERPRINT.txt` plus
 `SHA256SUMS.txt`.
 
@@ -108,8 +108,8 @@ The complete project and its signing key are also copied to the repository
 root, so a direct raw link is never buried inside a build folder:
 
 ```
-Juzoor-5.7.1-project-and-keystore.zip
-Juzoor-5.7.1-keystore.zip
+Juzoor-5.7.2-project-and-keystore.zip
+Juzoor-5.7.2-keystore.zip
 ```
 
 Inside the project archive, `juzoor-release.jks` and `release.properties` sit at the
@@ -117,12 +117,12 @@ root, so this is enough to build a release APK accepted by the app's
 certificate pin:
 
 ```bash
-unzip -q Juzoor-5.7.1-project-and-keystore.zip -d juzoor-project
+unzip -q Juzoor-5.7.2-project-and-keystore.zip -d juzoor-project
 cd juzoor-project
 ./gradlew :juzoor:assembleRelease
 ```
 
-The clean `Juzoor-5.7.1-source.zip` still contains no signing material and
+The clean `Juzoor-5.7.2-source.zip` still contains no signing material and
 regenerates a key through `./juzoor/auto-sign.sh`. Read `SIGNING.md` before
 publishing: the default key is shared with the app's bundled test key, so use
 a private keystore for store distribution.
@@ -143,5 +143,5 @@ cat FINGERPRINT.txt
 The certificate itself can be inspected from the APK with:
 
 ```bash
-apksigner verify --print-certs Juzoor-5.7.1-release.apk
+apksigner verify --print-certs Juzoor-5.7.2-release.apk
 ```
