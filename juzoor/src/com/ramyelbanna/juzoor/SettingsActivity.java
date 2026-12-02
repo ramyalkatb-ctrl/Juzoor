@@ -318,6 +318,16 @@ public class SettingsActivity extends BaseActivity {
             }
         });
         info(getString(R.string.settings_neon_glow), getString(R.string.settings_neon_glow_d));
+        toggle(getString(R.string.settings_cinematic), Prefs.cinematicHero(), new Cb() {
+            @Override
+            public void on(boolean z) {
+                Prefs.setCinematicHero(z);
+                Log.i("Settings", "Cinematic hero: " + z);
+                LogManager.i(getString(R.string.log_settings_cinematic, String.valueOf(z)));
+                recreate();
+            }
+        });
+        info(getString(R.string.settings_cinematic), getString(R.string.settings_cinematic_d));
         bgOpacityRow();
         toggle(getString(R.string.settings_dynamic_color), Prefs.dynamicColor(), new Cb() {
             @Override
@@ -457,6 +467,54 @@ public class SettingsActivity extends BaseActivity {
             }
         });
         info(getString(R.string.settings_device_system), getString(R.string.settings_device_system_d));
+
+        // --- Juzoor 5.9.0: side-by-side install architecture ---
+        header(getString(R.string.settings_parallel));
+        info(getString(R.string.settings_parallel), getString(R.string.settings_parallel_desc));
+        toggle(getString(R.string.settings_parallel_auto), Prefs.parallelAutoPrompt(), new Cb() {
+            @Override
+            public void on(boolean z) {
+                Prefs.setParallelAutoPrompt(z);
+                Log.i("Settings", "Side-by-side prompt: " + z);
+                LogManager.i(getString(R.string.log_settings_parallel_auto,
+                        String.valueOf(z)));
+            }
+        });
+        info(getString(R.string.settings_parallel_auto),
+                getString(R.string.settings_parallel_auto_d));
+        toggle(getString(R.string.settings_parallel_root), Prefs.rootInstall(), new Cb() {
+            @Override
+            public void on(boolean z) {
+                Prefs.setRootInstall(z);
+                Log.i("Settings", "Silent root install: " + z);
+                LogManager.i(getString(R.string.log_settings_parallel_root,
+                        String.valueOf(z)));
+            }
+        });
+        info(getString(R.string.settings_parallel_root),
+                getString(R.string.settings_parallel_root_d));
+        toggle(getString(R.string.settings_parallel_merge), Prefs.mergeSplits(), new Cb() {
+            @Override
+            public void on(boolean z) {
+                Prefs.setMergeSplits(z);
+                Log.i("Settings", "Merge compatible splits: " + z);
+                LogManager.i(getString(R.string.log_settings_parallel_merge,
+                        String.valueOf(z)));
+            }
+        });
+        info(getString(R.string.settings_parallel_merge),
+                getString(R.string.settings_parallel_merge_d));
+        TextView openParallel = Ui.button(this, getString(R.string.parallel_title), false);
+        LinearLayout.LayoutParams opLp = Ui.lp(-1, -2);
+        opLp.topMargin = Ui.dp(this, 8.0f);
+        openParallel.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View view) {
+                Log.i("Settings", "Open side-by-side install");
+                open(ParallelInstallActivity.class);
+            }
+        });
+        this.body.addView(openParallel, opLp);
         TextView restore = Ui.button(this, getString(R.string.modding_restore), false);
         LinearLayout.LayoutParams restoreLp = Ui.lp(-1, -2);
         restoreLp.topMargin = Ui.dp(this, 8.0f);

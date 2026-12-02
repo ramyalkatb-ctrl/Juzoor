@@ -1,4 +1,4 @@
-# جذور — Juzoor 5.8.0
+# جذور — Juzoor 5.9.0
 
 **أصل البذور — أوفلاين 100%. بلا إنترنت. الروت اختياري: يعمل معه أو بدونه.**
 **Origin of the Seeds — 100% offline. Root optional: works with or without it.**
@@ -7,33 +7,32 @@
 
 The installable APKs are at the top of the repository:
 
-* [`Juzoor-5.8.0-release.apk`](../Juzoor-5.8.0-release.apk) — signed release, versionCode 33
-* [`Juzoor-5.8.0-debug.apk`](../Juzoor-5.8.0-debug.apk) — debug build
+* [`Juzoor-5.9.0-release.apk`](../Juzoor-5.9.0-release.apk) — signed release, versionCode 34
+* [`Juzoor-5.9.0-debug.apk`](../Juzoor-5.9.0-debug.apk) — debug build
 * [`Juzoor-release.apk`](../Juzoor-release.apk) / [`Juzoor-debug.apk`](../Juzoor-debug.apk) — stable names
-* [`Juzoor-5.8.0-source.zip`](../Juzoor-5.8.0-source.zip) — self-contained source
-* [`Juzoor-5.8.0-keystore.zip`](../Juzoor-5.8.0-keystore.zip) — `juzoor-release.jks` + `release.properties`
+* [`Juzoor-5.9.0-source.zip`](../Juzoor-5.9.0-source.zip) — self-contained source
+* [`Juzoor-5.9.0-keystore.zip`](../Juzoor-5.9.0-keystore.zip) — `juzoor-release.jks` + `release.properties`
 
 GitHub Actions publishes a Release on every push:
 https://github.com/ramyalkatb-ctrl/Juzoor/releases/latest
 
-## What is new in 5.8.0
+## What is new in 5.9.0
 
-* **Free purchases & unlimited money** — one engine for offline games: billing
-  state reports OK/PURCHASED, local purchase and premium checks return true,
-  numeric prices return 0, and coin/gem/gold/cash/money getters return the
-  configured maximum (default `999999999`).
-* **IAP state fixed** — the old engine only flipped a few billing booleans and
-  could neutralize `onPurchasesUpdated` inside billing classes. Callbacks are
-  left intact now; billing responses, prices and local checks change instead.
-* **Settings** — **Patch coin/gold getters** toggle plus the saved unlimited
-  amount; every change goes to Logcat and the Live Canvas.
-* **Safety nets** — automatic backup, old/new Smali preview, DEX dry run and
-  one-tap restore are applied to the new engine too.
-* **Local only** — the engine does not intercept Google Play's payment sheet;
-  server-verified receipts and server-side balances cannot be unlocked.
-* **Fixed in 5.7.2 and still active** — false Frida screen, v1-signing
-  fallback and optional root.
-* **Version** — V5.8.0 (versionCode 33).
+* **Install beside the original** — an analysis → clone → sign → install
+  pipeline that keeps the original app and its data untouched.
+* **Precise clone rewriting** — manifest identity attributes, dotted DEX
+  identity strings and the `resources.arsc` package identity are rewritten;
+  component class names, DEX class descriptors and reflection names are not.
+  DEX checksums and signatures are recomputed.
+* **Split-aware** — base + splits are signed with one key and installed as one
+  session; resource-free splits can be merged into a universal APK.
+* **Root optional** — silent `pm install`, plus a root-only
+  **Replace & keep data** mode with automatic rollback.
+* **Cinematic Matrix hero** — a Canvas-drawn neon silhouette lifting the
+  Android robot, with digital rain and a slow glow pulse; toggle in Settings.
+* **Everywhere** — the Device tab has **Install alongside** for each app, and
+  the modding screen offers it right after a patch.
+* **Version** — V5.9.0 (versionCode 34).
 
 ## Engine
 
@@ -73,9 +72,9 @@ cd .. && ./gradlew :juzoor:testDebugUnitTest :juzoor:assembleDebug :juzoor:assem
 ./package.sh
 ```
 
-`build.sh` writes `../build/apk/Juzoor-v5.8.0.apk`. `package.sh` writes both
+`build.sh` writes `../build/apk/Juzoor-v5.9.0.apk`. `package.sh` writes both
 versioned and stable names to the repository root and `dist/`, rebuilds
-`Juzoor-5.8.0-source.zip` with executable Unix modes preserved, writes the
+`Juzoor-5.9.0-source.zip` with executable Unix modes preserved, writes the
 `juzoor-release.jks` bundle and project-and-keystore ZIPs, and refreshes
 `dist/FINGERPRINT.txt` plus `dist/SHA256SUMS.txt` after checking the signed APK
 against the certificate pin. A private `JUZOOR_KEYSTORE` is never packaged

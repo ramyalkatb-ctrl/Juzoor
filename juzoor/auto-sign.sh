@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Juzoor 5.8.0 - automatic release signing.
+# Juzoor 5.9.0 - automatic release signing.
 #
 # Creates release.jks (alias "juzoor", default password "juzoor2027"), writes
 # release.properties and compiles the certificate fingerprint into the APK via

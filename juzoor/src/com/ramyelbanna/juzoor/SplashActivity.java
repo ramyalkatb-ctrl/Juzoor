@@ -9,6 +9,7 @@ import android.widget.TextView;
 
 import com.ramyelbanna.juzoor.core.LogManager;
 import com.ramyelbanna.juzoor.core.Prefs;
+import com.ramyelbanna.juzoor.ui.MatrixHeroView;
 import com.ramyelbanna.juzoor.ui.Ui;
 
 /**
@@ -35,15 +36,24 @@ public class SplashActivity extends BaseActivity {
         this.body.removeAllViews();
         this.body.setGravity(17);
 
-        ImageView logo = new ImageView(this);
-        logo.setImageResource(R.drawable.logo_juzoor);
-        logo.setScaleType(ImageView.ScaleType.CENTER_CROP);
-        logo.setContentDescription(getString(R.string.home_logo_desc));
-        logo.setBackground(Ui.round(Ui.surface2(), Ui.dp(this, 26.0f)));
-        int size = Ui.dp(this, 108.0f);
-        LinearLayout.LayoutParams llp = new LinearLayout.LayoutParams(size, size);
-        llp.topMargin = Ui.dp(this, 18.0f);
-        this.body.addView(logo, llp);
+        if (Prefs.cinematicHero()) {
+            MatrixHeroView hero = new MatrixHeroView(this);
+            hero.setContentDescription(getString(R.string.hero_matrix_desc));
+            LinearLayout.LayoutParams hlp = new LinearLayout.LayoutParams(-1,
+                    Ui.dp(this, 214.0f));
+            hlp.topMargin = Ui.dp(this, 4.0f);
+            this.body.addView(hero, hlp);
+        } else {
+            ImageView logo = new ImageView(this);
+            logo.setImageResource(R.drawable.logo_juzoor);
+            logo.setScaleType(ImageView.ScaleType.CENTER_CROP);
+            logo.setContentDescription(getString(R.string.home_logo_desc));
+            logo.setBackground(Ui.round(Ui.surface2(), Ui.dp(this, 26.0f)));
+            int size = Ui.dp(this, 108.0f);
+            LinearLayout.LayoutParams llp = new LinearLayout.LayoutParams(size, size);
+            llp.topMargin = Ui.dp(this, 18.0f);
+            this.body.addView(logo, llp);
+        }
 
         TextView welcome = Ui.text(this, getString(R.string.splash_welcome), 26.0f, Ui.GOLD, true);
         welcome.setGravity(17);

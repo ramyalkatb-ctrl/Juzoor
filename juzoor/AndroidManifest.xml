@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools"
-    android:versionCode="33"
-    android:versionName="5.8.0">
+    android:versionCode="34"
+    android:versionName="5.9.0">
 
     <uses-sdk
         android:minSdkVersion="26"
@@ -19,6 +19,9 @@
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_DATA_SYNC" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <uses-permission android:name="android.permission.WAKE_LOCK" />
+    <!-- 5.9.0 - the side-by-side builder hands its signed clone to Android's
+         PackageInstaller, which requires this normal permission. -->
+    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
     <!-- 5.7.0 - the My Device scanner must list every installed app without
          root. This is the documented use case for package visibility; the
          scanner never uploads the list and the app has no INTERNET permission. -->
@@ -174,6 +177,11 @@
             android:configChanges="orientation|screenSize|keyboardHidden|uiMode"
             android:windowSoftInputMode="adjustResize" />
         <activity
+            android:name=".ParallelInstallActivity"
+            android:exported="false"
+            android:configChanges="orientation|screenSize|keyboardHidden|uiMode"
+            android:windowSoftInputMode="adjustResize" />
+        <activity
             android:name=".SafetyActivity"
             android:exported="false"
             android:configChanges="orientation|screenSize|keyboardHidden|uiMode" />
@@ -212,6 +220,14 @@
             android:name=".RepackageActivity"
             android:exported="false"
             android:configChanges="orientation|screenSize|keyboardHidden|uiMode" />
+
+        <receiver
+            android:name=".InstallResultReceiver"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="com.ramyelbanna.juzoor.INSTALL_RESULT" />
+            </intent-filter>
+        </receiver>
 
         <provider
             android:name=".core.JuzoorFiles"

@@ -231,6 +231,21 @@ public class DeviceScannerActivity extends BaseActivity {
                         extract(app, "patch", "unlock");
                     }
                 }));
+        content.addView(sheetButton(getString(R.string.parallel_device), Ui.NEON,
+                new Runnable() {
+                    @Override
+                    public void run() {
+                        Log.i("DeviceScanner", "Side-by-side install for "
+                                + app.packageName);
+                        LogManager.i(getString(R.string.parallel_log_open));
+                        sheet.dismiss();
+                        Intent intent = new Intent(DeviceScannerActivity.this,
+                                ParallelInstallActivity.class);
+                        intent.putExtra(ParallelInstallActivity.EXTRA_PACKAGE,
+                                app.packageName);
+                        startActivity(intent);
+                    }
+                }));
         content.addView(sheetButton(getString(R.string.device_patches), Ui.NEON,
                 new Runnable() {
                     @Override

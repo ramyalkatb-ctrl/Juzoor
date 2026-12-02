@@ -352,7 +352,11 @@ public final class Repackager {
             CRC32 crc = new CRC32();
             crc.update(data);
             e.setCrc(crc.getValue());
-            int extra = padding(counter.count, name.length());
+            // 5.9.0 - native libraries that stay uncompressed must be aligned
+            // for the device page size. 16 KiB covers the Android 15 16 KiB
+            // page devices while remaining valid on 4 KiB devices.
+            int alignment = name.endsWith(".so") ? 16384 : 4;
+            int extra = padding(counter.count, name.length(), alignment);
             if (extra > 0) e.setExtra(paddingBlock(extra));
         } else {
             e.setMethod(ZipEntry.DEFLATED);
@@ -362,11 +366,11 @@ public final class Repackager {
         out.closeEntry();
     }
 
-    private static int padding(long offset, int nameLen) {
-        int base = (int) ((offset + 30 + nameLen) & 3);
-        int pad = (4 - base) & 3;
+    private static int padding(long offset, int nameLen, int alignment) {
+        int base = (int) ((offset + 30 + nameLen) & (alignment - 1));
+        int pad = (alignment - base) & (alignment - 1);
         if (pad == 0) return 0;
-        if (pad < 4) pad += 4;
+        if (pad < 4) pad += alignment;
         return pad;
     }
 

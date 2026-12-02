@@ -21,6 +21,10 @@ import com.ramyelbanna.juzoor.ui.Ui;
 import java.io.File;
 import java.io.FileOutputStream;
 import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 /**
  * Juzoor 5.7.0 - host for one offline modding engine.
@@ -48,6 +52,8 @@ public class ModdingToolActivity extends BaseActivity {
     private EditText amountField;
     private String lastPreview = "";
     private String lastReport = "";
+    private File lastOutput;
+    private TextView installButton;
 
     @Override
     protected void onCreate(Bundle bundle) {
@@ -211,6 +217,22 @@ public class ModdingToolActivity extends BaseActivity {
             }
         });
         this.body.addView(export, elp);
+
+        installButton = Ui.button(this, getString(R.string.parallel_mod_install), false);
+        LinearLayout.LayoutParams ilp = Ui.lp(-1, -2);
+        ilp.topMargin = Ui.dp(this, 8.0f);
+        installButton.setVisibility(lastOutput == null ? View.GONE : View.VISIBLE);
+        installButton.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View view) {
+                if (lastOutput == null || !lastOutput.isFile()) {
+                    toast(getString(R.string.modding_tool_no_file));
+                    return;
+                }
+                openParallel(lastOutput);
+            }
+        });
+        this.body.addView(installButton, ilp);
 
         output = Ui.text(this, getString(R.string.modding_tool_idle), 10.5f,
                 Ui.muted(), false);
@@ -421,11 +443,71 @@ public class ModdingToolActivity extends BaseActivity {
                             toast(getString(R.string.modding_tool_done));
                             LogManager.s(getString(R.string.log_modding_tool_done,
                                     name, saved == null ? toolId : saved.getName()));
+                            lastOutput = outputPath(report);
+                            if (installButton != null) {
+                                installButton.setVisibility(lastOutput == null
+                                        ? View.GONE : View.VISIBLE);
+                            }
+                            if (lastOutput != null && Prefs.parallelAutoPrompt()) {
+                                offerParallelInstall(lastOutput);
+                            }
                         }
                     }
                 });
             }
         }, "juzoor-mod-" + toolId).start();
+    }
+
+    /** Reads the signed output path from an engine report. */
+    private static File outputPath(String report) {
+        if (report == null) return null;
+        Matcher matcher = Pattern.compile("(?m)^Output:\\s+(.+)$").matcher(report);
+        String path = null;
+        while (matcher.find()) path = matcher.group(1).trim();
+        if (path == null || path.isEmpty()) return null;
+        File file = new File(path);
+        return file.isFile() ? file : null;
+    }
+
+    private void offerParallelInstall(final File apk) {
+        AlertDialog.Builder builder = new AlertDialog.Builder(this);
+        builder.setTitle(R.string.parallel_auto_title);
+        builder.setMessage(R.string.parallel_auto_body);
+        builder.setPositiveButton(R.string.parallel_auto_install,
+                new DialogInterface.OnClickListener() {
+                    @Override
+                    public void onClick(DialogInterface dialog, int which) {
+                        openParallel(apk);
+                    }
+                });
+        builder.setNegativeButton(R.string.parallel_auto_later, null);
+        builder.show();
+    }
+
+    private void openParallel(File apk) {
+        Intent intent = new Intent(this, ParallelInstallActivity.class);
+        intent.putExtra(ParallelInstallActivity.EXTRA_PATH, apk.getAbsolutePath());
+        intent.putExtra(ParallelInstallActivity.EXTRA_AUTO, true);
+        if (input != null && input.isFile()
+                && input.getName().toLowerCase(java.util.Locale.US).endsWith("-base.apk")) {
+            List<String> splitPaths = new ArrayList<>();
+            File parent = input.getParentFile();
+            File[] siblings = parent == null ? null : parent.listFiles();
+            if (siblings != null) {
+                for (File sibling : siblings) {
+                    if (sibling.isFile() && !sibling.equals(input)
+                            && sibling.getName().toLowerCase(java.util.Locale.US).endsWith(".apk")) {
+                        splitPaths.add(sibling.getAbsolutePath());
+                    }
+                }
+            }
+            if (!splitPaths.isEmpty()) {
+                intent.putExtra(ParallelInstallActivity.EXTRA_SPLITS,
+                        splitPaths.toArray(new String[0]));
+            }
+        }
+        Log.i("Modding", "Opening side-by-side install for " + apk.getName());
+        startActivity(intent);
     }
 
     /** Writes a portable .jpatch recipe next to the modding reports. */

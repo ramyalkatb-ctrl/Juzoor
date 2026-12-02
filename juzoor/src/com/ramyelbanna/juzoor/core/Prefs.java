@@ -9,7 +9,7 @@ import java.io.File;
 /** Typed access to every user preference. */
 public final class Prefs {
     /** Product version shown by every screen and every generated report. */
-    public static final String VERSION = "5.8.0";
+    public static final String VERSION = "5.9.0";
     private static final String FILE = "juzoor";
     private static SharedPreferences sp;
 
@@ -437,6 +437,23 @@ public final class Prefs {
 
     /** Copy the original APK into Juzoor_Backups before every patch. */
     public static boolean patchAutoBackup() { return b("patch_auto_backup", true); }
+
+    /* --- Juzoor 5.9.0: side-by-side install architecture --- */
+    /** Offer the install flow immediately after a patch is signed. */
+    public static boolean parallelAutoPrompt() { return b("parallel_auto_prompt", true); }
+    public static void setParallelAutoPrompt(boolean z) { set("parallel_auto_prompt", z); }
+
+    /** Use root's silent pm install when it is available. */
+    public static boolean rootInstall() { return b("root_install", false); }
+    public static void setRootInstall(boolean z) { set("root_install", z); }
+
+    /** Merge resource-free split APKs into one universal APK. */
+    public static boolean mergeSplits() { return b("merge_splits", true); }
+    public static void setMergeSplits(boolean z) { set("merge_splits", z); }
+
+    /** The cinematic Matrix/Android hero on the home and splash screens. */
+    public static boolean cinematicHero() { return b("cinematic_hero", true); }
+    public static void setCinematicHero(boolean z) { set("cinematic_hero", z); }
     public static void setPatchAutoBackup(boolean z) { set("patch_auto_backup", z); }
 
     /** 5.8.0 - the free-purchases engine also patches local coin/gold getters. */

@@ -16,6 +16,7 @@ import com.ramyelbanna.juzoor.core.LogManager;
 import com.ramyelbanna.juzoor.core.Prefs;
 import com.ramyelbanna.juzoor.engine.ConversionResult;
 import com.ramyelbanna.juzoor.ui.Anim;
+import com.ramyelbanna.juzoor.ui.MatrixHeroView;
 import com.ramyelbanna.juzoor.ui.Ui;
 
 import java.io.File;
@@ -158,6 +159,8 @@ public class MainActivity extends BaseActivity {
         addHeader(getString(R.string.home_tools));
         tool(getString(R.string.device_title), getString(R.string.device_short_desc),
                 DeviceScannerActivity.class, getString(R.string.badge_device));
+        tool(getString(R.string.parallel_title), getString(R.string.parallel_short_desc),
+                ParallelInstallActivity.class, getString(R.string.parallel_badge));
         tool(getString(R.string.modding_title), getString(R.string.modding_short_desc),
                 ModdingActivity.class, getString(R.string.badge_free_mod));
         tool(getString(R.string.free_tools_title), getString(R.string.free_tools_desc),
@@ -254,12 +257,20 @@ public class MainActivity extends BaseActivity {
         this.body.addView(card, lp);
         Anim.enter(card, 1);
 
-        ImageView emblem = new ImageView(this);
-        emblem.setImageResource(R.drawable.logo_juzoor);
-        emblem.setScaleType(ImageView.ScaleType.CENTER_CROP);
-        emblem.setContentDescription(getString(R.string.home_logo_desc));
-        int size = Ui.dp(this, 96.0f);
-        card.addView(emblem, new LinearLayout.LayoutParams(size, size));
+        if (Prefs.cinematicHero()) {
+            MatrixHeroView hero = new MatrixHeroView(this);
+            hero.setContentDescription(getString(R.string.hero_matrix_desc));
+            LinearLayout.LayoutParams hlp = new LinearLayout.LayoutParams(-1,
+                    Ui.dp(this, 184.0f));
+            card.addView(hero, hlp);
+        } else {
+            ImageView emblem = new ImageView(this);
+            emblem.setImageResource(R.drawable.logo_juzoor);
+            emblem.setScaleType(ImageView.ScaleType.CENTER_CROP);
+            emblem.setContentDescription(getString(R.string.home_logo_desc));
+            int size = Ui.dp(this, 96.0f);
+            card.addView(emblem, new LinearLayout.LayoutParams(size, size));
+        }
         TextView title = Ui.text(this, getString(R.string.home_hero_title),
                 26.0f, Ui.text(), true);
         title.setGravity(Gravity.CENTER);
